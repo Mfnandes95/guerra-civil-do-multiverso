@@ -1,0 +1,97 @@
+/**
+ * BootScene: carrega todos os assets 16-bit (fonte bitmap, spritesheets Top-Down,
+ * retratos, inimigos, chefe, Dragaozinho, tileset expandido e efeitos sonoros).
+ */
+
+import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
+import { BaseCharacter } from '../entities/BaseCharacter.js';
+
+export class BootScene extends Phaser.Scene {
+  constructor() {
+    super({ key: 'BootScene' });
+  }
+
+  preload() {
+    this.cameras.main.setBackgroundColor(PALETTE.BLACK);
+
+    const barW = 160;
+    const barH = 10;
+    const bx = Math.round((GAME_WIDTH - barW) / 2);
+    const by = Math.round((GAME_HEIGHT - barH) / 2);
+
+    const frame = this.add.graphics();
+    frame.lineStyle(1, PALETTE.WHITE, 1);
+    frame.strokeRect(bx, by, barW, barH);
+
+    const fill = this.add.graphics();
+    this.load.on('progress', (ratio) => {
+      fill.clear();
+      fill.fillStyle(PALETTE.CYAN, 1);
+      fill.fillRect(bx + 2, by + 2, Math.round((barW - 4) * ratio), barH - 4);
+    });
+
+    this.load.bitmapFont('snes', '../assets/fonts/snes_font.png', '../assets/fonts/snes_font.xml');
+
+    // Herói jogável e NPCs 32x32
+    this.load.spritesheet('marcelo_lima', '../assets/sprites/marcelo_lima.png', { frameWidth: 32, frameHeight: 32 });
+    [
+      'npc_marcelo_vitor',
+      'npc_marcelo_alves',
+      'npc_andrey',
+      'npc_vitor',
+      'npc_marcos',
+      'npc_felipe',
+      'npc_random',
+    ].forEach((key) => {
+      this.load.spritesheet(key, `../assets/sprites/${key}.png`, { frameWidth: 32, frameHeight: 32 });
+    });
+
+    // Inimigos, Chefe 48x48, Dragaozinho 64x32, Retratos & Efeitos
+    ['enemy_fragmento', 'enemy_eco_tinta', 'enemy_rascunho', 'enemy_sentinela'].forEach((key) => {
+      this.load.spritesheet(key, `../assets/sprites/${key}.png`, { frameWidth: 32, frameHeight: 32 });
+    });
+    this.load.spritesheet('boss_fragmento', '../assets/sprites/boss_fragmento.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('arquiteto_vision', '../assets/sprites/arquiteto_vision.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('dragon_ult', '../assets/sprites/dragon_ult.png', { frameWidth: 64, frameHeight: 32 });
+    this.load.spritesheet('portraits', '../assets/sprites/portraits.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('combat_fx', '../assets/sprites/combat_fx.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('props_objects', '../assets/sprites/props_objects.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('ui_icons', '../assets/sprites/ui_icons.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.image('portrait_locked', '../assets/sprites/portrait_locked.png');
+
+    // Tilesets e camadas parallax
+    this.load.image('bg_sky', '../assets/tilesets/bg_sky.png');
+    this.load.image('bg_sesc_mid', '../assets/tilesets/bg_sesc_mid.png');
+    this.load.spritesheet('sesc_tiles', '../assets/tilesets/sesc_tiles.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('sesc_topdown', '../assets/tilesets/sesc_topdown.png', { frameWidth: 16, frameHeight: 16 });
+
+    // Efeitos sonoros chiptune 16-bit
+    [
+      'sfx_cursor',
+      'sfx_confirm',
+      'sfx_cancel',
+      'sfx_save',
+      'sfx_slash',
+      'sfx_heavy',
+      'sfx_dodge',
+      'sfx_hit',
+      'sfx_door',
+      'sfx_talk',
+      'sfx_potion',
+      'sfx_ultimate',
+      'sfx_page',
+      'sfx_parry',
+      'sfx_explosion',
+      'sfx_whistle',
+      'sfx_dice',
+      'sfx_dragon',
+    ].forEach((sfx) => {
+      this.load.audio(sfx, `../assets/sounds/${sfx}.wav`);
+    });
+  }
+
+  create() {
+    BaseCharacter.ensureAnimations(this, 'marcelo_lima');
+    this.scene.start('TitleScene');
+  }
+}

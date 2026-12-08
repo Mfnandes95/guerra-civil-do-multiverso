@@ -1,0 +1,48 @@
+/**
+ * Ponto de entrada de "Guerra Civil do Multiverso" — Demo SNES (Phaser 3).
+ * Configura resolução nativa 320x240 (4:3), filtro pixelArt: true,
+ * suporte a controles Xbox 360 e registro de cenas (Top-Down Action RPG).
+ */
+
+import { GAME_WIDTH, GAME_HEIGHT, PALETTE } from './data/palette.js';
+import { GamepadSystem } from './systems/GamepadSystem.js';
+import { BootScene } from './scenes/BootScene.js';
+import { TitleScene } from './scenes/TitleScene.js';
+import { CharacterSelectScene } from './scenes/CharacterSelectScene.js';
+import { ControlsScene } from './scenes/ControlsScene.js';
+import { SescExploreScene } from './scenes/SescExploreScene.js';
+
+const config = {
+  type: Phaser.AUTO,
+  width: GAME_WIDTH,
+  height: GAME_HEIGHT,
+  parent: 'game-container',
+  backgroundColor: PALETTE.BLACK,
+  pixelArt: true,
+  antialias: false,
+  roundPixels: true,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  physics: {
+    default: 'arcade',
+    arcade: {
+      gravity: { y: 0 },
+      debug: false,
+    },
+  },
+  scene: [
+    BootScene,
+    TitleScene,
+    CharacterSelectScene,
+    ControlsScene,
+    SescExploreScene,
+  ],
+};
+
+window.addEventListener('load', () => {
+  const game = new Phaser.Game(config);
+  GamepadSystem.attachToGame(game);
+  window.__GCM_GAME__ = game;
+});

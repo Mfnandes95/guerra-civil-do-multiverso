@@ -1,0 +1,452 @@
+/**
+ * Mapas Top-Down 16x16 imersivos do Campus Sesc (Prólogo + Capítulo 1):
+ * - sesc_patio_central (Pátio Principal — hub ao ar livre + Batalha Final Ato IV)
+ * - sesc_norte_jardim (Pátio Norte com Ipê do Vitor & Jardim Interno com Fonte do Alves)
+ * - area_coberta (Área Coberta com Mesa de RPG do Andrey & acesso à Cantina)
+ * - cantina (Cantina do Sesc)
+ * - quadra_sesc (Quadra Poliesportiva / Coberta & acesso ao Vestiário)
+ * - vestiario (Vestiário da Quadra)
+ * - corredores_bloco_a (Corredores do Bloco A — Setor 1 + Ponte de Rascunho)
+ * - biblioteca (Biblioteca — Setor 2 + Labirinto + Jaula do Andrey)
+ */
+
+export const TILE_SIZE = 16;
+
+const CHAR_TO_TILE = {
+  '.': 0,  // Grama
+  ',': 1,  // Grama flores
+  'p': 2,  // Caminho pedra
+  's': 3,  // Lajota Pátio Sesc
+  'b': 4,  // Arbusto (sólido)
+  'f': 5,  // Cerca (sólido)
+  'W': 6,  // Parede tijolinho (sólido)
+  'w': 7,  // Parede com janela (sólido)
+  'R': 8,  // Telhado topo (sólido)
+  'r': 9,  // Telhado beiral (sólido)
+  'D': 10, // Porta entrada
+  'm': 11, // Tapete entrada
+  'T': 12, // Tronco árvore (sólido, gera copa 13)
+  'B': 14, // Banco (sólido)
+  'X': 15, // Fenda roxa
+  'o': 16, // Piso madeira
+  '#': 17, // Parede interna (sólido)
+  'Q': 18, // Quadro negro (sólido)
+  'C': 19, // Carteira (sólido)
+  '_': 20, // Mármore
+  '=': 21, // Tapete vermelho
+  'A': 22, // Altar (sólido)
+  'S': 23, // Estante livros (sólido)
+  '~': 24, // Tapete azul
+  'E': 25, // Saída sul luminosa
+  ' ': 26, // Vazio escuro (sólido)
+  'P': 27, // Passagem entre áreas externas
+  'V': 28, // Vitral chão
+  'M': 29, // Mesa madeira (sólido)
+  'F': 30, // Fonte jardim (sólido)
+  'G': 31, // Mesa RPG Andrey (sólido)
+  'q': 32, // Piso Quadra Poliesportiva
+  'l': 33, // Linha branca Quadra
+  'c': 34, // Piso Corredor Bloco A
+  'L': 35, // Armário Escolar (sólido)
+  'H': 36, // Fenda no Corredor (sólido até desenhar Ponte!)
+  'u': 37, // Ponte de Rascunho (passável)
+  'K': 38, // Balcão Cantina/Vestiário (sólido)
+  'I': 12, // Tronco de Ipê (sólido, gera copa amarela 39!)
+  'z': 40, // Barreira sombria (sólido quando ativa)
+  'N': 41, // Gol da Quadra (sólido fundo)
+  'h': 42, // Escadaria do prédio
+  'k': 43, // Piso Cantina/Vestiário
+};
+
+export const SOLID_TILES = new Set([
+  4, 5, 6, 7, 8, 9, 12, 14, 17, 18, 19, 22, 23, 26, 29, 30, 31, 35, 36, 38, 40, 41,
+]);
+
+function parseGrid(rows) {
+  const width = rows[0].length;
+  return rows.map((row, y) => {
+    if (row.length !== width) {
+      throw new Error(`Largura inconsistente na linha ${y}: esperado ${width}, veio ${row.length}`);
+    }
+    return [...row].map((ch) => {
+      if (ch === 'I') return -39; // Marcador especial para gerar copa amarela de Ipê (tile 39)
+      return CHAR_TO_TILE[ch] ?? 0;
+    });
+  });
+}
+
+export const SESC_MAPS = {
+  // =========================================================================
+  // 1. PÁTIO CENTRAL DO SESC (HUB PRINCIPAL + ATO I + ATO IV CHEFE)
+  //    34 x 22 tiles (544 x 352 px)
+  // =========================================================================
+  sesc_patio_central: {
+    id: 'sesc_patio_central',
+    title: 'Sesc — Pátio Central',
+    isExterior: true,
+    grid: parseGrid([
+      'bbPPbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'bbPP..T.RRRRRRRRRRRRRRRRRRRR.T...b',
+      'b.pp....rrrrrrrrrrrrrrrrrrrr....,b',
+      'b.pp....WwWWWWwWWWWWWwWWWWwW...T.b',
+      'b.pp....WWWWWWWWWWWWWWWWWWWW.....b',
+      'b.pp....wwwwwwwWDDWwwwwwwwww.....b',
+      'b.pp............mm...........T...b',
+      'b.pppppppppppppphhpppppppppppp...b',
+      'b..T..ssssssssssssssssssssss.....b',
+      'b.....ssssssssssssssssssssss.....b',
+      'b..B..ssssssssssssssssssssss..B..b',
+      'PPpppppppsssssssssssssssspppppppPP',
+      'PPpppppppsssssssssssssssspppppppPP',
+      'b.....ssssssssssssssssssssss.....b',
+      'b..T..sssssBssssssssssBsssss..T..b',
+      'b.....ssssssssssssssssssssss.....b',
+      'b.,...ssssssssssssssssssssss...,.b',
+      'b.....pppppppppppppppppppppp.....b',
+      'b..T...........,.......,.....T...b',
+      'b.,....B.....................B.,.b',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    ]),
+    signs: [
+      { x: 56, y: 18, text: 'PÁTIO NORTE / JARDIM' },
+      { x: 272, y: 84, text: 'BLOCO A (INTERNO)' },
+      { x: 48, y: 174, text: '<< ÁREA COBERTA' },
+      { x: 492, y: 174, text: 'QUADRA >>' },
+    ],
+    entrances: [
+      {
+        x: 32, y: 0, w: 36, h: 24,
+        targetMap: 'sesc_norte_jardim', targetX: 96, targetY: 214, targetFacing: 'up',
+        label: 'Pátio Norte',
+      },
+      {
+        x: 252, y: 78, w: 40, h: 28,
+        targetMap: 'corredores_bloco_a', targetX: 138, targetY: 192, targetFacing: 'up',
+        label: 'Corredores Bloco A',
+        requiresChapter1: true,
+      },
+      {
+        x: 0, y: 172, w: 26, h: 38,
+        targetMap: 'area_coberta', targetX: 316, targetY: 136, targetFacing: 'left',
+        label: 'Área Coberta',
+      },
+      {
+        x: 516, y: 172, w: 28, h: 38,
+        targetMap: 'quadra_sesc', targetX: 38, targetY: 144, targetFacing: 'right',
+        label: 'Quadra Poliesportiva',
+      },
+    ],
+    interactables: [
+      { id: 'bebedouro_patio', type: 'humor', frame: 8, x: 196, y: 108, dialogKey: 'bebedouro', prompt: '[E] Bebedouro' },
+      { id: 'mural_patio', type: 'humor', frame: 11, x: 224, y: 108, dialogKey: 'mural_avisos', prompt: '[E] Mural Sesc' },
+      { id: 'maquina_patio', type: 'humor', frame: 9, x: 316, y: 108, dialogKey: 'maquina_salgadinhos', prompt: '[E] Salgadinhos' },
+      { id: 'lixeira_patio', type: 'humor', frame: 10, x: 344, y: 108, dialogKey: 'lixeira', prompt: '[E] Lixeira' },
+      { id: 'cristal_patio_central', type: 'crystal', x: 384, y: 274, prompt: '[E] Salvar' },
+    ],
+  },
+
+  // =========================================================================
+  // 2. PÁTIO NORTE & JARDIM INTERNO (VITOR NO IPÊ + ALVES NA FONTE)
+  //    28 x 16 tiles (448 x 256 px)
+  // =========================================================================
+  sesc_norte_jardim: {
+    id: 'sesc_norte_jardim',
+    title: 'Pátio Norte e Jardim',
+    isExterior: true,
+    grid: parseGrid([
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'b.,..I...........,..T....,.b',
+      'b..ppppp....T.....ppppppp..b',
+      'b.ppppppp........ppppppppp.b',
+      'b.pppIppppppppppppppFFpppp.b',
+      'b.ppppppp...B....pppFFpppp.b',
+      'b..ppppp..........pppppppp.b',
+      'b.,..T..ppppppppppppp..T...b',
+      'b.......ppppppppppppp......b',
+      'b..B....ppp...T...ppp..B...b',
+      'b.......ppp.......ppp......b',
+      'b.T..pppppp.......,..T.....b',
+      'b....ppp................,..b',
+      'b....ppp..,.....T..........b',
+      'bbbbbbPPbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbPPbbbbbbbbbbbbbbbbbbbb',
+    ]),
+    signs: [
+      { x: 108, y: 30, text: 'PÁTIO NORTE (IPÊS)' },
+      { x: 336, y: 30, text: 'JARDIM DA FONTE' },
+    ],
+    entrances: [
+      {
+        x: 92, y: 224, w: 40, h: 32,
+        targetMap: 'sesc_patio_central', targetX: 48, targetY: 36, targetFacing: 'down',
+        label: 'Pátio Central',
+      },
+    ],
+    interactables: [
+      { id: 'nota_grimorio', type: 'note', frame: 1, x: 122, y: 66, dialogKey: 'nota_grimorio', prompt: '[E] Nota do Grimório', requiresFlag: 'talkedVitor' },
+      { id: 'bebedouro_jardim', type: 'humor', frame: 8, x: 248, y: 74, dialogKey: 'bebedouro', prompt: '[E] Bebedouro' },
+    ],
+  },
+
+  // =========================================================================
+  // 3. ÁREA COBERTA — MESA DE JOGOS (ANDREY + ACESSO CANTINA)
+  //    22 x 15 tiles (352 x 240 px)
+  // =========================================================================
+  area_coberta: {
+    id: 'area_coberta',
+    title: 'Área Coberta — Jogos',
+    isExterior: false,
+    grid: parseGrid([
+      'RRRRRRRRRRRRRRRRRRRRRR',
+      'rrrrrrrrrrrrrrrrrrrrrr',
+      'WWWWWDWWWWWWWWWWWWWwWW',
+      'sssssmssssssssssssssss',
+      'ssssssssssssssssssssss',
+      'ssBssssssGGGssssssssss',
+      'sssssssssGGGssssssssss',
+      'ssssssssssssssssssssss',
+      'ssssssssssssssssssssPP',
+      'ssssssssssssssssssssPP',
+      'ssBsssssssBsssssssssss',
+      'ssssssssssssssssssssss',
+      'ssssssssssssssBsssssss',
+      'bbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbbbbbbb',
+    ]),
+    signs: [
+      { x: 88, y: 24, text: 'CANTINA' },
+      { x: 176, y: 68, text: 'MESA DE RPG' },
+    ],
+    entrances: [
+      {
+        x: 74, y: 32, w: 28, h: 30,
+        targetMap: 'cantina', targetX: 144, targetY: 186, targetFacing: 'up',
+        label: 'Cantina do Sesc',
+      },
+      {
+        x: 324, y: 124, w: 28, h: 36,
+        targetMap: 'sesc_patio_central', targetX: 34, targetY: 190, targetFacing: 'right',
+        label: 'Pátio Central',
+      },
+    ],
+    interactables: [
+      { id: 'maquina_coberta', type: 'humor', frame: 9, x: 280, y: 64, dialogKey: 'maquina_salgadinhos', prompt: '[E] Salgadinhos' },
+      { id: 'lixeira_coberta', type: 'humor', frame: 10, x: 300, y: 64, dialogKey: 'lixeira', prompt: '[E] Lixeira' },
+    ],
+  },
+
+  // =========================================================================
+  // 4. CANTINA DO SESC (INTERIOR IMERSIVO + PÁGINA ARRANHADA #2)
+  //    18 x 14 tiles (288 x 224 px)
+  // =========================================================================
+  cantina: {
+    id: 'cantina',
+    title: 'Cantina do Sesc',
+    isExterior: false,
+    grid: parseGrid([
+      '                  ',
+      ' ################ ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkKKKKKKkkkkkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkMMkkkkMMkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkMMkkkkMMkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #######EE####### ',
+      '                  ',
+    ]),
+    signs: [],
+    entrances: [
+      {
+        x: 112, y: 192, w: 32, h: 24,
+        targetMap: 'area_coberta', targetX: 88, targetY: 74, targetFacing: 'down',
+        label: 'Área Coberta',
+      },
+    ],
+    interactables: [
+      { id: 'maquina_cantina', type: 'humor', frame: 9, x: 224, y: 54, dialogKey: 'maquina_salgadinhos', prompt: '[E] Salgadinhos' },
+      { id: 'pocao_cantina', type: 'potion', frame: 3, x: 44, y: 56, prompt: '[E] Pegar Poção' },
+    ],
+  },
+
+  // =========================================================================
+  // 5. QUADRA POLIESPORTIVA / COBERTA (VITOR, MARCOS, FELIPE + FUTEBOL + ATO II/III)
+  //    26 x 18 tiles (416 x 288 px)
+  // =========================================================================
+  quadra_sesc: {
+    id: 'quadra_sesc',
+    title: 'Quadra Poliesportiva',
+    isExterior: true,
+    grid: parseGrid([
+      'RRRRRRRRRRRRRRRRRRRRRRRRRR',
+      'rrrrrrrrrrrrrrrrrrrrrrrrrr',
+      'WWWWWWWWWWWWWDWWWWWWWWWWWW',
+      'sssssssssssssmssssssssssss',
+      'ssqqqqqqqqqqllqqqqqqqqqqss',
+      'ssqqqqqqqqqqllqqqqqqqqqqss',
+      'ssNqqqqqqqqqllqqqqqqqqqNss',
+      'PPqqqqqqqqqqllqqqqqqqqqqss',
+      'PPqqqqqqqqqqllqqqqqqqqqqss',
+      'PPqqqqqqqqqqllqqqqqqqqqqss',
+      'ssNqqqqqqqqqllqqqqqqqqqNss',
+      'ssqqqqqqqqqqllqqqqqqqqqqss',
+      'ssqqqqqqqqqqllqqqqqqqqqqss',
+      'ssqqqqqqqqqqllqqqqqqqqqqss',
+      'ssssssssssssssssssssssssss',
+      'ssBssssBssssssssssBssssBss',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbb',
+    ]),
+    signs: [
+      { x: 216, y: 24, text: 'VESTIÁRIO' },
+    ],
+    entrances: [
+      {
+        x: 0, y: 112, w: 28, h: 48,
+        targetMap: 'sesc_patio_central', targetX: 494, targetY: 190, targetFacing: 'left',
+        label: 'Pátio Central',
+      },
+      {
+        x: 202, y: 32, w: 28, h: 30,
+        targetMap: 'vestiario', targetX: 144, targetY: 186, targetFacing: 'up',
+        label: 'Vestiário',
+      },
+    ],
+    interactables: [
+      { id: 'bebedouro_quadra', type: 'humor', frame: 8, x: 52, y: 54, dialogKey: 'bebedouro', prompt: '[E] Bebedouro' },
+      { id: 'cristal_quadra', type: 'crystal', x: 356, y: 224, prompt: '[E] Salvar' },
+    ],
+  },
+
+  // =========================================================================
+  // 6. VESTIÁRIO DA QUADRA (INTERIOR + PÁGINA ARRANHADA #3 + ORBE #1)
+  //    18 x 14 tiles (288 x 224 px)
+  // =========================================================================
+  vestiario: {
+    id: 'vestiario',
+    title: 'Vestiário do Sesc',
+    isExterior: false,
+    grid: parseGrid([
+      '                  ',
+      ' ################ ',
+      ' #LLkLLkLLkLLkLL# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkBBkkkkkkBBkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkBBkkkkkkBBkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #kkkkkkkkkkkkkk# ',
+      ' #######EE####### ',
+      '                  ',
+    ]),
+    signs: [],
+    entrances: [
+      {
+        x: 112, y: 192, w: 32, h: 24,
+        targetMap: 'quadra_sesc', targetX: 216, targetY: 74, targetFacing: 'down',
+        label: 'Quadra Poliesportiva',
+      },
+    ],
+    interactables: [
+      { id: 'bebedouro_vest', type: 'humor', frame: 8, x: 44, y: 74, dialogKey: 'bebedouro', prompt: '[E] Bebedouro' },
+    ],
+  },
+
+  // =========================================================================
+  // 7. CORREDORES DO BLOCO A (SETOR 1: PONTE DE RASCUNHO + RESGATE ALVES)
+  //    28 x 15 tiles (448 x 240 px)
+  // =========================================================================
+  corredores_bloco_a: {
+    id: 'corredores_bloco_a',
+    title: 'Corredores — Bloco A',
+    isExterior: false,
+    grid: parseGrid([
+      '                            ',
+      ' ##LLLL###########D######## ',
+      ' #ccccccccccccHcccmccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #ccccccccccccHccccccccccc# ',
+      ' #######EE################# ',
+      '                            ',
+    ]),
+    signs: [
+      { x: 296, y: 20, text: 'BIBLIOTECA' },
+    ],
+    entrances: [
+      {
+        x: 120, y: 204, w: 40, h: 24,
+        targetMap: 'sesc_patio_central', targetX: 272, targetY: 118, targetFacing: 'down',
+        label: 'Pátio Central',
+      },
+      {
+        x: 278, y: 16, w: 32, h: 30,
+        targetMap: 'biblioteca', targetX: 206, targetY: 222, targetFacing: 'up',
+        label: 'Biblioteca Distorcida',
+      },
+    ],
+    interactables: [
+      { id: 'mural_bloco_a', type: 'humor', frame: 11, x: 164, y: 36, dialogKey: 'mural_avisos', prompt: '[E] Mural' },
+      { id: 'ponte_rascunho', type: 'bridge', frame: 15, x: 206, y: 112, prompt: '[E] Desenhar Ponte' },
+    ],
+    bridgeTiles: [
+      { rx: 14, ry: 6 }, { rx: 14, ry: 7 }, { rx: 14, ry: 8 },
+    ],
+  },
+
+  // =========================================================================
+  // 8. BIBLIOTECA DISTORCIDA (SETOR 2: LABIRINTO, 3 PÁGINAS, SENTINELAS, ANDREY)
+  //    24 x 17 tiles (384 x 272 px)
+  // =========================================================================
+  biblioteca: {
+    id: 'biblioteca',
+    title: 'Biblioteca do Sesc',
+    isExterior: false,
+    grid: parseGrid([
+      '                        ',
+      ' ####SSSS######SSSS#### ',
+      ' #oooooooooooooooooooo# ',
+      ' #ooSSSoooo~~ooooSSSoo# ',
+      ' #ooooooooo~~ooooooooo# ',
+      ' #ooSSSoooo~~ooooSSSoo# ',
+      ' #oooooooooooooooooooo# ',
+      ' #oooooMMooooooMMooooo# ',
+      ' #oooooooooooooooooooo# ',
+      ' #ooSSSooooooooooSSSoo# ',
+      ' #oooooooooooooooooooo# ',
+      ' #ooSSSoooo~~ooooSSSoo# ',
+      ' #ooooooooo~~ooooooooo# ',
+      ' #oooooooooooooooooooo# ',
+      ' #oooooooooooooooooooo# ',
+      ' ###########EE######### ',
+      '                        ',
+    ]),
+    signs: [],
+    entrances: [
+      {
+        x: 184, y: 238, w: 44, h: 24,
+        targetMap: 'corredores_bloco_a', targetX: 294, targetY: 54, targetFacing: 'down',
+        label: 'Corredores Bloco A',
+      },
+    ],
+    interactables: [
+      { id: 'pocao_biblioteca', type: 'potion', frame: 3, x: 44, y: 50, prompt: '[E] Pegar Poção' },
+      { id: 'cristal_biblioteca', type: 'crystal', x: 320, y: 214, prompt: '[E] Salvar' },
+    ],
+  },
+};

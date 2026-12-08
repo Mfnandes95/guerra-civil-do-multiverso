@@ -1,0 +1,320 @@
+/**
+ * DialogSystem: Caixas de diálogo estilo SNES (Chrono Trigger / Zelda ALTTP).
+ * Suporta retrato 32x32, placa do falante, efeito typewriter com blips 16-bit,
+ * quebra automática de linha e avanço por teclado ou clique.
+ */
+
+import { PALETTE, GAME_WIDTH } from '../data/palette.js';
+import { AudioSystem } from './AudioSystem.js';
+import { GamepadSystem } from './GamepadSystem.js';
+import { UIBuilder } from './UIBuilder.js';
+
+function wrapTextLines(rawText, maxChars = 39) {
+  const paragraphs = String(rawText || '').split('\n');
+  const lines = [];
+
+  paragraphs.forEach((para) => {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push('');
+      return;
+    }
+    let current = '';
+    words.forEach((word) => {
+      const candidate = current ? `${current} ${word}` : word;
+      if (candidate.length <= maxChars) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        current = word;
+      }
+    });
+    if (current) lines.push(current);
+  });
+
+  return lines.slice(0, 3).join('\n');
+}
+
+class DialogSystemClass {
+  constructor() {
+    this.isOpen = false;
+    this.lastClosedAt = -9999;
+    this._queue = Promise.resolve();
+  }
+
+  isRecentlyClosed(scene, windowMs = 140) {
+    const now = scene?.time?.now ?? 0;
+    return now >= this.lastClosedAt && now - this.lastClosedAt < windowMs;
+  }
+
+  /**
+   * Exibe sequência de páginas de diálogo em fila única (evita sobreposições).
+   * Cada item: { speaker, portrait (0..9 ou null), color, text }
+   */
+  show(scene, pages) {
+    if (!pages || pages.length === 0) return Promise.resolve();
+    const task = () => this._showInternal(scene, pages);
+    const nextPromise = this._queue.then(task, task);
+    this._queue = nextPromise.catch(() => {});
+    return nextPromise;
+  }
+
+  _showInternal(scene, pages) {
+    this.isOpen = true;
+
+    return new Promise((resolve) => {
+      let pageIdx = 0;
+      let fullText = '';
+      let charIdx = 0;
+      let isTyping = true;
+      let timer = null;
+      let finished = false;
+
+      // Painel principal SNES no rodapé da tela
+      const box = UIBuilder.drawPanel(scene, 8, 166, 304, 68, {
+        borderColor: PALETTE.WHITE,
+        depth: 12000,
+      });
+
+      // Moldura do retrato 32x32
+      const portFrame = scene.add.graphics().setDepth(12001).setScrollFactor(0);
+      portFrame.fillStyle(PALETTE.DARK_NAVY, 1);
+      portFrame.fillRect(15, 174, 36, 36);
+      portFrame.lineStyle(1, PALETTE.BRIGHT_GOLD, 1);
+      portFrame.strokeRect(15, 174, 36, 36);
+
+      const portrait = scene.add
+        .sprite(33, 192, 'portraits', 0)
+        .setDepth(12002)
+        .setScrollFactor(0);
+
+      // Placa do falante
+      const nameBadge = scene.add.graphics().setDepth(12002).setScrollFactor(0);
+      const speakerTxt = UIBuilder.createText(scene, 62, 159, '', {
+        color: PALETTE.BRIGHT_GOLD,
+        depth: 12003,
+      });
+
+      // Texto do diálogo
+      const bodyTxt = UIBuilder.createText(scene, 58, 177, '', {
+        color: PALETTE.WHITE,
+        depth: 12003,
+      });
+      bodyTxt.main.setLineSpacing(3);
+      if (bodyTxt.shadow) bodyTxt.shadow.setLineSpacing(3);
+
+      // Seta piscante indicando que a página acabou
+      const nextArrow = UIBuilder.createText(scene, 298, 220, '>>', {
+        color: PALETTE.BRIGHT_GOLD,
+        originX: 1,
+        depth: 12004,
+      });
+      nextArrow.setVisible(false);
+
+      const arrowTween = scene.tweens.add({
+        targets: [nextArrow.main, nextArrow.shadow].filter(Boolean),
+        x: '+=2',
+        duration: 320,
+        yoyo: true,
+        repeat: -1,
+      });
+
+      const clickZone = scene.add
+        .zone(8, 166, 304, 68)
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(12010)
+        .setInteractive({ useHandCursor: true });
+
+      const canAcceptInputAt = (scene.time?.now || 0) + 150;
+
+      const onPadUpdate = () => {
+        if (finished || (scene.time?.now || 0) < canAcceptInputAt) return;
+        if (GamepadSystem.justPressed('confirm') || GamepadSystem.justPressed('light')) {
+          GamepadSystem.consumeAction('confirm');
+          GamepadSystem.consumeAction('light');
+          advance();
+        }
+      };
+
+      const cleanup = () => {
+        if (finished) return;
+        finished = true;
+        if (timer) timer.remove();
+        arrowTween.stop();
+        scene.input?.keyboard?.off('keydown', onKeyDown);
+        scene.events?.off('update', onPadUpdate);
+        clickZone.destroy();
+        box.destroy();
+        portFrame.destroy();
+        portrait.destroy();
+        nameBadge.destroy();
+        speakerTxt.destroy();
+        bodyTxt.destroy();
+        nextArrow.destroy();
+        this.lastClosedAt = scene.time?.now || 0;
+        this.isOpen = false;
+        resolve();
+      };
+
+      const renderPage = () => {
+        const page = pages[pageIdx];
+        const speaker = page.speaker || 'Sistema';
+        const speakerColor = page.color || PALETTE.BRIGHT_GOLD;
+        const portFrameIdx = typeof page.portrait === 'number' ? page.portrait : 5;
+
+        portrait.setFrame(portFrameIdx);
+        speakerTxt.setText(speaker).setTint(speakerColor);
+
+        const badgeW = Math.min(200, speaker.length * 6 + 12);
+        nameBadge.clear();
+        nameBadge.fillStyle(PALETTE.DARK_INDIGO, 0.98);
+        nameBadge.fillRect(56, 156, badgeW, 13);
+        nameBadge.lineStyle(1, speakerColor, 1);
+        nameBadge.strokeRect(56, 156, badgeW, 13);
+
+        fullText = wrapTextLines(page.text, 39);
+        charIdx = 0;
+        isTyping = true;
+        nextArrow.setVisible(false);
+        bodyTxt.setText('');
+
+        if (timer) timer.remove();
+        timer = scene.time.addEvent({
+          delay: 24,
+          loop: true,
+          callback: () => {
+            if (charIdx < fullText.length) {
+              charIdx += 1;
+              bodyTxt.setText(fullText.slice(0, charIdx));
+              const ch = fullText[charIdx - 1];
+              if (ch && ch !== ' ' && ch !== '\n' && charIdx % 2 === 1) {
+                AudioSystem.playTalk(scene);
+              }
+            } else {
+              isTyping = false;
+              nextArrow.setVisible(true);
+              timer.remove();
+            }
+          },
+        });
+      };
+
+      const advance = () => {
+        if (finished) return;
+        if (isTyping) {
+          if (timer) timer.remove();
+          charIdx = fullText.length;
+          bodyTxt.setText(fullText);
+          isTyping = false;
+          nextArrow.setVisible(true);
+          return;
+        }
+        AudioSystem.playCursor(scene);
+        pageIdx += 1;
+        if (pageIdx >= pages.length) {
+          cleanup();
+        } else {
+          renderPage();
+        }
+      };
+
+      const onKeyDown = (event) => {
+        if (finished || (scene.time?.now || 0) < canAcceptInputAt) return;
+        if (['KeyZ', 'Enter', 'Space', 'KeyE'].includes(event.code)) {
+          event.stopPropagation?.();
+          event.stopImmediatePropagation?.();
+          advance();
+        }
+      };
+
+      clickZone.on('pointerdown', () => {
+        if ((scene.time?.now || 0) >= canAcceptInputAt) advance();
+      });
+      scene.input.keyboard.on('keydown', onKeyDown);
+      scene.events.on('update', onPadUpdate);
+      scene.events.once('shutdown', () => {
+        this._queue = Promise.resolve();
+        if (this.isOpen && !finished) cleanup();
+      });
+
+      renderPage();
+    });
+  }
+
+  /**
+   * Exibe janela de escolha SNES com retrato + opções navegáveis por Teclado, Mouse e Xbox 360.
+   */
+  askChoice(scene, promptPage, choices) {
+    const task = () => this._askChoiceInternal(scene, promptPage, choices);
+    const nextPromise = this._queue.then(task, task);
+    this._queue = nextPromise.catch(() => {});
+    return nextPromise;
+  }
+
+  _askChoiceInternal(scene, promptPage, choices) {
+    this.isOpen = true;
+    return new Promise((resolve) => {
+      const box = UIBuilder.drawPanel(scene, 8, 166, 304, 68, {
+        borderColor: PALETTE.BRIGHT_GOLD,
+        depth: 12000,
+      });
+
+      const portFrame = scene.add.graphics().setDepth(12001).setScrollFactor(0);
+      portFrame.fillStyle(PALETTE.DARK_NAVY, 1);
+      portFrame.fillRect(15, 174, 36, 36);
+      portFrame.lineStyle(1, PALETTE.BRIGHT_GOLD, 1);
+      portFrame.strokeRect(15, 174, 36, 36);
+
+      const portrait = scene.add
+        .sprite(33, 192, 'portraits', promptPage.portrait ?? 5)
+        .setDepth(12002)
+        .setScrollFactor(0);
+
+      const speakerTxt = UIBuilder.createText(scene, 58, 172, promptPage.speaker || 'Escolha', {
+        color: promptPage.color || PALETTE.BRIGHT_GOLD,
+        depth: 12003,
+      });
+      const bodyTxt = UIBuilder.createText(scene, 58, 185, wrapTextLines(promptPage.text, 39), {
+        color: PALETTE.WHITE,
+        depth: 12003,
+      });
+
+      const menuH = 16 + choices.length * 18;
+      const menuY = 158 - menuH;
+      const menuW = 164;
+      const menuX = 148;
+      const choicePanel = UIBuilder.drawPanel(scene, menuX, menuY, menuW, menuH, {
+        borderColor: PALETTE.CYAN,
+        depth: 12005,
+      });
+
+      const menu = UIBuilder.createMenu(
+        scene,
+        choices.map((c) => ({ id: c.id, label: c.label, enabled: true })),
+        {
+          startX: menuX + 24,
+          startY: menuY + 10,
+          spacingY: 18,
+          hitWidth: menuW - 28,
+          depth: 12008,
+          onSelect: (chosen) => {
+            GamepadSystem.consumeAction('confirm');
+            menu.destroy();
+            choicePanel.destroy();
+            box.destroy();
+            portFrame.destroy();
+            portrait.destroy();
+            speakerTxt.destroy();
+            bodyTxt.destroy();
+            this.lastClosedAt = scene.time?.now || 0;
+            this.isOpen = false;
+            resolve(chosen.id);
+          },
+        }
+      );
+    });
+  }
+}
+
+export const DialogSystem = new DialogSystemClass();

@@ -1,0 +1,15 @@
+{
+  "name": "guerra-civil-do-multiverso",
+  "version": "0.1.0",
+  "description": "Demo jogável 16-bit SNES RPG em Phaser 3 — Guerra Civil do Multiverso (Ato 1: Universo Sesc)",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  }
+}

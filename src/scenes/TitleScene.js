@@ -1,0 +1,343 @@
+/**
+ * TitleScene: Tela de título 16-bit SNES de "Guerra Civil do Multiverso" (Cena 1).
+ * Sesc ao entardecer com nuvens alaranjadas/roxas em parallax, postes piscando e
+ * menu completo: Novo Jogo, Continuar, Controles, Opções, Sair.
+ */
+
+import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
+import { getCharacterById } from '../data/characters.js';
+import { SaveSystem } from '../systems/SaveSystem.js';
+import { AudioSystem } from '../systems/AudioSystem.js';
+import { GamepadSystem } from '../systems/GamepadSystem.js';
+import { UIBuilder, centerX } from '../systems/UIBuilder.js';
+
+export class TitleScene extends Phaser.Scene {
+  constructor() {
+    super({ key: 'TitleScene' });
+  }
+
+  create() {
+    AudioSystem.initGlobalMuteShortcut(this);
+    AudioSystem.playMusic(this, 'title');
+
+    // 1. Céu ao entardecer com nuvens alaranjadas e roxas em parallax
+    this.skyLayer = this.add
+      .tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg_sky')
+      .setOrigin(0, 0)
+      .setTint(0xf59b7e)
+      .setDepth(0);
+
+    // 2. Prédio principal do Sesc e árvores ao entardecer
+    this.midLayer = this.add
+      .tileSprite(0, 96, GAME_WIDTH, 120, 'bg_sesc_mid')
+      .setOrigin(0, 0)
+      .setTint(0xd8c2e8)
+      .setDepth(1);
+
+    // 3. Chão do pátio Sesc
+    for (let x = 0; x <= GAME_WIDTH + 16; x += 16) {
+      this.add.sprite(x, 208, 'sesc_tiles', 0).setOrigin(0, 0).setDepth(2);
+      this.add.sprite(x, 224, 'sesc_tiles', 2).setOrigin(0, 0).setDepth(2);
+    }
+
+    // Postes de luz piscando e acendendo no pátio
+    [76, 244].forEach((lx, idx) => {
+      const pole = this.add.graphics().setDepth(3);
+      pole.fillStyle(PALETTE.DARK_SLATE, 1);
+      pole.fillRect(lx - 1, 178, 2, 30);
+      pole.fillStyle(PALETTE.BRIGHT_GOLD, 1);
+      pole.fillRect(lx - 3, 174, 6, 4);
+
+      const glow = this.add
+        .circle(lx, 176, 10, PALETTE.BRIGHT_GOLD, 0.25)
+        .setDepth(3.5);
+      this.tweens.add({
+        targets: glow,
+        alpha: { from: 0.1, to: 0.55 },
+        scale: { from: 0.85, to: 1.2 },
+        duration: 550 + idx * 140,
+        yoyo: true,
+        repeat: -1,
+      });
+    });
+
+    // Marcelo Lima no pátio
+    this.previewHero = this.add
+      .sprite(38, 210, 'marcelo_lima', 0)
+      .setOrigin(0.5, 1)
+      .setDepth(4);
+    this.previewHero.play('marcelo_lima_idle');
+
+    // Logo metálica e pixelada
+    const banner = this.add.graphics().setDepth(5);
+    banner.fillStyle(PALETTE.DARK_PURPLE, 0.78);
+    banner.fillRect(18, 8, GAME_WIDTH - 36, 58);
+    banner.lineStyle(1, PALETTE.BRIGHT_GOLD, 0.95);
+    banner.strokeRect(18, 8, GAME_WIDTH - 36, 58);
+
+    UIBuilder.createText(this, centerX(), 14, 'GUERRA CIVIL', {
+      size: 16,
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: 8,
+    });
+    UIBuilder.createText(this, centerX(), 31, 'DO MULTIVERSO', {
+      size: 16,
+      color: PALETTE.WHITE,
+      originX: 0.5,
+      depth: 8,
+    });
+
+    const ribbon = this.add.graphics().setDepth(7);
+    ribbon.fillStyle(PALETTE.MID_PURPLE, 0.95);
+    ribbon.fillRect(62, 50, 196, 13);
+    ribbon.lineStyle(1, PALETTE.CYAN, 1);
+    ribbon.strokeRect(62, 50, 196, 13);
+    UIBuilder.createText(this, centerX(), 53, 'CAPÍTULO 1 — O FRAGMENTO', {
+      color: PALETTE.CYAN,
+      originX: 0.5,
+      depth: 9,
+    });
+
+    // Menu principal (Novo Jogo / Continuar / Controles / Opções / Sair)
+    const existingSave = SaveSystem.load();
+    const hasSave = Boolean(existingSave);
+
+    UIBuilder.drawPanel(this, 86, 72, 148, 96, {
+      borderColor: PALETTE.WHITE,
+      depth: 10,
+    });
+
+    this.mainMenu = UIBuilder.createMenu(
+      this,
+      [
+        { id: 'new_game', label: 'NOVO JOGO', enabled: true },
+        { id: 'continue', label: 'CONTINUAR', tag: hasSave ? 'SALVO' : 'VAZIO', enabled: hasSave },
+        { id: 'controls', label: 'CONTROLES', enabled: true },
+        { id: 'options', label: 'OPÇÕES', tag: AudioSystem.isMuted() ? 'MUDO' : 'SOM ON', enabled: true },
+        { id: 'exit', label: 'SAIR', enabled: true },
+      ],
+      {
+        startX: 108,
+        startY: 82,
+        spacingY: 16,
+        hitWidth: 118,
+        depth: 12,
+        initialIndex: hasSave ? 1 : 0,
+        onSelect: (item, _idx, allowed) => this.handleMenuSelect(item, allowed),
+      }
+    );
+
+    if (existingSave) {
+      const hero = getCharacterById(existingSave.selectedCharacterId);
+      const saveTime = SaveSystem.formatTimestamp(existingSave.updatedAt);
+      UIBuilder.drawPanel(this, 16, 174, 288, 28, {
+        borderColor: PALETTE.CYAN,
+        depth: 10,
+      });
+      this.add.sprite(29, 188, 'ui_icons', 2).setDepth(12);
+      UIBuilder.createText(this, 41, 179, `${hero.name} • ${existingSave.chapterName}`, {
+        color: PALETTE.BRIGHT_GOLD,
+        depth: 12,
+      });
+      UIBuilder.createText(
+        this,
+        41,
+        190,
+        `Salvo: ${saveTime} • Tempo ${SaveSystem.formatPlayTime(existingSave.playTimeSeconds)}`,
+        { color: PALETTE.LIGHT_SILVER, depth: 12 }
+      );
+    } else {
+      UIBuilder.createText(this, centerX(), 182, 'PRÓLOGO & CAPÍTULO 1 — SESC', {
+        color: PALETTE.CREAM,
+        originX: 0.5,
+        depth: 12,
+      });
+    }
+
+    this.footerHint = UIBuilder.createText(
+      this,
+      centerX(),
+      228,
+      GamepadSystem.isConnected()
+        ? `${GamepadSystem.getPadLabel()}: A Aceitar • B Voltar • M Som`
+        : 'Enter/Z: Confirmar  •  M: Som',
+      { color: PALETTE.WHITE, originX: 0.5, depth: 12 }
+    );
+
+    this.exitOverlayObjects = [];
+    this.isExitModalOpen = false;
+    this.isPoweredOff = false;
+
+    GamepadSystem.onConnectionChange = (connected, label) => {
+      if (!this.sys?.isActive()) return;
+      if (connected) {
+        this.footerHint.setText(`${label}: A Aceitar • B Voltar • M Som`).setTint(PALETTE.LIME);
+        UIBuilder.showToast(this, `Controle ${label} conectado!`, PALETTE.LIME, 198);
+      } else {
+        this.footerHint.setText('Enter/Z: Confirmar  •  M: Som').setTint(PALETTE.WHITE);
+      }
+    };
+    this.events.once('shutdown', () => {
+      GamepadSystem.onConnectionChange = null;
+    });
+  }
+
+  update(_time, delta) {
+    const dt = delta / 16.6667;
+    this.skyLayer.tilePositionX += 0.14 * dt;
+    this.midLayer.tilePositionX += 0.35 * dt;
+
+    if (this.isExitModalOpen && GamepadSystem.justPressed('cancel')) {
+      AudioSystem.playCancel(this);
+      this.closeExitModal();
+    } else if (this.isPoweredOff && GamepadSystem.justPressed('confirm')) {
+      this.scene.restart();
+    }
+  }
+
+  handleMenuSelect(item, allowed) {
+    if (this.isExitModalOpen) return;
+
+    if (!allowed) {
+      UIBuilder.showToast(this, 'Nenhum progresso salvo ainda!', PALETTE.BRIGHT_RED, 198);
+      return;
+    }
+
+    switch (item.id) {
+      case 'new_game':
+        this.scene.start('CharacterSelectScene', { mode: 'new' });
+        break;
+      case 'continue': {
+        const loaded = SaveSystem.load();
+        if (!loaded) {
+          UIBuilder.showToast(this, 'Save não encontrado!', PALETTE.BRIGHT_RED, 198);
+          this.mainMenu.setItemEnabled('continue', false, 'VAZIO');
+          return;
+        }
+        SaveSystem.setActiveState(loaded);
+        this.scene.start('SescExploreScene', { fromContinue: true });
+        break;
+      }
+      case 'controls':
+        this.scene.start('ControlsScene', { returnTo: 'TitleScene' });
+        break;
+      case 'options': {
+        const muted = AudioSystem.toggleMute(this);
+        this.mainMenu.setItemEnabled('options', true, muted ? 'MUDO' : 'SOM ON');
+        UIBuilder.showToast(this, muted ? 'Áudio desativado (Mudo)' : 'Áudio ativado!', PALETTE.CYAN, 198);
+        break;
+      }
+      case 'exit':
+        this.openExitModal();
+        break;
+      default:
+        break;
+    }
+  }
+
+  openExitModal() {
+    this.isExitModalOpen = true;
+    this.mainMenu.setActive(false);
+
+    const backdrop = this.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.72)
+      .setOrigin(0, 0)
+      .setDepth(50)
+      .setInteractive();
+
+    const panel = UIBuilder.drawPanel(this, 42, 74, 236, 94, {
+      borderColor: PALETTE.BRIGHT_GOLD,
+      depth: 52,
+    });
+
+    const t1 = UIBuilder.createText(this, centerX(), 84, 'SAIR DA DEMO?', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: 54,
+    });
+    const t2 = UIBuilder.createText(this, centerX(), 100, 'Obrigado por jogar Guerra Civil!', {
+      color: PALETTE.WHITE,
+      originX: 0.5,
+      depth: 54,
+    });
+
+    const exitMenu = UIBuilder.createMenu(
+      this,
+      [
+        { id: 'back', label: 'VOLTAR AO TÍTULO', enabled: true },
+        { id: 'quit', label: 'ENCERRAR SESSÃO', enabled: true },
+      ],
+      {
+        startX: 100,
+        startY: 122,
+        spacingY: 18,
+        hitWidth: 140,
+        depth: 55,
+        onSelect: (opt) => {
+          if (opt.id === 'back') this.closeExitModal();
+          else this.showPowerOffScreen();
+        },
+      }
+    );
+
+    this.exitOverlayObjects = [backdrop, panel, t1, t2, exitMenu];
+  }
+
+  closeExitModal() {
+    this.exitOverlayObjects.forEach((obj) => obj?.destroy?.());
+    this.exitOverlayObjects = [];
+    this.isExitModalOpen = false;
+    this.mainMenu.setActive(true);
+  }
+
+  showPowerOffScreen() {
+    this.closeExitModal();
+    this.mainMenu.setActive(false);
+    this.isPoweredOff = true;
+
+    try {
+      window.close();
+    } catch (_err) {
+      // Navegadores bloqueiam fechamento de abas normais
+    }
+
+    const cover = this.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.96)
+      .setOrigin(0, 0)
+      .setDepth(90);
+
+    const msg1 = UIBuilder.createText(this, centerX(), 94, 'ATÉ LOGO, HERÓI!', {
+      size: 16,
+      color: PALETTE.CYAN,
+      originX: 0.5,
+      depth: 92,
+    });
+    const msg2 = UIBuilder.createText(this, centerX(), 124, 'Pode fechar esta aba com segurança.', {
+      color: PALETTE.WHITE,
+      originX: 0.5,
+      depth: 92,
+    });
+    const msg3 = UIBuilder.createText(this, centerX(), 146, 'Enter / Z / A / Clique para voltar', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: 92,
+    });
+
+    const restartTitle = () => {
+      this.input.keyboard.off('keydown-ENTER', onPowerKey);
+      this.input.keyboard.off('keydown-Z', onPowerKey);
+      this.input.keyboard.off('keydown-SPACE', onPowerKey);
+      cover.destroy();
+      msg1.destroy();
+      msg2.destroy();
+      msg3.destroy();
+      this.scene.restart();
+    };
+    const onPowerKey = () => restartTitle();
+    this.input.keyboard.once('keydown-ENTER', onPowerKey);
+    this.input.keyboard.once('keydown-Z', onPowerKey);
+    this.input.keyboard.once('keydown-SPACE', onPowerKey);
+    cover.setInteractive().once('pointerdown', restartTitle);
+  }
+}
