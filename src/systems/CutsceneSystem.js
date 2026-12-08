@@ -462,19 +462,35 @@ class CutsceneSystemClass {
     scene.tweens.add({ targets: nightSky, fillAlpha: 0.92, duration: 900 });
     await this.wait(scene, 950);
 
-    const pillars = [72, 164, 254].map((px) =>
-      scene.add.rectangle(px, 120, 6, 170, PALETTE.BRIGHT_PURPLE, 0.55).setScrollFactor(0).setDepth(10810)
-    );
-    const stars = [
-      [35, 36], [110, 44], [210, 32], [290, 52], [140, 64], [235, 76],
-    ].map(([sx, sy]) => scene.add.rectangle(sx, sy, 2, 2, PALETTE.WHITE).setScrollFactor(0).setDepth(10811));
+    // 3 Fendas cinematográficas simétricas em 16:9 com núcleo brilhante e aura pulsante!
+    const pillarXs = [centerX() - 124, centerX(), centerX() + 124];
+    const pillars = [];
+    pillarXs.forEach((px, idx) => {
+      const outer = scene.add.rectangle(px, 110, 14, 185, PALETTE.BRIGHT_PURPLE, 0).setScrollFactor(0).setDepth(10809);
+      const core = scene.add.rectangle(px, 110, 4, 185, PALETTE.WHITE, 0).setScrollFactor(0).setDepth(10810);
+      const halo = scene.add.circle(px, 34, 16, PALETTE.NEON_VIOLET, 0).setScrollFactor(0).setDepth(10810);
+      scene.tweens.add({ targets: outer, fillAlpha: 0.45, duration: 500, delay: idx * 220 });
+      scene.tweens.add({ targets: core, fillAlpha: 0.9, duration: 500, delay: idx * 220 });
+      scene.tweens.add({ targets: halo, fillAlpha: 0.5, scale: 1.35, yoyo: true, repeat: -1, duration: 700, delay: idx * 220 });
+      pillars.push(outer, core, halo);
+    });
 
-    const hookTxt = UIBuilder.createText(scene, centerX(), 180, 'Três novas fendas surgem no horizonte...', {
+    const stars = [];
+    for (let i = 0; i < 24; i += 1) {
+      const sx = Phaser.Math.Between(16, GAME_WIDTH - 16);
+      const sy = Phaser.Math.Between(14, 140);
+      const st = scene.add.rectangle(sx, sy, 2, 2, PALETTE.WHITE, 0.85).setScrollFactor(0).setDepth(10808);
+      scene.tweens.add({ targets: st, alpha: 0.2, yoyo: true, repeat: -1, duration: 600 + (i % 5) * 200 });
+      stars.push(st);
+    }
+
+    const hookTxt = UIBuilder.createText(scene, centerX(), 184, 'Três novas fendas surgem no horizonte...', {
       color: PALETTE.NEON_VIOLET,
       originX: 0.5,
       depth: 10820,
     });
-    await this.wait(scene, 2400);
+    AudioSystem.playPact(scene);
+    await this.wait(scene, 2600);
 
     nightSky.destroy();
     pillars.forEach((p) => p.destroy());

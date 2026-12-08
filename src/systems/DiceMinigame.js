@@ -98,8 +98,8 @@ export const DiceMinigame = {
 
       const refreshBars = () => {
         barsGfx.clear();
-        UIBuilder.drawBar(barsGfx, 48, 106, 88, 6, enemyHp / 36, PALETTE.BRIGHT_RED);
-        UIBuilder.drawBar(barsGfx, 182, 106, 88, 6, playerHp / 30, PALETTE.BRIGHT_GREEN);
+        UIBuilder.drawBar(barsGfx, 48 + ox, 106, 88, 6, enemyHp / 36, PALETTE.BRIGHT_RED);
+        UIBuilder.drawBar(barsGfx, 182 + ox, 106, 88, 6, playerHp / 30, PALETTE.BRIGHT_GREEN);
         enemyHpTxt.setText(`Sombra HP: ${Math.max(0, enemyHp)}`);
         playerHpTxt.setText(`Lima HP: ${Math.max(0, playerHp)}`);
         turnTxt.setText(`TURNO ${Math.min(turn, maxTurns)} / ${maxTurns}`);
@@ -203,7 +203,7 @@ export const DiceMinigame = {
           { id: 'skill', label: 'USAR HABILIDADE', enabled: true },
         ],
         {
-          startX: 94,
+          startX: 94 + ox,
           startY: 152,
           spacingY: 18,
           hitWidth: 148,
