@@ -449,9 +449,9 @@ export class FragmentoBoss extends BaseEnemy {
   constructor(scene, x, y, mode = 'skirmish') {
     const isFinal = mode === 'final';
     super(scene, x, y, 'boss_fragmento', 'boss_fragmento', {
-      maxHp: isFinal ? 340 : 160,
-      damage: isFinal ? 18 : 14,
-      speed: isFinal ? 54 : 46,
+      maxHp: isFinal ? 290 : 145,
+      damage: isFinal ? 15 : 12,
+      speed: isFinal ? 52 : 44,
       isFinalBoss: true,
       weaknessHint: isFinal ? 'Chefe: O Fragmento' : 'Fragmento',
       size: 48,
@@ -575,7 +575,7 @@ export class FragmentoBoss extends BaseEnemy {
     this.scene.tweens.add({
       targets: warn,
       scale: 0.7,
-      duration: 680,
+      duration: 820,
       onComplete: () => {
         warn.destroy();
         if (!this.alive) return;

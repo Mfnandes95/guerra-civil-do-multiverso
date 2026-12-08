@@ -88,20 +88,27 @@ export class TitleScene extends Phaser.Scene {
       depth: 8,
     });
 
+    const existingSave = SaveSystem.load();
+    const hasSave = Boolean(existingSave);
+
     const ribbon = this.add.graphics().setDepth(7);
     ribbon.fillStyle(PALETTE.MID_PURPLE, 0.95);
     ribbon.fillRect(62, 50, 196, 13);
     ribbon.lineStyle(1, PALETTE.CYAN, 1);
     ribbon.strokeRect(62, 50, 196, 13);
-    UIBuilder.createText(this, centerX(), 53, 'CAPÍTULO 1 — O FRAGMENTO', {
-      color: PALETTE.CYAN,
-      originX: 0.5,
-      depth: 9,
-    });
+    UIBuilder.createText(
+      this,
+      centerX(),
+      53,
+      existingSave?.activeChapter === 2 ? 'CAPÍTULO 2 — O GRIMÓRIO' : 'ATO 1 — SESC (CAPS. 1 & 2)',
+      {
+        color: PALETTE.CYAN,
+        originX: 0.5,
+        depth: 9,
+      }
+    );
 
     // Menu principal (Novo Jogo / Continuar / Controles / Opções / Sair)
-    const existingSave = SaveSystem.load();
-    const hasSave = Boolean(existingSave);
 
     UIBuilder.drawPanel(this, 86, 72, 148, 96, {
       borderColor: PALETTE.WHITE,
@@ -216,7 +223,11 @@ export class TitleScene extends Phaser.Scene {
           return;
         }
         SaveSystem.setActiveState(loaded);
-        this.scene.start('SescExploreScene', { fromContinue: true });
+        if (loaded.activeChapter === 2 || loaded.selectedCharacterId === 'marcelo_vitor') {
+          this.scene.start('Cap2GrimorioScene', { fromContinue: true });
+        } else {
+          this.scene.start('SescExploreScene', { fromContinue: true });
+        }
         break;
       }
       case 'controls':

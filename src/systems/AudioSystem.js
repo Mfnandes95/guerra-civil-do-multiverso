@@ -30,6 +30,16 @@ const THEMES = {
     wave: 'square',
     notes: [220.0, 261.63, 329.63, 311.13, 293.66, 261.63, 233.08, 220.0],
   },
+  cap2_dark: {
+    tempoMs: 280,
+    wave: 'triangle',
+    notes: [196.0, 233.08, 220.0, 174.61, 185.0, 220.0, 196.0, 146.83],
+  },
+  cap2_boss: {
+    tempoMs: 135,
+    wave: 'square',
+    notes: [146.83, 174.61, 220.0, 207.65, 196.0, 185.0, 174.61, 146.83],
+  },
 };
 
 class AudioSystemClass {
@@ -76,6 +86,14 @@ class AudioSystemClass {
   playWhistle(scene) { this.playSfx(scene, 'sfx_whistle', 0.60); }
   playDice(scene) { this.playSfx(scene, 'sfx_dice', 0.55); }
   playDragon(scene) { this.playSfx(scene, 'sfx_dragon', 0.72); }
+  playShadowSlash(scene) { this.playSfx(scene, 'sfx_shadow_slash', 0.54); }
+  playPact(scene) { this.playSfx(scene, 'sfx_pact', 0.68); }
+  playBlink(scene) { this.playSfx(scene, 'sfx_blink', 0.56); }
+  playIllusion(scene) { this.playSfx(scene, 'sfx_illusion', 0.56); }
+  playDrain(scene) { this.playSfx(scene, 'sfx_drain', 0.62); }
+  playMirrorBreak(scene) { this.playSfx(scene, 'sfx_mirror_break', 0.72); }
+  playChains(scene) { this.playSfx(scene, 'sfx_chains', 0.72); }
+  playAcid(scene) { this.playSfx(scene, 'sfx_acid', 0.48); }
 
   playMusic(scene, themeKey) {
     if (this.currentTheme === themeKey && this.bgmTimer) return;

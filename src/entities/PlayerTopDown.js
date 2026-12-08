@@ -25,7 +25,9 @@ export class PlayerTopDown extends BaseCharacter {
     this.maxInk = initialState.maxInk ?? 100;
     this.ultimate = initialState.ultimate ?? 0;
     this.potions = initialState.potions ?? 2;
-    this.isotonicos = initialState.isotonicos ?? 0;
+    this.isotonicos = initialState.isotonicos ?? 1;
+    this.salgados = initialState.salgados ?? 1;
+    this.cafes = initialState.cafes ?? 1;
     this.equipment = initialState.equipment || {};
 
     this.combatUnlocked = Boolean(initialState.combatUnlocked);
@@ -99,6 +101,11 @@ export class PlayerTopDown extends BaseCharacter {
 
     if (this.isPerformingAction) {
       this.sprite.body.setVelocity(0, 0);
+      // Permite cancelar animação de ataque com Esquiva [C] para maior fluidez!
+      if (this.combatUnlocked && (Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('cancel'))) {
+        this.isPerformingAction = false;
+        this.performDodge(0, 0, onCombatAction);
+      }
       return;
     }
 
@@ -155,10 +162,6 @@ export class PlayerTopDown extends BaseCharacter {
       this.performDodge(vx, vy, onCombatAction);
     } else if (Phaser.Input.Keyboard.JustDown(keys.v) || GamepadSystem.justPressed('shield')) {
       this.performPaperShield(enemies, projectiles, onCombatAction);
-    } else if (Phaser.Input.Keyboard.JustDown(keys.one) || GamepadSystem.justPressed('potion')) {
-      this.usePotion();
-    } else if (Phaser.Input.Keyboard.JustDown(keys.two) || GamepadSystem.justPressed('back')) {
-      this.useIsotonico();
     } else if (
       Phaser.Input.Keyboard.JustDown(keys.r) ||
       Phaser.Input.Keyboard.JustDown(keys.space) ||
@@ -401,6 +404,33 @@ export class PlayerTopDown extends BaseCharacter {
     this.ink = this.maxInk;
     AudioSystem.playPotion(this.scene);
     this.showFloatingTag(`ISOTÔNICO! +${heal}HP`, PALETTE.CYAN);
+    return true;
+  }
+
+  useSalgado() {
+    if (this.salgados <= 0 || (this.hp >= this.maxHp && this.ink >= this.maxInk)) {
+      AudioSystem.playCancel(this.scene);
+      return false;
+    }
+    this.salgados -= 1;
+    const heal = Math.min(40, this.maxHp - this.hp);
+    this.hp += heal;
+    this.ink = Math.min(this.maxInk, this.ink + 25);
+    AudioSystem.playPotion(this.scene);
+    this.showFloatingTag(`SALGADO +${heal}HP`, PALETTE.BRIGHT_GOLD);
+    return true;
+  }
+
+  useCafe() {
+    if (this.cafes <= 0 || (this.ink >= this.maxInk && this.ultimate >= 100)) {
+      AudioSystem.playCancel(this.scene);
+      return false;
+    }
+    this.cafes -= 1;
+    this.ink = Math.min(this.maxInk, this.ink + 60);
+    this.gainUltimate(25);
+    AudioSystem.playPotion(this.scene);
+    this.showFloatingTag('CAFÉ! +TINTA +IM', PALETTE.ORANGE);
     return true;
   }
 

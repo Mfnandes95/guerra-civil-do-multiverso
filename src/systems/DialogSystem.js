@@ -163,7 +163,8 @@ class DialogSystemClass {
         const speakerColor = page.color || PALETTE.BRIGHT_GOLD;
         const portFrameIdx = typeof page.portrait === 'number' ? page.portrait : 5;
 
-        portrait.setFrame(portFrameIdx);
+        const portSheet = page.portraitSheet || 'portraits';
+        portrait.setTexture(portSheet, portFrameIdx);
         speakerTxt.setText(speaker).setTint(speakerColor);
 
         const badgeW = Math.min(200, speaker.length * 6 + 12);
@@ -181,7 +182,7 @@ class DialogSystemClass {
 
         if (timer) timer.remove();
         timer = scene.time.addEvent({
-          delay: 24,
+          delay: 16,
           loop: true,
           callback: () => {
             if (charIdx < fullText.length) {

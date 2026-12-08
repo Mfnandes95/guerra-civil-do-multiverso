@@ -60,7 +60,7 @@ export const HUMOR_OBJECTS = {
       speaker: 'Marcelo Lima',
       portrait: PORTRAITS.LIMA,
       color: PALETTE.CYAN,
-      text: 'Água gelada nível glacial. Se eu tomar demais antes da bola, o Felipe vai me zoar o mês inteiro.',
+      text: 'Água gelada nível Polo Norte, porra! Se eu beber demais antes do fut, o Felipe vai me zoar o mês inteiro.',
     },
   ],
   mural_avisos: [
@@ -68,7 +68,7 @@ export const HUMOR_OBJECTS = {
       speaker: 'Mural de Avisos do Sesc',
       portrait: PORTRAITS.SISTEMA,
       color: PALETTE.BRIGHT_GOLD,
-      text: '"Proibido invocar portais na quadra após as 18h." ...Alguém colou um bilhete com a letra do Andrey aqui.',
+      text: '"Proibido invocar portais na quadra após as 18h." ...Certeza absoluta que foi o Andrey que colou essa merda aqui.',
     },
   ],
   maquina_salgadinhos: [
@@ -76,7 +76,7 @@ export const HUMOR_OBJECTS = {
       speaker: 'Marcelo Lima',
       portrait: PORTRAITS.LIMA,
       color: PALETTE.CYAN,
-      text: 'Salgadinho de queijo preso na mola B4 desde 2023. Um verdadeiro monumento histórico do Sesc.',
+      text: 'Salgadinho de queijo preso na mola B4 desde 2023. Já engoliu 15 reais meus essa filha da mãe.',
     },
   ],
   lixeira: [
@@ -84,7 +84,7 @@ export const HUMOR_OBJECTS = {
       speaker: 'Marcelo Lima',
       portrait: PORTRAITS.LIMA,
       color: PALETTE.CYAN,
-      text: 'Só rascunhos amassados e copinhos de suco. Pelo menos o Sesc continua impecável antes da bagunça.',
+      text: 'Só rascunho amassado, copinho de suco e minhas esperanças de passar em física sem recuperação.',
     },
   ],
   nota_grimorio: [
@@ -102,19 +102,19 @@ export const DIALOGO1_MARCELO_VITOR = [
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Ei, Vitor. Tá estudando pra quê? O semestre nem começou direito.',
+    text: 'E aí, Vitor! Tá estudando pra quê, mano? O semestre mal começou e tu já tá com cara de quem virou a noite.',
   },
   {
     speaker: 'Marcelo Vitor',
     portrait: PORTRAITS.VITOR,
     color: PALETTE.BRIGHT_PURPLE,
-    text: 'Nada que você entenderia, Lima. Volta pros seus bonequinhos.',
+    text: 'Nada que teu cérebro de desenhista vá entender, Lima. Volta lá pros teus bonequinhos.',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Qual é, tenta eu. Me surpreende.',
+    text: 'Ihhh, acordou azedo, caralho? Manda aí, me surpreende.',
   },
   {
     speaker: 'Marcelo Vitor',
@@ -132,49 +132,49 @@ export const DIALOGO1_MARCELO_VITOR = [
     speaker: 'Marcelo Vitor',
     portrait: PORTRAITS.VITOR,
     color: PALETTE.BRIGHT_PURPLE,
-    text: 'Tipo matemática pura e física proibida. Esse livro diz que existem pontos de tensão. Fendas.',
+    text: 'Não, porra, tipo matemática pura e física proibida. Esse livro diz que existem pontos de tensão. Fendas.',
   },
   {
     speaker: 'Marcelo Vitor',
     portrait: PORTRAITS.VITOR,
     color: PALETTE.BRIGHT_PURPLE,
-    text: 'Lugares onde a realidade é fina como folha de sulfite. E o Sesc... foi construído bem em cima de um desses nós.',
+    text: 'Lugares onde a realidade é fina feito folha de sulfite. E o Sesc... foi construído bem em cima de um desses nós.',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'E você acredita nisso mesmo? Parece papo de fórum obscuro da internet.',
+    text: 'E tu acredita nessa viagem mesmo? Parece papo de fórum maluco de madrugada na internet.',
   },
   {
     speaker: 'Marcelo Vitor',
     portrait: PORTRAITS.VITOR,
     color: PALETTE.BRIGHT_PURPLE,
-    text: 'Eu... Eu não sei. Mas quando eu leio essas palavras, parece que eu não tô aprendendo. Parece que eu tô lembrando.',
+    text: 'Eu... não sei. Mas quando eu leio essas páginas, não parece que eu tô aprendendo. Parece que eu tô lembrando.',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Você tá dormindo direito, Vitor? Tá meio pálido.',
+    text: 'Véi, tu tá dormindo direito? Tá mais pálido que o normal.',
   },
   {
     speaker: 'Marcelo Vitor',
     portrait: PORTRAITS.VITOR,
     color: PALETTE.BRIGHT_PURPLE,
-    text: 'Sempre. Ei, Lima... Se um dia eu fizer algo que pareça errado... mas que faça sentido pra mim... você vai tentar me impedir?',
+    text: 'Sempre. Ô, Lima... Se um dia eu fizer uma merda gigante... mas que faça sentido pra mim... tu vai tentar me impedir?',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Impedir de quê? De roubar no futebol?',
+    text: 'Impedir de quê? De roubar no fut de novo?',
   },
   {
     speaker: 'Marcelo Vitor',
     portrait: PORTRAITS.VITOR,
     color: PALETTE.BRIGHT_PURPLE,
-    text: 'Esquece. Vai desenhar enquanto ainda tem tempo.',
+    text: 'Esquece. Vai rabiscar teu caderno enquanto ainda dá tempo.',
   },
 ];
 
@@ -183,49 +183,43 @@ export const DIALOGO2_MARCELO_ALVES = [
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'E aí, Alves. Dando um tempo da barulheira?',
+    text: 'E aí, Alves! Fugindo da gritaria da rapaziada?',
   },
   {
     speaker: 'Marcelo Alves',
     portrait: PORTRAITS.ALVES,
     color: PALETTE.BRIGHT_GOLD,
-    text: 'Sempre bom ouvir o silêncio antes da tempestade, né? Senta aí.',
+    text: 'Sempre bom curtir um silêncio antes da tempestade, né? Senta aí, meu querido.',
   },
   {
     speaker: 'Marcelo Alves',
     portrait: PORTRAITS.ALVES,
     color: PALETTE.BRIGHT_GOLD,
-    text: 'Lima... você acha que a gente escolhe quem a gente é, ou que já tá tudo escrito?',
+    text: 'Lima... você acha que a gente escolhe quem é, ou que já tá tudo escrito lá em cima?',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Sei lá. Acho que a gente vai improvisando. Tipo desenhar sem rascunho. Se errar, passa a borracha e tenta de novo.',
+    text: 'Sei lá, mano. Acho que a gente vai no improviso mesmo. Tipo desenhar sem rascunho — se der merda, passa a borracha.',
   },
   {
     speaker: 'Marcelo Alves',
     portrait: PORTRAITS.ALVES,
     color: PALETTE.BRIGHT_GOLD,
-    text: 'Eu queria que a vida tivesse borracha. Às vezes parece que tem algo muito maior puxando os fios. Algo que não cabe nas nossas orações comuns.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Como assim?',
+    text: 'Olha a boca, Lima! Isso é jeito de falar perto de seminarista? Mas... eu queria que a vida tivesse borracha também.',
   },
   {
     speaker: 'Marcelo Alves',
     portrait: PORTRAITS.ALVES,
     color: PALETTE.BRIGHT_GOLD,
-    text: 'Eu rezo todas as noites pela nossa turma. Pela nossa família. Mas essa semana... eu senti uma presença do outro lado.',
+    text: 'Eu rezo toda noite pela nossa turma. Mas essa semana... eu senti uma presença estranha do outro lado.',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Isso é bom, não é?',
+    text: 'Pô, isso não é bom não?',
   },
   {
     speaker: 'Marcelo Alves',
@@ -237,13 +231,13 @@ export const DIALOGO2_MARCELO_ALVES = [
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Cara, vocês combinaram hoje? Primeiro o Vitor, agora você. Vamos bater uma bola antes que chova!',
+    text: 'Caralho, vocês combinaram hoje?! Primeiro o Vitor com papo de fenda, agora tu! Bora bater uma bola antes que chova!',
   },
   {
     speaker: 'Marcelo Alves',
     portrait: PORTRAITS.ALVES,
     color: PALETTE.BRIGHT_GOLD,
-    text: 'Bora. Mas eu fico na defesa. Alguém tem que segurar as pontas quando vocês avançam.',
+    text: 'Olha o palavrão, menino! Mas bora. Eu fico na zaga — alguém tem que segurar a bronca quando vocês sobem pro ataque.',
   },
 ];
 
@@ -252,7 +246,7 @@ export const DIALOGO3_ANDREY_INTRO = [
     speaker: 'Andrey',
     portrait: PORTRAITS.ANDREY,
     color: PALETTE.SKY_HORIZON,
-    text: 'Lima! Mestre dos traços! Chega mais, preciso de uma opinião de artista!',
+    text: 'Lima! Mestre dos rabiscos! Cola aqui, preciso de um olhar de artista!',
   },
   {
     speaker: 'Marcelo Lima',
@@ -264,31 +258,31 @@ export const DIALOGO3_ANDREY_INTRO = [
     speaker: 'Andrey',
     portrait: PORTRAITS.ANDREY,
     color: PALETTE.SKY_HORIZON,
-    text: 'Dessa vez não tem como matar o mestre! É uma campanha sobre colisão de realidades. O Multiverso está sangrando, Lima.',
+    text: 'Dessa vez nem fudendo que ele mata o mestre! É uma campanha sobre colisão de realidades. O Multiverso tá sangrando, Lima!',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Caramba, olha esse desenho de portal... espera. Isso parece muito com o pátio aqui fora.',
+    text: 'Puta merda, olha esse desenho de portal... espera aí. Isso tá igualzinho ao pátio aqui fora!',
   },
   {
     speaker: 'Andrey',
     portrait: PORTRAITS.ANDREY,
     color: PALETTE.SKY_HORIZON,
-    text: 'Toda boa ficção nasce da realidade. O vilão se chama O Arquiteto. Ele acha que o universo tem defeitos demais e quer apagar tudo.',
+    text: 'Toda ficção foda nasce da realidade. O vilão é O Arquiteto — ele acha que o universo tá cheio de bug e quer dar reset em tudo.',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'E a gente vence como?',
+    text: 'E a gente vence esse desgraçado como?',
   },
   {
     speaker: 'Andrey',
     portrait: PORTRAITS.ANDREY,
     color: PALETTE.SKY_HORIZON,
-    text: 'Com trabalho em equipe e improvisação! Quer testar a mecânica de combate agora? Fiz um encontro rápido pra calibrar os dados.',
+    text: 'Com trabalho em equipe e sorte no dado! Quer testar o combate agora? Rola a iniciativa aí!',
   },
 ];
 
@@ -297,25 +291,25 @@ export const DIALOGO3_ANDREY_POS = [
     speaker: 'Andrey',
     portrait: PORTRAITS.ANDREY,
     color: PALETTE.SKY_HORIZON,
-    text: 'Ei, Lima. Nos jogos, quando um personagem sai da mesa antes da hora, não quer dizer que ele morreu.',
+    text: 'Ô, Lima. No RPG, quando um personagem sai da mesa antes da hora, não quer dizer que ele morreu.',
   },
   {
     speaker: 'Andrey',
     portrait: PORTRAITS.ANDREY,
     color: PALETTE.SKY_HORIZON,
-    text: 'Às vezes ele só foi preparar o próximo cenário. Lembra disso se as coisas ficarem feias, beleza?',
+    text: 'Às vezes ele só foi preparar o próximo cenário. Guarda isso se a casa cair, beleza?',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Você tá falando muito esquisito hoje, Andrey.',
+    text: 'Tu tá falando muito esquisito hoje, Andrey. Tá fumando papel de ficha?',
   },
   {
     speaker: 'Andrey',
     portrait: PORTRAITS.ANDREY,
     color: PALETTE.SKY_HORIZON,
-    text: 'Coisas de mago nível 20. Vai lá pra quadra, já já eu colo lá!',
+    text: 'Coisas de mago nível 20, meu consagrado. Vai lá pra quadra, já já eu colo!',
   },
 ];
 
@@ -324,7 +318,7 @@ export const DIALOGO4_QUADRA_INTRO = [
     speaker: 'Vitor',
     portrait: PORTRAITS.VITOR_SPORT,
     color: PALETTE.ORANGE,
-    text: 'Aí, desenhista! Tava achando que você tinha criado raiz naquele banco!',
+    text: 'Aí, desenhista! Achei que tu tinha criado raiz naquele banco, porra!',
   },
   {
     speaker: 'Marcos',
@@ -336,13 +330,13 @@ export const DIALOGO4_QUADRA_INTRO = [
     speaker: 'Felipe',
     portrait: PORTRAITS.FELIPE,
     color: PALETTE.SKY_HORIZON,
-    text: 'Só não coloca ele no ataque, pelo amor de Deus. Última vez a bola foi parar no telhado!',
+    text: 'Só não bota ele no ataque, pelo amor de Deus. Última vez o chute dele foi parar lá na piscina!',
   },
   {
     speaker: 'Vitor',
     portrait: PORTRAITS.VITOR_SPORT,
     color: PALETTE.ORANGE,
-    text: 'Melhor no telhado do que passando por baixo das suas pernas, Felipe!',
+    text: 'Melhor na piscina do que passando debaixo das tuas pernas, seu frangueiro do caralho!',
   },
 ];
 
@@ -396,13 +390,13 @@ export const CENA3_CEU_SE_PARTE = [
     speaker: 'Marcos',
     portrait: PORTRAITS.MARCOS,
     color: PALETTE.BRIGHT_GREEN,
-    text: '...Isso não é frente fria não, né?',
+    text: '...Puta que pariu, isso não é frente fria não, né?',
   },
   {
     speaker: 'Felipe',
     portrait: PORTRAITS.FELIPE,
     color: PALETTE.SKY_HORIZON,
-    text: 'Gente... a minha sombra... ela tá apontando pra dois lados diferentes!',
+    text: 'Gente... que porra é essa?! A minha sombra tá apontando pra dois lados diferentes!',
   },
 ];
 
@@ -453,19 +447,19 @@ export const CAP1_ATO1_DESPERTAR = [
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: 'Eu não sou lutador... eu não sou herói de RPG... Eu só sei desenhar!',
+    text: 'Puta merda, eu não sou lutador... eu não sou herói de RPG... Eu só sei desenhar, cacete!',
   },
   {
     speaker: 'Marcelo Lima',
     portrait: PORTRAITS.LIMA,
     color: PALETTE.CYAN,
-    text: '...É leve. E parece exatamente com o rascunho da página 12!',
+    text: '...Caralho, é leve! E tá igualzinha ao rascunho da página 12!',
   },
   {
     speaker: 'Tutorial de Combate',
     portrait: PORTRAITS.SISTEMA,
     color: PALETTE.BRIGHT_GOLD,
-    text: '[Z/XBox X]: Combo 3 golpes | [X/Y]: Golpe Pesado | [C/B]: Esquiva | [V/RB]: Escudo (Parry). Barra de Tinta regenera nos golpes!',
+    text: '[Z/XBox X]: Combo 3 golpes | [X/Y]: Golpe Pesado | [C/B]: Esquiva | [V/RB]: Escudo (Parry). HP e Itens ficam no Menu [Esc/Start]!',
   },
 ];
 
@@ -490,7 +484,7 @@ export const CAP1_ATO2_ALVES_RESGATE = {
       speaker: 'Marcelo Alves',
       portrait: PORTRAITS.ALVES,
       color: PALETTE.BRIGHT_GOLD,
-      text: 'Lima! Me ajuda a segurar a barricada! Proteja os alunos por 60 segundos enquanto eu reforço a passagem!',
+      text: 'Lima! Me ajuda a segurar a barricada! Protege os alunos por 40 segundos enquanto eu reforço a passagem!',
     },
   ],
   victory: [
@@ -498,7 +492,7 @@ export const CAP1_ATO2_ALVES_RESGATE = {
       speaker: 'Marcelo Alves',
       portrait: PORTRAITS.ALVES,
       color: PALETTE.BRIGHT_GOLD,
-      text: 'Obrigado, Lima! Tome este Terço de Proteção e deixe-me restaurar sua energia. Ah... vi o Marcelo Vitor entrando na Biblioteca sozinho, murmurando coisas estranhas.',
+      text: 'Valeu, Lima! Toma este Terço de Proteção e deixa eu restaurar sua energia. Ah... vi o Marcelo Vitor entrando na Biblioteca sozinho, resmungando uns negócios sinistros.',
     },
   ],
 };

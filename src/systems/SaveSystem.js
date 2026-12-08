@@ -53,6 +53,38 @@ function defaultEquipment() {
   };
 }
 
+function defaultCap2Flags() {
+  return {
+    c2_introSeen: false,
+    c2_doorUnlocked: false,
+    c2_pactAwakened: false,
+    c2_lousaClueRead: false,
+    c2_lousaSeq: [],
+    c2_lousaPuzzleDone: false,
+    c2_setor1WavesDone: false,
+    c2_pagina1: false,
+    c2_labIntroSeen: false,
+    c2_mirrors: [1, 2, 1], // 0 = alinhado horizontalmente com o cofre!
+    c2_vaultOpened: false,
+    c2_pagina2: false,
+    c2_bloodThirst: false,
+    c2_pagina3: false,
+    c2_reflexoDefeated: false,
+    c2_drainUnlocked: false,
+    c2_sideLockers: [],
+    c2_sideReactors: [],
+    c2_sideDossiers: [],
+    c2_elixirs: 2,
+    c2_tonicos: 1,
+    c2_collectedItems: [],
+    c2_maxHpBonus: 0,
+    c2_atkBonusPct: 0,
+    c2_sacrificedMemory: null, // 'memoria_1' | 'memoria_2' | 'memoria_3'
+    c2_guardiaoDefeated: false,
+    c2_chapter2Complete: false,
+  };
+}
+
 class SaveSystemClass {
   constructor() {
     this.activeState = null;
@@ -66,27 +98,33 @@ class SaveSystemClass {
     const hero = getCharacterById(characterId);
     const nowIso = new Date().toISOString();
 
+    const isCap2 = hero.id === 'marcelo_vitor';
+
     const newState = {
-      version: 3,
-      part: 3,
-      chapter: 0,
-      chapterName: 'Prólogo — O Último Dia',
-      areaId: 'sesc_patio_central',
-      facing: 'down',
+      version: 4,
+      part: 4,
+      activeChapter: isCap2 ? 2 : 1,
+      chapter: isCap2 ? 2 : 0,
+      chapterName: isCap2 ? 'Cap. 2 — O Grimório' : 'Prólogo — O Último Dia',
+      areaId: isCap2 ? 'bloco_b_corredor' : 'sesc_patio_central',
+      facing: isCap2 ? 'right' : 'down',
       selectedCharacterId: hero.id,
-      unlockedCharacters: ['marcelo_lima'],
+      unlockedCharacters: ['marcelo_lima', 'marcelo_vitor'],
       hp: hero.stats.hp,
       maxHp: hero.stats.hp,
       ink: 100,
       maxInk: 100,
       ultimate: 0,
       potions: 2,
-      isotonicos: 0,
-      position: { x: 240, y: 238 },
+      isotonicos: 1,
+      salgados: 1,
+      cafes: 1,
+      position: isCap2 ? { x: 48, y: 112 } : { x: 240, y: 238 },
       playTimeSeconds: 0,
       saveCount: 1,
       equipment: defaultEquipment(),
       flags: defaultFlags(),
+      cap2: defaultCap2Flags(),
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -94,6 +132,33 @@ class SaveSystemClass {
     this.activeState = newState;
     this.persist(newState);
     return newState;
+  }
+
+  startChapter2FromCurrent() {
+    const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const hero = getCharacterById('marcelo_vitor');
+    const unlocked = Array.from(new Set([...(base.unlockedCharacters || []), 'marcelo_lima', 'marcelo_vitor']));
+    const nextState = {
+      ...base,
+      version: 4,
+      part: 4,
+      activeChapter: 2,
+      chapter: 2,
+      chapterName: 'Cap. 2 — O Grimório',
+      areaId: 'bloco_b_corredor',
+      facing: 'right',
+      selectedCharacterId: 'marcelo_vitor',
+      unlockedCharacters: unlocked,
+      hp: hero.stats.hp,
+      maxHp: hero.stats.hp,
+      ultimate: 0,
+      position: { x: 48, y: 112 },
+      cap2: defaultCap2Flags(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.activeState = nextState;
+    this.persist(nextState);
+    return nextState;
   }
 
   load() {
@@ -111,10 +176,10 @@ class SaveSystemClass {
         return null;
       }
 
-      // Migra saves v1/v2 anteriores para a estrutura expandida v3 do Prólogo + Cap. 1
       if (!parsed.version || parsed.version < 3) {
-        parsed.version = 3;
-        parsed.part = 3;
+        parsed.version = 4;
+        parsed.part = 4;
+        parsed.activeChapter = 1;
         parsed.areaId = 'sesc_patio_central';
         parsed.position = { x: 240, y: 238 };
         parsed.facing = 'down';
@@ -123,10 +188,15 @@ class SaveSystemClass {
         parsed.isotonicos = parsed.isotonicos ?? 0;
         parsed.equipment = { ...defaultEquipment(), ...(parsed.equipment || {}) };
         parsed.flags = { ...defaultFlags(), ...(parsed.flags || {}) };
+        parsed.cap2 = { ...defaultCap2Flags(), ...(parsed.cap2 || {}) };
         this.persist(parsed);
       } else {
+        parsed.version = 4;
+        parsed.activeChapter = parsed.activeChapter || (parsed.selectedCharacterId === 'marcelo_vitor' ? 2 : 1);
+        parsed.unlockedCharacters = Array.from(new Set([...(parsed.unlockedCharacters || []), 'marcelo_lima', 'marcelo_vitor']));
         parsed.equipment = { ...defaultEquipment(), ...(parsed.equipment || {}) };
         parsed.flags = { ...defaultFlags(), ...(parsed.flags || {}) };
+        parsed.cap2 = { ...defaultCap2Flags(), ...(parsed.cap2 || {}) };
       }
 
       this.activeState = parsed;
@@ -141,8 +211,8 @@ class SaveSystemClass {
     const merged = {
       ...base,
       ...updates,
-      version: 3,
-      part: 3,
+      version: 4,
+      part: 4,
       position: {
         ...(base.position || { x: 240, y: 238 }),
         ...(updates.position || {}),
@@ -156,6 +226,11 @@ class SaveSystemClass {
         ...defaultFlags(),
         ...(base.flags || {}),
         ...(updates.flags || {}),
+      },
+      cap2: {
+        ...defaultCap2Flags(),
+        ...(base.cap2 || {}),
+        ...(updates.cap2 || {}),
       },
       saveCount: (base.saveCount || 0) + 1,
       updatedAt: new Date().toISOString(),
@@ -193,11 +268,12 @@ class SaveSystemClass {
   }
 
   isCharacterUnlocked(charId) {
+    if (charId === 'marcelo_lima' || charId === 'marcelo_vitor') return true;
     const state = this.activeState;
     if (state && Array.isArray(state.unlockedCharacters)) {
       return state.unlockedCharacters.includes(charId);
     }
-    return charId === 'marcelo_lima';
+    return false;
   }
 
   formatPlayTime(totalSeconds = 0) {

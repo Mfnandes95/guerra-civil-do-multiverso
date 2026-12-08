@@ -212,70 +212,52 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   // ===========================================================================
-  // HUD SNES EXPANDIDO (HP, TINTA, IMAGINAÇÃO, ITENS E OBJETIVO ATUAL)
+  // HUD MINIMALISTA SNES (SEM POLUIÇÃO — HP E ITENS FICAM NO MENU [ESC/START])
   // ===========================================================================
   createHud() {
     const hudDepth = 10000;
 
     this.hudBg = this.add
-      .rectangle(0, 0, GAME_WIDTH, 31, PALETTE.DARK_NAVY, 0.96)
+      .rectangle(0, 0, GAME_WIDTH, 14, PALETTE.DARK_NAVY, 0.78)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(hudDepth);
 
     this.hudLine = this.add
-      .rectangle(0, 31, GAME_WIDTH, 1, PALETTE.WHITE, 0.9)
+      .rectangle(0, 14, GAME_WIDTH, 1, PALETTE.WHITE, 0.35)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(hudDepth);
 
-    this.hudBars = this.add.graphics().setScrollFactor(0).setDepth(hudDepth + 1);
-
-    this.hpLabel = UIBuilder.createText(this, 5, 2, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: hudDepth + 2 });
-    this.hpNumTxt = UIBuilder.createText(this, 69, 2, '120', { color: PALETTE.WHITE, depth: hudDepth + 2 });
-    this.inkLabel = UIBuilder.createText(this, 5, 11, 'TN', { color: PALETTE.CYAN, depth: hudDepth + 2 });
-    this.imLabel = UIBuilder.createText(this, 78, 11, 'IM', { color: PALETTE.BRIGHT_GOLD, depth: hudDepth + 2 });
-    this.itemTxt = UIBuilder.createText(this, 5, 20, 'Poc:2  Iso:0', { color: PALETTE.CREAM, depth: hudDepth + 2 });
-
-    this.areaTxt = UIBuilder.createText(this, 314, 2, 'Sesc', {
+    this.areaTxt = UIBuilder.createText(this, 6, 3, 'Sesc', {
       color: PALETTE.BRIGHT_GOLD,
-      originX: 1,
+      originX: 0,
       depth: hudDepth + 2,
     });
-    this.objectiveTxt = UIBuilder.createText(this, 314, 12, '', {
+    this.objectiveTxt = UIBuilder.createText(this, 314, 3, '', {
       color: PALETTE.CYAN,
-      originX: 1,
-      depth: hudDepth + 2,
-    });
-    this.badgeTxt = UIBuilder.createText(this, 314, 21, '', {
-      color: PALETTE.LIME,
       originX: 1,
       depth: hudDepth + 2,
     });
 
     this.promptBg = this.add
-      .rectangle(0, GAME_HEIGHT - 16, GAME_WIDTH, 16, PALETTE.BLACK, 0.84)
+      .rectangle(0, GAME_HEIGHT - 14, GAME_WIDTH, 14, PALETTE.BLACK, 0.75)
       .setOrigin(0, 0)
       .setScrollFactor(0)
-      .setDepth(hudDepth);
-    this.promptTxt = UIBuilder.createText(this, centerX(), GAME_HEIGHT - 12, '', {
+      .setDepth(hudDepth)
+      .setVisible(false);
+    this.promptTxt = UIBuilder.createText(this, centerX(), GAME_HEIGHT - 11, '', {
       color: PALETTE.WHITE,
       originX: 0.5,
       depth: hudDepth + 2,
     });
+    this.promptTxt.setVisible(false);
 
     this.hudObjects = [
       this.hudBg,
       this.hudLine,
-      this.hudBars,
-      this.hpLabel,
-      this.hpNumTxt,
-      this.inkLabel,
-      this.imLabel,
-      this.itemTxt,
       this.areaTxt,
       this.objectiveTxt,
-      this.badgeTxt,
       this.promptBg,
       this.promptTxt,
     ];
@@ -320,51 +302,24 @@ export class SescExploreScene extends Phaser.Scene {
   refreshHud() {
     if (!this.player) return;
 
-    this.hudBars.clear();
-    UIBuilder.drawBar(this.hudBars, 20, 4, 46, 5, this.player.hp / this.player.maxHp, PALETTE.BRIGHT_GREEN);
-    UIBuilder.drawBar(this.hudBars, 20, 13, 46, 4, this.player.ink / Math.max(1, this.player.maxInk), PALETTE.CYAN);
-
+    this.areaTxt.setText(this.currentMap?.title || 'Sesc');
     const bossLowHp = this.enemies.some((e) => e.alive && e.isFinalBoss && e.hp <= e.maxHp * 0.14);
     const ultReady = this.player.ultimate >= 100 || bossLowHp;
-    UIBuilder.drawBar(
-      this.hudBars,
-      92,
-      13,
-      36,
-      4,
-      ultReady ? 1 : this.player.ultimate / 100,
-      ultReady ? PALETTE.BRIGHT_GOLD : PALETTE.NEON_VIOLET
-    );
-
-    this.hpNumTxt.setText(`${this.player.hp}/${this.player.maxHp}`);
-    this.itemTxt.setText(
-      ultReady
-        ? `Poc:${this.player.potions} DRAGAO [R/RT]`
-        : `Poc:${this.player.potions} Iso:${this.player.isotonicos}`
-    );
-    this.itemTxt.setTint(ultReady ? PALETTE.BRIGHT_GOLD : PALETTE.CREAM);
-
-    this.areaTxt.setText(this.currentMap?.title || 'Sesc');
-    this.objectiveTxt.setText(this.getCurrentObjectiveText());
-
-    const eq = this.saveState?.equipment || {};
-    const badges = [];
-    if (eq.luckyD20) badges.push('D20');
-    if (eq.medalSesc) badges.push('Med');
-    if (eq.tercoAlves) badges.push('Ter');
-    if (eq.olhoMestre) badges.push('Olho');
-    if (eq.lancaPerfurante) badges.push('Lan');
-    if (eq.contraAtaqueTinta) badges.push('Par');
-    const padBadge = GamepadSystem.isConnected() ? '[X360]' : '';
-    this.badgeTxt.setText(badges.length > 0 ? `${padBadge} ${badges.join(' ')}`.trim() : padBadge);
+    if (this.inBattle && ultReady) {
+      this.objectiveTxt.setText('ULT PRONTO! [R / RT]').setTint(PALETTE.BRIGHT_GOLD);
+    } else {
+      this.objectiveTxt.setText(this.getCurrentObjectiveText()).setTint(PALETTE.CYAN);
+    }
   }
 
   updateBottomPrompt() {
     if (this.inBattle) {
+      this.promptBg.setVisible(true);
+      this.promptTxt.setVisible(true);
       if (GamepadSystem.isConnected()) {
-        this.promptTxt.setText('[X]Atq [Y]Pes [B]Esq [RB]Esc [LT]Item [RT]Ult');
+        this.promptTxt.setText('[X]Atq [Y]Pes [B]Esq [RB]Esc [RT]Ult [Start]Menu');
       } else {
-        this.promptTxt.setText('[Z]Atq [X]Pes [C]Esq [V]Esc [1/2]Item [R]Ult');
+        this.promptTxt.setText('[Z]Atq [X]Pes [C]Esq [V]Esc [R]Ult [Esc]Menu');
       }
       this.promptTxt.setTint(PALETTE.BRIGHT_GOLD);
       return;
@@ -372,16 +327,15 @@ export class SescExploreScene extends Phaser.Scene {
 
     const nearest = this.findNearestInteractTarget();
     if (nearest) {
-      const btn = GamepadSystem.isConnected() ? '[A]' : '[E/Enter]';
+      this.promptBg.setVisible(true);
+      this.promptTxt.setVisible(true);
+      const btn = GamepadSystem.isConnected() ? '[A]' : '[E]';
       const label = nearest.kind === 'npc' ? `Falar com ${nearest.ref.name}` : nearest.ref.prompt.replace('[E]', '').trim();
       this.promptTxt.setText(`${btn} ${label}`);
       this.promptTxt.setTint(PALETTE.CYAN);
-    } else if (GamepadSystem.isConnected()) {
-      this.promptTxt.setText('LS: Mover | LB: Correr | [A] Agir | Start: Menu');
-      this.promptTxt.setTint(PALETTE.LIGHT_SILVER);
     } else {
-      this.promptTxt.setText('WASD:Mover | Shift:Correr | E:Agir | Esc:Menu');
-      this.promptTxt.setTint(PALETTE.LIGHT_SILVER);
+      this.promptBg.setVisible(false);
+      this.promptTxt.setVisible(false);
     }
   }
 
@@ -484,7 +438,9 @@ export class SescExploreScene extends Phaser.Scene {
         maxInk: this.saveState.maxInk ?? 100,
         ultimate: this.saveState.ultimate ?? 0,
         potions: this.saveState.potions ?? 2,
-        isotonicos: this.saveState.isotonicos ?? 0,
+        isotonicos: this.saveState.isotonicos ?? 1,
+        salgados: this.saveState.salgados ?? 1,
+        cafes: this.saveState.cafes ?? 1,
         equipment: this.saveState.equipment || {},
         combatUnlocked: Boolean(flags.prologueCompleted),
         facing,
@@ -549,7 +505,7 @@ export class SescExploreScene extends Phaser.Scene {
       if (item.requiresFlag && !flags[item.requiresFlag]) return;
       if (item.id === 'nota_grimorio' && flags.notaGrimorioColetada) return;
       if (item.id === 'ponte_rascunho' && (flags.ponteDesenhada || !flags.ato1SkirmishDone)) return;
-      if (item.type === 'potion' && flags.collectedItems?.includes(item.id)) return;
+      if ((item.type === 'potion' || item.type === 'salgado' || item.type === 'cafe') && flags.collectedItems?.includes(item.id)) return;
 
       this.spawnInteractableProp(item);
     });
@@ -883,7 +839,23 @@ export class SescExploreScene extends Phaser.Scene {
         flags.collectedItems = [...(flags.collectedItems || []), item.id];
         SaveSystem.persist(this.saveState);
         AudioSystem.playPotion(this);
-        UIBuilder.showToast(this, '+1 Poção de Cura obtida!', PALETTE.LIME, 48);
+        UIBuilder.showToast(this, '+1 Poção de Cura! (Use no Menu)', PALETTE.LIME, 48);
+        this.rebuildMapEntitiesOnly();
+      } else if (item.type === 'salgado') {
+        this.player.salgados += 1;
+        this.saveState.salgados = this.player.salgados;
+        flags.collectedItems = [...(flags.collectedItems || []), item.id];
+        SaveSystem.persist(this.saveState);
+        AudioSystem.playPotion(this);
+        UIBuilder.showToast(this, '+1 Salgado do Sesc! (Use no Menu)', PALETTE.BRIGHT_GOLD, 48);
+        this.rebuildMapEntitiesOnly();
+      } else if (item.type === 'cafe') {
+        this.player.cafes += 1;
+        this.saveState.cafes = this.player.cafes;
+        flags.collectedItems = [...(flags.collectedItems || []), item.id];
+        SaveSystem.persist(this.saveState);
+        AudioSystem.playPotion(this);
+        UIBuilder.showToast(this, '+1 Café Preto! (Use no Menu)', PALETTE.ORANGE, 48);
         this.rebuildMapEntitiesOnly();
       } else if (item.type === 'crystal') {
         this.player.hp = this.player.maxHp;
@@ -970,11 +942,11 @@ export class SescExploreScene extends Phaser.Scene {
     this.player.sprite.body.setVelocity(0, 0);
     AudioSystem.playDoor(this);
 
-    this.cameras.main.fadeOut(180, 15, 14, 23);
+    this.cameras.main.fadeOut(130, 15, 14, 23);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       if (!this.sys.isActive()) return;
       this.loadMap(ent.targetMap, ent.targetX, ent.targetY, ent.targetFacing || 'down', false, true);
-      this.cameras.main.fadeIn(200, 15, 14, 23);
+      this.cameras.main.fadeIn(140, 15, 14, 23);
       this.cameras.main.once('camerafadeincomplete', () => {
         this.isTransitioning = false;
         Cap1QuestController.checkMapEntryEvents(this, ent.targetMap);
@@ -1239,22 +1211,22 @@ export class SescExploreScene extends Phaser.Scene {
       .setDepth(11500)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this, 34, 52, 252, 134, {
+    const panel = UIBuilder.drawPanel(this, 26, 46, 268, 148, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: 11501,
     });
 
-    const t1 = UIBuilder.createText(this, centerX(), 64, 'CAPÍTULO 1 CONCLUÍDO!', {
+    const t1 = UIBuilder.createText(this, centerX(), 56, 'CAPÍTULO 1 CONCLUÍDO!', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: 11503,
     });
-    const t2 = UIBuilder.createText(this, centerX(), 82, 'O Fragmento — Sesc Unido', {
+    const t2 = UIBuilder.createText(this, centerX(), 72, 'O Fragmento — Sesc Unido', {
       color: PALETTE.CYAN,
       originX: 0.5,
       depth: 11503,
     });
-    const t3 = UIBuilder.createText(this, centerX(), 98, 'Novas fendas surgem no horizonte...', {
+    const t3 = UIBuilder.createText(this, centerX(), 88, 'Novas fendas surgem no Bloco B...', {
       color: PALETTE.CREAM,
       originX: 0.5,
       depth: 11503,
@@ -1263,19 +1235,23 @@ export class SescExploreScene extends Phaser.Scene {
     const menu = UIBuilder.createMenu(
       this,
       [
+        { id: 'cap2', label: 'IR PARA CAP. 2 — O GRIMÓRIO', enabled: true },
         { id: 'explore', label: 'CONTINUAR EXPLORANDO', enabled: true },
         { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
       ],
       {
-        startX: 74,
-        startY: 122,
+        startX: 60,
+        startY: 110,
         spacingY: 22,
-        hitWidth: 184,
+        hitWidth: 204,
         depth: 11505,
         onSelect: (opt) => {
           this.endOverlayObjects.forEach((o) => o?.destroy?.());
           this.endOverlayObjects = [];
-          if (opt.id === 'explore') {
+          if (opt.id === 'cap2') {
+            SaveSystem.startChapter2FromCurrent();
+            this.scene.start('Cap2GrimorioScene', { fromChapter1: true });
+          } else if (opt.id === 'explore') {
             this.rebuildMapEntitiesOnly();
             this.refreshHud();
           } else {
@@ -1402,6 +1378,8 @@ export class SescExploreScene extends Phaser.Scene {
       ultimate: this.player.ultimate,
       potions: this.player.potions,
       isotonicos: this.player.isotonicos,
+      salgados: this.player.salgados,
+      cafes: this.player.cafes,
       position: this.player.getPosition(),
       equipment: this.saveState.equipment,
       flags: this.saveState.flags,
@@ -1417,43 +1395,83 @@ export class SescExploreScene extends Phaser.Scene {
     this.isPaused = true;
     AudioSystem.playConfirm(this);
 
+    const d = 11500;
     const backdrop = this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.65)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.72)
       .setOrigin(0, 0)
       .setScrollFactor(0)
-      .setDepth(11500)
+      .setDepth(d)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this, 78, 52, 164, 114, {
+    // Painel principal RPG com Status (HP, Tinta, Imaginação) + Itens + Ações
+    const panel = UIBuilder.drawPanel(this, 16, 12, 288, 216, {
       borderColor: PALETTE.BRIGHT_GOLD,
-      depth: 11501,
+      depth: d + 1,
     });
 
-    const title = UIBuilder.createText(this, centerX(), 62, 'MENU DO SESC', {
+    const title = UIBuilder.createText(this, centerX(), 20, 'MENU — MARCELO LIMA', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
-      depth: 11503,
+      depth: d + 3,
     });
 
-    const menu = UIBuilder.createMenu(
+    // Barras de Status no Menu (HP, Tinta, Imaginação)
+    const statusGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
+    const hpLbl = UIBuilder.createText(this, 28, 34, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
+    const hpVal = UIBuilder.createText(this, 146, 34, '', { color: PALETTE.WHITE, depth: d + 3 });
+    const tnLbl = UIBuilder.createText(this, 28, 46, 'TN', { color: PALETTE.CYAN, depth: d + 3 });
+    const tnVal = UIBuilder.createText(this, 146, 46, '', { color: PALETTE.CYAN, depth: d + 3 });
+    const imLbl = UIBuilder.createText(this, 28, 58, 'IM', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const imVal = UIBuilder.createText(this, 146, 58, '', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+
+    const eq = this.saveState?.equipment || {};
+    const badges = [];
+    if (eq.luckyD20) badges.push('D20');
+    if (eq.medalSesc) badges.push('Med');
+    if (eq.tercoAlves) badges.push('Ter');
+    if (eq.olhoMestre) badges.push('Olho');
+    if (eq.lancaPerfurante) badges.push('Lan');
+    if (eq.contraAtaqueTinta) badges.push('Par');
+    const eqTxt = UIBuilder.createText(
       this,
-      [
-        { id: 'resume', label: 'CONTINUAR', enabled: true },
-        { id: 'save', label: 'SALVAR PROGRESSO', enabled: true },
-        { id: 'controls', label: 'CONTROLES', enabled: true },
-        { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
-      ],
-      {
-        startX: 102,
-        startY: 82,
-        spacingY: 19,
-        hitWidth: 126,
-        depth: 11505,
-        onSelect: (opt) => this.handlePauseOption(opt.id),
-      }
+      292,
+      34,
+      badges.length ? `EQ: ${badges.join(' ')}` : 'EQ: Nenhum',
+      { color: PALETTE.LIME, originX: 1, depth: d + 3 }
     );
 
-    this.pauseModalObjects = [backdrop, panel, title, menu];
+    const drawStatusBars = () => {
+      statusGfx.clear();
+      UIBuilder.drawBar(statusGfx, 46, 35, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+      UIBuilder.drawBar(statusGfx, 46, 47, 94, 5, this.player.ink / Math.max(1, this.player.maxInk), PALETTE.CYAN);
+      UIBuilder.drawBar(statusGfx, 46, 59, 94, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
+      hpVal.setText(`${this.player.hp}/${this.player.maxHp}`);
+      tnVal.setText(`${this.player.ink}/${this.player.maxInk}`);
+      imVal.setText(`${Math.round(this.player.ultimate)}%`);
+    };
+    drawStatusBars();
+
+    const buildMenuItems = () => [
+      { id: 'use_potion', label: `POÇÃO (+55 HP)`, tag: `x${this.player.potions}`, enabled: this.player.potions > 0 },
+      { id: 'use_iso', label: `ISOTÔNICO (+50%HP/TN)`, tag: `x${this.player.isotonicos}`, enabled: this.player.isotonicos > 0 },
+      { id: 'use_salgado', label: `SALGADO (+40HP +25TN)`, tag: `x${this.player.salgados}`, enabled: this.player.salgados > 0 },
+      { id: 'use_cafe', label: `CAFÉ (+60TN +25%IM)`, tag: `x${this.player.cafes}`, enabled: this.player.cafes > 0 },
+      { id: 'resume', label: 'CONTINUAR', enabled: true },
+      { id: 'save', label: 'SALVAR PROGRESSO', enabled: true },
+      { id: 'controls', label: 'CONTROLES', enabled: true },
+      { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
+    ];
+
+    const menu = UIBuilder.createMenu(this, buildMenuItems(), {
+      startX: 40,
+      startY: 74,
+      spacingY: 18,
+      hitWidth: 248,
+      depth: d + 5,
+      onSelect: (opt) => this.handlePauseOption(opt.id),
+    });
+
+    this.pauseModalObjects = [backdrop, panel, title, statusGfx, hpLbl, hpVal, tnLbl, tnVal, imLbl, imVal, eqTxt, menu];
   }
 
   closePauseMenu() {
@@ -1463,6 +1481,50 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   handlePauseOption(optionId) {
+    if (optionId === 'use_potion') {
+      if (this.player.usePotion()) {
+        this.saveState.potions = this.player.potions;
+        this.saveState.hp = this.player.hp;
+        SaveSystem.persist(this.saveState);
+        this.closePauseMenu();
+        this.openPauseMenu();
+      }
+      return;
+    }
+    if (optionId === 'use_iso') {
+      if (this.player.useIsotonico()) {
+        this.saveState.isotonicos = this.player.isotonicos;
+        this.saveState.hp = this.player.hp;
+        this.saveState.ink = this.player.ink;
+        SaveSystem.persist(this.saveState);
+        this.closePauseMenu();
+        this.openPauseMenu();
+      }
+      return;
+    }
+    if (optionId === 'use_salgado') {
+      if (this.player.useSalgado()) {
+        this.saveState.salgados = this.player.salgados;
+        this.saveState.hp = this.player.hp;
+        this.saveState.ink = this.player.ink;
+        SaveSystem.persist(this.saveState);
+        this.closePauseMenu();
+        this.openPauseMenu();
+      }
+      return;
+    }
+    if (optionId === 'use_cafe') {
+      if (this.player.useCafe()) {
+        this.saveState.cafes = this.player.cafes;
+        this.saveState.ink = this.player.ink;
+        this.saveState.ultimate = this.player.ultimate;
+        SaveSystem.persist(this.saveState);
+        this.closePauseMenu();
+        this.openPauseMenu();
+      }
+      return;
+    }
+
     switch (optionId) {
       case 'resume':
         this.closePauseMenu();

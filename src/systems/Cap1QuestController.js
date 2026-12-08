@@ -21,6 +21,7 @@ import {
 } from '../data/scriptCap1.js';
 import { AudioSystem } from './AudioSystem.js';
 import { DialogSystem } from './DialogSystem.js';
+import { GamepadSystem } from './GamepadSystem.js';
 import { CutsceneSystem } from './CutsceneSystem.js';
 import { DiceMinigame } from './DiceMinigame.js';
 import { SoccerMinigame } from './SoccerMinigame.js';
@@ -403,9 +404,7 @@ export const Cap1QuestController = {
         new EcoTintaEnemy(scene, 260, 100),
         new EcoTintaEnemy(scene, 280, 130),
         new EcoTintaEnemy(scene, 270, 170),
-        new EcoTintaEnemy(scene, 310, 145),
         new RascunhoInstavelEnemy(scene, 240, 190),
-        new RascunhoInstavelEnemy(scene, 300, 95),
         new SentinelaEstaticaEnemy(scene, 336, 115),
         new SentinelaEstaticaEnemy(scene, 336, 175),
       ];
@@ -435,14 +434,13 @@ export const Cap1QuestController = {
 
     scene.startEncounter({
       id: 'alves_60s_defense',
-      label: 'Proteja Alves (60s)',
-      timerSeconds: 60,
+      label: 'Proteja Alves (40s)',
+      timerSeconds: 40,
       enemies: [
         new EcoTintaEnemy(scene, 266, 90),
         new EcoTintaEnemy(scene, 266, 166),
         new RascunhoInstavelEnemy(scene, 290, 140),
         new EcoTintaEnemy(scene, 340, 175),
-        new RascunhoInstavelEnemy(scene, 254, 124),
         new EcoTintaEnemy(scene, 320, 86),
       ],
       onVictory: async () => {
@@ -512,8 +510,8 @@ export const Cap1QuestController = {
     AudioSystem.playMusic(scene, 'battle');
     scene.startEncounter({
       id: `orb_${orbId}`,
-      label: 'Estabilizar Memória (45s)',
-      timerSeconds: 45,
+      label: 'Estabilizar Memória (50s)',
+      timerSeconds: 50,
       enemies: [
         new EcoTintaEnemy(scene, spawnPoint.x - 24, spawnPoint.y, { maxHp: 40 }),
         new RascunhoInstavelEnemy(scene, spawnPoint.x + 24, spawnPoint.y, { maxHp: 35 }),
@@ -556,15 +554,16 @@ export const Cap1QuestController = {
           speaker: 'Felipe',
           portrait: PORTRAITS.FELIPE,
           color: PALETTE.SKY_HORIZON,
-          text: 'Vamos treinar seus reflexos! Use [V / RB] (Escudo de Papel) no momento exato quando minhas 5 bolas chegarem!',
+          text: 'Bora treinar esses reflexos, Lima! Aperta [V / RB] pra montar o Escudo de Papel na hora certa! Acerta pelo menos 4 de 5 bolas!',
         },
       ]).then(() => {
         scene.inMinigame = true;
+        scene.player.combatUnlocked = true;
         let round = 0;
         let parries = 0;
         const total = 5;
 
-        const banner = UIBuilder.createText(scene, centerX(), 50, 'TREINO PARRY: 0/5 [V / RB]', {
+        const banner = UIBuilder.createText(scene, centerX(), 34, 'TREINO PARRY: 0/5 [V / RB]', {
           color: PALETTE.BRIGHT_GOLD,
           originX: 0.5,
           depth: 10500,
@@ -572,16 +571,49 @@ export const Cap1QuestController = {
 
         const felipe = scene.add.sprite(336, 140, 'npc_felipe', 8).setFlipX(true).setDepth(140);
         scene.player.sprite.setPosition(110, 140);
+        scene.player.sprite.body.setVelocity(0, 0);
         scene.player.setDirection('right');
+        scene.player.playAction('idle', true);
+
+        // Loop dedicado do minigame para que o Escudo [V / RB] apareça e funcione corretamente!
+        const onMinigameUpdate = (time) => {
+          if (!scene.sys.isActive() || !scene.inMinigame) return;
+
+          if (Phaser.Input.Keyboard.JustDown(scene.keys.v) || GamepadSystem.justPressed('shield')) {
+            scene.player.shieldCooldownUntil = 0; // Sem travar cooldown no treino
+            scene.player.performPaperShield([], [], null);
+            // Janela de parry justa para o treino (380ms)
+            scene.player.parryPerfectUntil = time + 380;
+            scene.player.shieldActiveUntil = time + 520;
+          }
+
+          if (scene.player.isShieldActive(time)) {
+            scene.player.shieldVisual
+              .setVisible(true)
+              .setTint(scene.player.isParryWindow(time) ? PALETTE.BRIGHT_GOLD : PALETTE.CYAN)
+              .setPosition(scene.player.sprite.x + 8, scene.player.sprite.y - 6)
+              .setDepth(scene.player.sprite.y + 4);
+          } else {
+            scene.player.shieldVisual.setVisible(false);
+          }
+        };
+
+        scene.events.on('update', onMinigameUpdate);
+
+        const cleanupMinigame = () => {
+          scene.events.off('update', onMinigameUpdate);
+          scene.player.shieldVisual.setVisible(false);
+          banner.destroy();
+          felipe.destroy();
+          scene.inMinigame = false;
+        };
 
         const launchNext = () => {
           if (!scene.sys.isActive()) return;
           round += 1;
           if (round > total) {
-            banner.destroy();
-            felipe.destroy();
-            scene.inMinigame = false;
-            if (parries >= 5) {
+            cleanupMinigame();
+            if (parries >= 4) {
               scene.saveState.flags.escudoPerfeitoDone = true;
               scene.player.equipment.contraAtaqueTinta = true;
               scene.player.isotonicos += 1;
@@ -594,31 +626,31 @@ export const Cap1QuestController = {
               });
               UIBuilder.showToast(scene, 'Contra-Ataque de Tinta + Isotônico!', PALETTE.LIME, 48);
             } else {
-              UIBuilder.showToast(scene, `Parries: ${parries}/5. Tente de novo!`, PALETTE.ORANGE, 48);
+              UIBuilder.showToast(scene, `Parries: ${parries}/5 (precisa 4). Tente de novo!`, PALETTE.ORANGE, 48);
             }
             resolve();
             return;
           }
 
           const ball = scene.add.sprite(318, 134, 'props_objects', 12).setTint(PALETTE.CYAN).setDepth(145);
-          const duration = Math.max(460, 940 - round * 95);
+          const duration = Math.max(620, 1050 - round * 75);
           AudioSystem.playHeavy(scene);
           let resolvedBall = false;
 
           scene.tweens.add({
             targets: ball,
-            x: 112,
+            x: 108,
             duration,
             onUpdate: () => {
               if (resolvedBall) return;
-              if (Math.abs(ball.x - scene.player.sprite.x) <= 22 && scene.player.isParryWindow()) {
+              if (Math.abs(ball.x - scene.player.sprite.x) <= 28 && scene.player.isParryWindow()) {
                 resolvedBall = true;
                 parries += 1;
                 AudioSystem.playParry(scene);
                 banner.setText(`TREINO PARRY: ${parries}/5 [V / RB]`);
                 scene.player.showFloatingTag('PARRY PERFEITO!', PALETTE.BRIGHT_GOLD);
                 ball.destroy();
-                scene.time.delayedCall(450, launchNext);
+                scene.time.delayedCall(500, launchNext);
               }
             },
             onComplete: () => {
@@ -632,7 +664,7 @@ export const Cap1QuestController = {
           });
         };
 
-        launchNext();
+        scene.time.delayedCall(450, launchNext);
       });
     });
   },

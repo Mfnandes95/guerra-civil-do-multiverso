@@ -215,7 +215,9 @@ export class CharacterSelectScene extends Phaser.Scene {
       this.heroPreviewSprite.play(`${char.spriteKey}_idle`, true);
       this.lockedPortrait.setVisible(false);
       this.detailWeapon.setText(`Arma: ${char.weapon}`).setTint(PALETTE.CREAM);
-      this.unlockNote.setText('Pronto para o Ato 1!').setTint(PALETTE.CYAN);
+      this.unlockNote
+        .setText(char.id === 'marcelo_vitor' ? 'Cap. 2 — O Grimório!' : 'Pronto para o Ato 1!')
+        .setTint(char.id === 'marcelo_vitor' ? PALETTE.NEON_VIOLET : PALETTE.CYAN);
     } else {
       this.detailStatus.setText('BLOQUEADO').setTint(PALETTE.BRIGHT_RED);
       this.heroPreviewSprite.setVisible(false);
@@ -267,7 +269,11 @@ export class CharacterSelectScene extends Phaser.Scene {
     this.cameras.main.flash(220, 92, 225, 230);
 
     this.time.delayedCall(260, () => {
-      this.scene.start('SescExploreScene', { fromNewGame: true });
+      if (entry.char.id === 'marcelo_vitor') {
+        this.scene.start('Cap2GrimorioScene', { fromNewGame: true });
+      } else {
+        this.scene.start('SescExploreScene', { fromNewGame: true });
+      }
     });
   }
 }

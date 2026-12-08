@@ -12,7 +12,7 @@ export const RANDOM_NPCS_BY_MAP = {
     {
       id: 'aluno_patio_1',
       name: 'Estudante Lucas',
-      variant: 1, // Boné azul
+      variant: 1,
       x: 196,
       y: 230,
       patrol: [
@@ -27,14 +27,20 @@ export const RANDOM_NPCS_BY_MAP = {
           speaker: 'Estudante Lucas',
           portrait: PORTRAITS.NPC,
           color: PALETTE.SKY_HORIZON,
-          text: 'Ei, Lima! Viu o céu alaranjado hoje? Parece até tela de abertura de jogo antigo.',
+          text: 'E aí, Lima! Olha esse céu laranja bizarro, mano... tá parecendo tela de abertura de jogo véio de Super Nintendo.',
+        },
+        {
+          speaker: 'Estudante Lucas',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.SKY_HORIZON,
+          text: 'Se começar a tocar música épica do nada, eu meto o pé pra casa, nem fudendo que eu fico.',
         },
       ],
     },
     {
       id: 'aluna_patio_2',
       name: 'Aluna Beatriz',
-      variant: 0, // Mochila vermelha
+      variant: 0,
       x: 360,
       y: 256,
       patrol: [
@@ -47,7 +53,7 @@ export const RANDOM_NPCS_BY_MAP = {
           speaker: 'Aluna Beatriz',
           portrait: PORTRAITS.NPC,
           color: PALETTE.BRIGHT_GOLD,
-          text: 'A prova de matemática acabou comigo... ainda bem que o pessoal vai jogar bola na quadra!',
+          text: 'A prova de matemática me destruiu hoje, que bosta... ainda bem que vai rolar um fut na quadra pra esquecer essa desgraça.',
         },
       ],
     },
@@ -57,7 +63,7 @@ export const RANDOM_NPCS_BY_MAP = {
     {
       id: 'leitor_jardim',
       name: 'Aluno Rafael',
-      variant: 3, // Moletom verde
+      variant: 3,
       x: 344,
       y: 162,
       patrol: [
@@ -70,7 +76,136 @@ export const RANDOM_NPCS_BY_MAP = {
           speaker: 'Aluno Rafael',
           portrait: PORTRAITS.NPC,
           color: PALETTE.LIME,
-          text: 'O Marcelo Vitor tá esquisito hoje perto daquele ipê... tá lendo um livro que parece soltar fumaça roxa!',
+          text: 'Mano, o Marcelo Vitor tá mó esquisito ali no ipê... tá lendo um livro preto que parece soltar fumaça roxa, que porra é aquela?',
+        },
+      ],
+    },
+    {
+      id: 'monitora_carla',
+      name: 'Monitora Carla',
+      variant: 0,
+      x: 180,
+      y: 174,
+      patrol: [],
+      onlyInPrologue: true,
+      lines: [
+        {
+          speaker: 'Monitora Carla',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Ô, Lima! Fala pro pessoal não pisar nas flores do jardim, senão o jardineiro vai comer o fígado de todo mundo.',
+        },
+      ],
+    },
+  ],
+
+  area_coberta: [
+    {
+      id: 'nerd_pedro',
+      name: 'Nerd Pedro',
+      variant: 3,
+      x: 108,
+      y: 150,
+      patrol: [],
+      onlyInPrologue: true,
+      lines: [
+        {
+          speaker: 'Nerd Pedro',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.CYAN,
+          text: 'Tentei jogar o RPG do Andrey ontem e tirei 1 no dado três vezes seguidas. Meu guerreiro morreu tropeçando numa pedra, vai se lascar.',
+        },
+      ],
+    },
+  ],
+
+  quadra_sesc: [
+    {
+      id: 'atleta_bruno',
+      name: 'Atleta Bruno',
+      variant: 1,
+      x: 340,
+      y: 220,
+      patrol: [
+        { x: 310, y: 220 },
+        { x: 360, y: 220 },
+      ],
+      onlyInPrologue: true,
+      lines: [
+        {
+          speaker: 'Atleta Bruno',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.ORANGE,
+          text: 'Aí, Lima, se o Felipe tomar mais um frango hoje a gente aposenta ele e bota um cone no gol.',
+        },
+      ],
+    },
+  ],
+
+  piscina_sesc: [
+    {
+      id: 'salva_vidas_serginho',
+      name: 'Serginho (Salva-Vidas)',
+      variant: 1,
+      x: 140,
+      y: 56,
+      patrol: [
+        { x: 120, y: 56 },
+        { x: 290, y: 56 },
+      ],
+      lines: [
+        {
+          speaker: 'Serginho (Salva-Vidas)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.CYAN,
+          text: 'Ei, ô desenhista! Nada de correr na borda da piscina, hein! Já bastam os malucos tentando dar mortal de cima do banco.',
+        },
+        {
+          speaker: 'Serginho (Salva-Vidas)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.CYAN,
+          text: 'Se aparecer monstro de tinta aqui, eu meto o apito no ouvido dele até ele vazar.',
+        },
+      ],
+    },
+    {
+      id: 'aluna_bruna_piscina',
+      name: 'Aluna Bruna',
+      variant: 0,
+      x: 208,
+      y: 224,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Aluna Bruna',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Melhor lugar do Sesc, na moral. Tem sombra, tem salgado no quiosque e ninguém vem cobrar trabalho de física.',
+        },
+      ],
+    },
+  ],
+
+  atelie_artes: [
+    {
+      id: 'prof_claudio',
+      name: 'Prof. Cláudio',
+      variant: 2,
+      x: 160,
+      y: 74,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Prof. Cláudio',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.LIME,
+          text: 'Marcelo Lima! Seu traço tá absurdo, garoto. Só para de desenhar espada gigante na margem da prova, porra... digo, por favor!',
+        },
+        {
+          speaker: 'Prof. Cláudio',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.LIME,
+          text: 'Deixei um café preto ali no canto pra dar um gás na criatividade. Pode pegar se precisar!',
         },
       ],
     },
@@ -93,7 +228,7 @@ export const RANDOM_NPCS_BY_MAP = {
           speaker: 'Aluna Camila',
           portrait: PORTRAITS.NPC,
           color: PALETTE.CREAM,
-          text: 'Ouvi dizer que a Biblioteca tá com livros novos de física... mas a porta norte tá dando arrepio.',
+          text: 'A Biblioteca tá gelada pra caralho hoje... e juro que ouvi uns sussurros vindo daquela porta norte.',
         },
       ],
     },
@@ -110,7 +245,7 @@ export const RANDOM_NPCS_BY_MAP = {
           speaker: 'Aluno Protegido',
           portrait: PORTRAITS.NPC,
           color: PALETTE.CYAN,
-          text: 'O Marcelo Alves segurou aquela mesa pra gente passar! Tomara que vocês vençam esse monstro!',
+          text: 'Caraca, o Marcelo Alves segurou a barricada rezando e metendo o pé na porta! Acaba com esses monstros, Lima!',
         },
       ],
     },
@@ -120,7 +255,7 @@ export const RANDOM_NPCS_BY_MAP = {
     {
       id: 'tia_cantina',
       name: 'Tia Sandra',
-      variant: 2, // Avental amarelo
+      variant: 2,
       x: 152,
       y: 86,
       patrol: [],
@@ -129,7 +264,13 @@ export const RANDOM_NPCS_BY_MAP = {
           speaker: 'Tia Sandra',
           portrait: PORTRAITS.NPC,
           color: PALETTE.BRIGHT_GOLD,
-          text: 'Salgado quentinho na hora! Só cuidado com os monstros de tinta lá fora, meu filho!',
+          text: 'Salgado quentinho na hora, meu filho! Se aparecer monstro de tinta aqui eu taco óleo quente na cara dele!',
+        },
+        {
+          speaker: 'Tia Sandra',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Peguei um salgado extra ali do lado, leva na mochila e come pelo Menu [Esc] quando tiver apanhando!',
         },
       ],
     },
@@ -148,7 +289,7 @@ export const RANDOM_NPCS_BY_MAP = {
           speaker: 'Goleiro Reserva',
           portrait: PORTRAITS.NPC,
           color: PALETTE.SKY_HORIZON,
-          text: 'O Felipe tá impossível no gol hoje! Quase quebrou o travessão na defesa.',
+          text: 'O Felipe tá se achando o Neuer hoje, véi! Quase deslocou o ombro pra defender um chute do Vitor.',
         },
       ],
     },
@@ -168,7 +309,7 @@ export const RANDOM_NPCS_BY_MAP = {
           speaker: 'Aluno Thiago',
           portrait: PORTRAITS.NPC,
           color: PALETTE.LIME,
-          text: 'Silêncio na biblioteca! ...Quer dizer, exceto pelo Andrey jogando dados na área coberta.',
+          text: 'Psiu! Silêncio na biblioteca! O Andrey já faz barulho suficiente gritando "CRÍTICO!" lá na área coberta.',
         },
       ],
     },

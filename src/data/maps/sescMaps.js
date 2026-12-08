@@ -105,14 +105,15 @@ export const SESC_MAPS = {
       'b.....pppppppppppppppppppppp.....b',
       'b..T...........,.......,.....T...b',
       'b.,....B.....................B.,.b',
-      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbPPbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbPPbbbbbbbbbbbbbbbb',
     ]),
     signs: [
       { x: 56, y: 18, text: 'PÁTIO NORTE / JARDIM' },
       { x: 272, y: 84, text: 'BLOCO A (INTERNO)' },
       { x: 48, y: 174, text: '<< ÁREA COBERTA' },
       { x: 492, y: 174, text: 'QUADRA >>' },
+      { x: 272, y: 318, text: 'PISCINA & DECK v' },
     ],
     entrances: [
       {
@@ -135,6 +136,11 @@ export const SESC_MAPS = {
         x: 516, y: 172, w: 28, h: 38,
         targetMap: 'quadra_sesc', targetX: 38, targetY: 144, targetFacing: 'right',
         label: 'Quadra Poliesportiva',
+      },
+      {
+        x: 252, y: 324, w: 40, h: 28,
+        targetMap: 'piscina_sesc', targetX: 208, targetY: 44, targetFacing: 'down',
+        label: 'Piscina & Deck',
       },
     ],
     interactables: [
@@ -200,8 +206,8 @@ export const SESC_MAPS = {
     grid: parseGrid([
       'RRRRRRRRRRRRRRRRRRRRRR',
       'rrrrrrrrrrrrrrrrrrrrrr',
-      'WWWWWDWWWWWWWWWWWWWwWW',
-      'sssssmssssssssssssssss',
+      'WWWWWDWWWWWWWWWWDWWwWW',
+      'sssssmssssssssssmsssss',
       'ssssssssssssssssssssss',
       'ssBssssssGGGssssssssss',
       'sssssssssGGGssssssssss',
@@ -216,6 +222,7 @@ export const SESC_MAPS = {
     ]),
     signs: [
       { x: 88, y: 24, text: 'CANTINA' },
+      { x: 264, y: 24, text: 'ATELIÊ' },
       { x: 176, y: 68, text: 'MESA DE RPG' },
     ],
     entrances: [
@@ -223,6 +230,11 @@ export const SESC_MAPS = {
         x: 74, y: 32, w: 28, h: 30,
         targetMap: 'cantina', targetX: 144, targetY: 186, targetFacing: 'up',
         label: 'Cantina do Sesc',
+      },
+      {
+        x: 250, y: 32, w: 28, h: 30,
+        targetMap: 'atelie_artes', targetX: 160, targetY: 202, targetFacing: 'up',
+        label: 'Ateliê de Artes',
       },
       {
         x: 324, y: 124, w: 28, h: 36,
@@ -271,6 +283,7 @@ export const SESC_MAPS = {
     interactables: [
       { id: 'maquina_cantina', type: 'humor', frame: 9, x: 224, y: 54, dialogKey: 'maquina_salgadinhos', prompt: '[E] Salgadinhos' },
       { id: 'pocao_cantina', type: 'potion', frame: 3, x: 44, y: 56, prompt: '[E] Pegar Poção' },
+      { id: 'salgado_cantina', type: 'salgado', frame: 2, x: 196, y: 68, prompt: '[E] Pegar Salgado' },
     ],
   },
 
@@ -446,7 +459,93 @@ export const SESC_MAPS = {
     ],
     interactables: [
       { id: 'pocao_biblioteca', type: 'potion', frame: 3, x: 44, y: 50, prompt: '[E] Pegar Poção' },
+      { id: 'cafe_biblioteca', type: 'cafe', frame: 2, x: 332, y: 50, prompt: '[E] Pegar Café' },
       { id: 'cristal_biblioteca', type: 'crystal', x: 320, y: 214, prompt: '[E] Salvar' },
+    ],
+  },
+
+  // =========================================================================
+  // 9. PISCINA & DECK DO SESC (NOVA ÁREA EXPANDIDA — SUL DO PÁTIO CENTRAL)
+  //    26 x 18 tiles (416 x 288 px)
+  // =========================================================================
+  piscina_sesc: {
+    id: 'piscina_sesc',
+    title: 'Piscina & Deck do Sesc',
+    isExterior: true,
+    grid: parseGrid([
+      'bbbbbbbbbbbbPPbbbbbbbbbbbb',
+      'b.,..T..ssssPPssss..I..,.b',
+      'b..B....ssssssssss....B..b',
+      'b...ssssssssssssssssss...b',
+      'b..ssss~~~~~~~~~~~~ssss..b',
+      'b..ssss~~~~~~~~~~~~ssss..b',
+      'b..ssss~~~~~~~~~~~~ssss..b',
+      'b.Tssss~~~~~~~~~~~~ssssT.b',
+      'b..ssss~~~~~~~~~~~~ssss..b',
+      'b..ssss~~~~~~~~~~~~ssss..b',
+      'b..ssss~~~~~~~~~~~~ssss..b',
+      'b...ssssssssssssssssss...b',
+      'b..B..ssssssssssssss..B..b',
+      'b.,....pppppppppppp....,.b',
+      'b..I...pp..B..B..pp...T..b',
+      'b......pppppppppppp......b',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbb',
+    ]),
+    signs: [
+      { x: 208, y: 24, text: 'PÁTIO CENTRAL ^' },
+      { x: 208, y: 212, text: 'DECK & QUIOSQUE' },
+    ],
+    entrances: [
+      {
+        x: 192, y: 0, w: 36, h: 24,
+        targetMap: 'sesc_patio_central', targetX: 272, targetY: 310, targetFacing: 'up',
+        label: 'Pátio Central',
+      },
+    ],
+    interactables: [
+      { id: 'bebedouro_piscina', type: 'humor', frame: 8, x: 74, y: 42, dialogKey: 'bebedouro', prompt: '[E] Bebedouro' },
+      { id: 'salgado_piscina', type: 'salgado', frame: 2, x: 356, y: 214, prompt: '[E] Pegar Salgado' },
+      { id: 'pocao_piscina', type: 'potion', frame: 3, x: 64, y: 214, prompt: '[E] Pegar Poção' },
+    ],
+  },
+
+  // =========================================================================
+  // 10. ATELIÊ DE ARTES (NOVA ÁREA EXPANDIDA — NORTE DA ÁREA COBERTA)
+  //     20 x 15 tiles (320 x 240 px)
+  // =========================================================================
+  atelie_artes: {
+    id: 'atelie_artes',
+    title: 'Ateliê de Artes',
+    isExterior: false,
+    grid: parseGrid([
+      '                    ',
+      ' ###QQQ######SSS### ',
+      ' #oooooooooooooooo# ',
+      ' #ooMMooooooooMMoo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooooooo~~ooooooo# ',
+      ' #ooMMooo~~oooMMoo# ',
+      ' #ooooooo~~ooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooCCooooooooCCoo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' ########EE######## ',
+      '                    ',
+      '                    ',
+    ]),
+    signs: [],
+    entrances: [
+      {
+        x: 128, y: 192, w: 36, h: 24,
+        targetMap: 'area_coberta', targetX: 264, targetY: 74, targetFacing: 'down',
+        label: 'Área Coberta',
+      },
+    ],
+    interactables: [
+      { id: 'cafe_atelie', type: 'cafe', frame: 2, x: 264, y: 54, prompt: '[E] Pegar Café' },
+      { id: 'mural_atelie', type: 'humor', frame: 11, x: 160, y: 36, dialogKey: 'mural_avisos', prompt: '[E] Quadro de Desenhos' },
     ],
   },
 };

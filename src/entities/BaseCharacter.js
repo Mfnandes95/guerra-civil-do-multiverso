@@ -36,28 +36,28 @@ export class BaseCharacter {
       }
     };
 
-    if (spriteKey === 'marcelo_lima') {
-      // Direcional Top-Down (8x9 = 72 frames)
-      create('marcelo_lima_down_idle', 'marcelo_lima', 0, 3, 6, -1);
-      create('marcelo_lima_down_walk', 'marcelo_lima', 8, 13, 10, -1);
-      create('marcelo_lima_up_idle', 'marcelo_lima', 16, 19, 6, -1);
-      create('marcelo_lima_up_walk', 'marcelo_lima', 24, 29, 10, -1);
-      create('marcelo_lima_side_idle', 'marcelo_lima', 32, 35, 6, -1);
-      create('marcelo_lima_side_walk', 'marcelo_lima', 40, 45, 10, -1);
+    ['marcelo_lima', 'marcelo_vitor', 'marcelo_vitor_pacto', 'reflexo_sombrio'].forEach((sheetKey) => {
+      if (!scene.textures.exists(sheetKey)) return;
+      create(`${sheetKey}_down_idle`, sheetKey, 0, 3, 6, -1);
+      create(`${sheetKey}_down_walk`, sheetKey, 8, 13, 10, -1);
+      create(`${sheetKey}_up_idle`, sheetKey, 16, 19, 6, -1);
+      create(`${sheetKey}_up_walk`, sheetKey, 24, 29, 10, -1);
+      create(`${sheetKey}_side_idle`, sheetKey, 32, 35, 6, -1);
+      create(`${sheetKey}_side_walk`, sheetKey, 40, 45, 10, -1);
 
-      create('marcelo_lima_down_attack', 'marcelo_lima', 48, 51, 16, 0);
-      create('marcelo_lima_up_attack', 'marcelo_lima', 52, 55, 16, 0);
-      create('marcelo_lima_side_attack', 'marcelo_lima', 56, 59, 16, 0);
-      create('marcelo_lima_dodge_down', 'marcelo_lima', 60, 61, 14, 0);
-      create('marcelo_lima_dodge_side', 'marcelo_lima', 62, 63, 14, 0);
-      create('marcelo_lima_ultimate', 'marcelo_lima', 64, 71, 12, 0);
+      create(`${sheetKey}_down_attack`, sheetKey, 48, 51, 16, 0);
+      create(`${sheetKey}_up_attack`, sheetKey, 52, 55, 16, 0);
+      create(`${sheetKey}_side_attack`, sheetKey, 56, 59, 16, 0);
+      create(`${sheetKey}_dodge_down`, sheetKey, 60, 61, 14, 0);
+      create(`${sheetKey}_dodge_side`, sheetKey, 62, 63, 14, 0);
+      create(`${sheetKey}_ultimate`, sheetKey, 64, 71, 12, 0);
 
       // Aliases para compatibilidade com Título e Seleção de Personagem
-      create('marcelo_lima_idle', 'marcelo_lima', 0, 3, 6, -1);
-      create('marcelo_lima_walk', 'marcelo_lima', 8, 13, 10, -1);
-      create('marcelo_lima_attack', 'marcelo_lima', 48, 51, 14, 0);
-      create('marcelo_lima_dodge', 'marcelo_lima', 60, 61, 12, 0);
-    }
+      create(`${sheetKey}_idle`, sheetKey, 0, 3, 6, -1);
+      create(`${sheetKey}_walk`, sheetKey, 8, 13, 10, -1);
+      create(`${sheetKey}_attack`, sheetKey, 48, 51, 14, 0);
+      create(`${sheetKey}_dodge`, sheetKey, 60, 61, 12, 0);
+    });
 
     // NPCs amigos (4x3 = 12 frames: down, up, side)
     [
@@ -86,19 +86,33 @@ export class BaseCharacter {
       }
     }
 
-    // Inimigos Cap. 1 e Chefe O Fragmento
+    // Inimigos Cap. 1 e Cap. 2 e Chefes
     [
       ['enemy_fragmento', 'fragmento'],
       ['enemy_eco_tinta', 'eco'],
       ['enemy_rascunho', 'rascunho'],
       ['enemy_sentinela', 'sentinela'],
       ['boss_fragmento', 'boss_fragmento'],
+      ['enemy_sussurro', 'sussurro'],
+      ['enemy_espectro', 'espectro'],
+      ['enemy_papel_cortante', 'papel'],
+      ['boss_guardiao', 'guardiao'],
     ].forEach(([sheet, prefix]) => {
       if (!scene.textures.exists(sheet)) return;
       create(`${prefix}_idle`, sheet, 0, 3, 7, -1);
       create(`${prefix}_attack`, sheet, 4, 7, 10, -1);
       create(`${prefix}_hurt`, sheet, 8, 11, 12, 0);
     });
+
+    if (scene.textures.exists('boss_guardiao')) {
+      create('guardiao_phase3', 'boss_guardiao', 8, 11, 8, -1);
+    }
+
+    if (scene.textures.exists('cap2_fx')) {
+      create('c2_slash', 'cap2_fx', 0, 3, 18, 0);
+      create('c2_bomb', 'cap2_fx', 4, 5, 10, 0);
+      create('c2_chains', 'cap2_fx', 6, 7, 10, -1);
+    }
 
     // Dragaozinho Ultimate (64x32, 4 frames)
     if (scene.textures.exists('dragon_ult')) {

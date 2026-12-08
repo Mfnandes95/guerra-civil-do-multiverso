@@ -34,6 +34,9 @@ export class BootScene extends Phaser.Scene {
 
     // Herói jogável e NPCs 32x32
     this.load.spritesheet('marcelo_lima', '../assets/sprites/marcelo_lima.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('marcelo_vitor', '../assets/sprites/marcelo_vitor.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('marcelo_vitor_pacto', '../assets/sprites/marcelo_vitor_pacto.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('reflexo_sombrio', '../assets/sprites/reflexo_sombrio.png', { frameWidth: 32, frameHeight: 32 });
     [
       'npc_marcelo_vitor',
       'npc_marcelo_alves',
@@ -46,24 +49,39 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(key, `../assets/sprites/${key}.png`, { frameWidth: 32, frameHeight: 32 });
     });
 
-    // Inimigos, Chefe 48x48, Dragaozinho 64x32, Retratos & Efeitos
-    ['enemy_fragmento', 'enemy_eco_tinta', 'enemy_rascunho', 'enemy_sentinela'].forEach((key) => {
+    // Inimigos, Chefe 48x48, Dragaozinho 64x32, Retratos & Efeitos (Cap 1 + Cap 2)
+    [
+      'enemy_fragmento',
+      'enemy_eco_tinta',
+      'enemy_rascunho',
+      'enemy_sentinela',
+      'enemy_sussurro',
+      'enemy_espectro',
+      'enemy_papel_cortante',
+    ].forEach((key) => {
       this.load.spritesheet(key, `../assets/sprites/${key}.png`, { frameWidth: 32, frameHeight: 32 });
     });
     this.load.spritesheet('boss_fragmento', '../assets/sprites/boss_fragmento.png', { frameWidth: 48, frameHeight: 48 });
+    this.load.spritesheet('boss_guardiao', '../assets/sprites/boss_guardiao.png', { frameWidth: 48, frameHeight: 48 });
     this.load.spritesheet('arquiteto_vision', '../assets/sprites/arquiteto_vision.png', { frameWidth: 48, frameHeight: 48 });
     this.load.spritesheet('dragon_ult', '../assets/sprites/dragon_ult.png', { frameWidth: 64, frameHeight: 32 });
     this.load.spritesheet('portraits', '../assets/sprites/portraits.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('portraits_cap2', '../assets/sprites/portraits_cap2.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('combat_fx', '../assets/sprites/combat_fx.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('cap2_fx', '../assets/sprites/cap2_fx.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('props_objects', '../assets/sprites/props_objects.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('cap2_props', '../assets/sprites/cap2_props.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('ui_icons', '../assets/sprites/ui_icons.png', { frameWidth: 16, frameHeight: 16 });
     this.load.image('portrait_locked', '../assets/sprites/portrait_locked.png');
 
     // Tilesets e camadas parallax
     this.load.image('bg_sky', '../assets/tilesets/bg_sky.png');
     this.load.image('bg_sesc_mid', '../assets/tilesets/bg_sesc_mid.png');
+    this.load.image('bg_cap2_sky', '../assets/tilesets/bg_cap2_sky.png');
+    this.load.image('bg_cap2_mid', '../assets/tilesets/bg_cap2_mid.png');
     this.load.spritesheet('sesc_tiles', '../assets/tilesets/sesc_tiles.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('sesc_topdown', '../assets/tilesets/sesc_topdown.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('sesc_cap2_tiles', '../assets/tilesets/sesc_cap2_tiles.png', { frameWidth: 16, frameHeight: 16 });
 
     // Efeitos sonoros chiptune 16-bit
     [
@@ -85,6 +103,14 @@ export class BootScene extends Phaser.Scene {
       'sfx_whistle',
       'sfx_dice',
       'sfx_dragon',
+      'sfx_shadow_slash',
+      'sfx_pact',
+      'sfx_blink',
+      'sfx_illusion',
+      'sfx_drain',
+      'sfx_mirror_break',
+      'sfx_chains',
+      'sfx_acid',
     ].forEach((sfx) => {
       this.load.audio(sfx, `../assets/sounds/${sfx}.wav`);
     });
