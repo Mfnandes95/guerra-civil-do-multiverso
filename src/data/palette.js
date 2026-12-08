@@ -4,7 +4,7 @@
  * para as forças do Arquiteto.
  */
 
-export const GAME_WIDTH = 320;
+export const GAME_WIDTH = 426;
 export const GAME_HEIGHT = 240;
 
 export const PALETTE = {

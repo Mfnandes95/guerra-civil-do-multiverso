@@ -9,15 +9,17 @@
 
 import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
+import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
 
 export class BaseEnemy {
   constructor(scene, x, y, sheetKey, animPrefix, opts = {}) {
     this.scene = scene;
     this.animPrefix = animPrefix;
-    this.maxHp = opts.maxHp ?? 45;
+    const diff = SaveSystem.getDifficultyMultipliers();
+    this.maxHp = Math.max(10, Math.round((opts.maxHp ?? 45) * diff.enemyHp));
     this.hp = this.maxHp;
-    this.damage = opts.damage ?? 12;
+    this.damage = opts.damage === 0 ? 0 : Math.max(1, Math.round((opts.damage ?? 12) * diff.enemyDmg));
     this.speed = opts.speed ?? 52;
     this.alive = true;
     this.guarded = Boolean(opts.guarded);

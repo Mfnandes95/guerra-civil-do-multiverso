@@ -134,6 +134,8 @@ class SaveSystemClass {
       salgados: 1,
       cafes: 1,
       coins: 25,
+      difficulty: 'normal',
+      freeRoamChapters: [],
       position: isCap2 ? { x: 48, y: 112 } : { x: 240, y: 238 },
       playTimeSeconds: 0,
       saveCount: 1,
@@ -309,6 +311,49 @@ class SaveSystemClass {
 
   getActiveState() {
     return this.activeState;
+  }
+
+  getDifficulty() {
+    const st = this.activeState || this.load();
+    return st?.difficulty || window.localStorage.getItem('gcm_difficulty') || 'normal';
+  }
+
+  setDifficulty(diff) {
+    const valid = ['facil', 'normal', 'dificil'].includes(diff) ? diff : 'normal';
+    try { window.localStorage.setItem('gcm_difficulty', valid); } catch (_e) {}
+    if (this.activeState) {
+      this.activeState.difficulty = valid;
+      this.persist(this.activeState);
+    }
+    return valid;
+  }
+
+  cycleDifficulty() {
+    const order = ['facil', 'normal', 'dificil'];
+    const cur = this.getDifficulty();
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    return this.setDifficulty(next);
+  }
+
+  getDifficultyLabel() {
+    const d = this.getDifficulty();
+    if (d === 'facil') return 'FÁCIL';
+    if (d === 'dificil') return 'DIFÍCIL';
+    return 'NORMAL';
+  }
+
+  getDifficultyMultipliers() {
+    const d = this.getDifficulty();
+    if (d === 'facil') return { enemyHp: 0.72, enemyDmg: 0.70 };
+    if (d === 'dificil') return { enemyHp: 1.45, enemyDmg: 1.40 };
+    return { enemyHp: 1.0, enemyDmg: 1.0 };
+  }
+
+  unlockFreeRoam(chapterNum) {
+    const st = this.activeState || this.load();
+    if (!st) return;
+    st.freeRoamChapters = Array.from(new Set([...(st.freeRoamChapters || []), chapterNum]));
+    this.persist(st);
   }
 
   setActiveState(state) {

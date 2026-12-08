@@ -161,7 +161,7 @@ export const SESC_MAPS = {
     title: 'Pátio Norte e Jardim',
     isExterior: true,
     grid: parseGrid([
-      'bbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbPPbbbbbbbbbb',
       'b.,..I...........,..T....,.b',
       'b..ppppp....T.....ppppppp..b',
       'b.ppppppp........ppppppppp.b',
@@ -193,6 +193,11 @@ export const SESC_MAPS = {
         x: 422, y: 124, w: 26, h: 38,
         targetMap: 'horta_sesc', targetX: 36, targetY: 128, targetFacing: 'right',
         label: 'Horta Comunitária',
+      },
+      {
+        x: 252, y: 0, w: 36, h: 24,
+        targetMap: 'capela_patio', targetX: 160, targetY: 198, targetFacing: 'up',
+        label: 'Capela do Sesc',
       },
     ],
     interactables: [
@@ -319,11 +324,12 @@ export const SESC_MAPS = {
       'ssqqqqqqqqqqllqqqqqqqqqqss',
       'ssssssssssssssssssssssssss',
       'ssBssssBssssssssssBssssBss',
-      'bbbbbbbbbbbbbbbbbbbbbbbbbb',
-      'bbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbPPbbbbbbbbbbbb',
+      'bbbbbbbbbbbbPPbbbbbbbbbbbb',
     ]),
     signs: [
       { x: 216, y: 24, text: 'VESTIÁRIO' },
+      { x: 208, y: 256, text: 'TEATRO v' },
     ],
     entrances: [
       {
@@ -335,6 +341,11 @@ export const SESC_MAPS = {
         x: 202, y: 32, w: 28, h: 30,
         targetMap: 'vestiario', targetX: 144, targetY: 186, targetFacing: 'up',
         label: 'Vestiário',
+      },
+      {
+        x: 190, y: 260, w: 40, h: 28,
+        targetMap: 'teatro_sesc', targetX: 192, targetY: 42, targetFacing: 'down',
+        label: 'Teatro do Sesc',
       },
     ],
     interactables: [
@@ -451,8 +462,8 @@ export const SESC_MAPS = {
     isExterior: false,
     grid: parseGrid([
       '                        ',
-      ' ####SSSS######SSSS#### ',
-      ' #oooooooooooooooooooo# ',
+      ' ####SSSS##DD##SSSS#### ',
+      ' #ooooooooo==ooooooooo# ',
       ' #ooSSSoooo~~ooooSSSoo# ',
       ' #ooooooooo~~ooooooooo# ',
       ' #ooSSSoooo~~ooooSSSoo# ',
@@ -474,6 +485,11 @@ export const SESC_MAPS = {
         x: 184, y: 238, w: 44, h: 24,
         targetMap: 'corredores_bloco_a', targetX: 294, targetY: 54, targetFacing: 'down',
         label: 'Corredores Bloco A',
+      },
+      {
+        x: 174, y: 14, w: 36, h: 26,
+        targetMap: 'terraco_sesc', targetX: 192, targetY: 198, targetFacing: 'up',
+        label: 'Terraço Panorâmico',
       },
     ],
     interactables: [
@@ -686,6 +702,127 @@ export const SESC_MAPS = {
     interactables: [
       { id: 'salgado_sala102', type: 'salgado', frame: 2, x: 264, y: 174, prompt: '[E] Salgado Esquecido' },
       { id: 'pocao_sala102', type: 'potion', frame: 3, x: 48, y: 174, prompt: '[E] Poção na Carteira' },
+    ],
+  },
+
+  // =========================================================================
+  // 14. TEATRO DO SESC (SUL DA QUADRA POLIESPORTIVA)
+  //     24 x 16 tiles (384 x 256 px)
+  // =========================================================================
+  teatro_sesc: {
+    id: 'teatro_sesc',
+    title: 'Teatro do Sesc',
+    isExterior: false,
+    grid: parseGrid([
+      '                        ',
+      ' ##########DD########## ',
+      ' #ooooooooo==ooooooooo# ',
+      ' #ooBBBBBoo==ooBBBBBoo# ',
+      ' #ooooooooo==ooooooooo# ',
+      ' #ooBBBBBoo==ooBBBBBoo# ',
+      ' #ooooooooo==ooooooooo# ',
+      ' #ooBBBBBoo==ooBBBBBoo# ',
+      ' #oooooooooooooooooooo# ',
+      ' #====================# ',
+      ' #oooooooooooooooooooo# ',
+      ' #ooooooo======ooooooo# ',
+      ' #ooQQooooooooooooQQoo# ',
+      ' #oooooooooooooooooooo# ',
+      ' ###################### ',
+      '                        ',
+    ]),
+    signs: [
+      { x: 192, y: 150, text: 'PALCO PRINCIPAL' },
+    ],
+    entrances: [
+      {
+        x: 174, y: 14, w: 36, h: 26,
+        targetMap: 'quadra_sesc', targetX: 208, targetY: 246, targetFacing: 'up',
+        label: 'Quadra Poliesportiva',
+      },
+    ],
+    interactables: [
+      { id: 'cafe_teatro', type: 'cafe', frame: 2, x: 52, y: 196, prompt: '[E] Café dos Bastidores' },
+      { id: 'pocao_teatro', type: 'potion', frame: 3, x: 332, y: 196, prompt: '[E] Poção do Camarim' },
+    ],
+  },
+
+  // =========================================================================
+  // 15. CAPELA DO SESC (NORTE DO PÁTIO NORTE / JARDIM)
+  //     20 x 15 tiles (320 x 240 px)
+  // =========================================================================
+  capela_patio: {
+    id: 'capela_patio',
+    title: 'Capela do Sesc',
+    isExterior: false,
+    grid: parseGrid([
+      '                    ',
+      ' #####VVVVVVVV##### ',
+      ' #________________# ',
+      ' #______AAAA______# ',
+      ' #_______==_______# ',
+      ' #__BBB__==__BBB__# ',
+      ' #_______==_______# ',
+      ' #__BBB__==__BBB__# ',
+      ' #_______==_______# ',
+      ' #__BBB__==__BBB__# ',
+      ' #_______==_______# ',
+      ' #________________# ',
+      ' ########EE######## ',
+      '                    ',
+      '                    ',
+    ]),
+    signs: [],
+    entrances: [
+      {
+        x: 128, y: 192, w: 36, h: 24,
+        targetMap: 'sesc_norte_jardim', targetX: 270, targetY: 36, targetFacing: 'down',
+        label: 'Pátio Norte e Jardim',
+      },
+    ],
+    interactables: [
+      { id: 'cristal_capela', type: 'crystal', x: 160, y: 80, prompt: '[E] Salvar e Curar' },
+    ],
+  },
+
+  // =========================================================================
+  // 16. TERRAÇO PANORÂMICO DO SESC (TOPO DA BIBLIOTECA)
+  //     24 x 15 tiles (384 x 240 px)
+  // =========================================================================
+  terraco_sesc: {
+    id: 'terraco_sesc',
+    title: 'Terraço Panorâmico',
+    isExterior: true,
+    grid: parseGrid([
+      'ffffffffffffffffffffffff',
+      'f..I....ssssssss....I..f',
+      'f.......ssssssss.......f',
+      'f..B..ssssssssssss..B..f',
+      'f.....ssssssssssss.....f',
+      'f.....ssssppppssss.....f',
+      'f..T..ssssppppssss..T..f',
+      'f.....ssssssssssss.....f',
+      'f.....ssssssssssss.....f',
+      'f..B..ssssssssssss..B..f',
+      'f.......ssssssss.......f',
+      'f.,.....ssssssss.....,.f',
+      'fffffffffffEEfffffffffff',
+      'ffffffffffffffffffffffff',
+      '                        ',
+    ]),
+    signs: [
+      { x: 192, y: 24, text: 'MIRANTE DO SESC' },
+    ],
+    entrances: [
+      {
+        x: 174, y: 190, w: 36, h: 26,
+        targetMap: 'biblioteca', targetX: 192, targetY: 50, targetFacing: 'down',
+        label: 'Biblioteca',
+      },
+    ],
+    interactables: [
+      { id: 'salgado_terraco', type: 'salgado', frame: 2, x: 84, y: 74, prompt: '[E] Lanche no Mirante' },
+      { id: 'cafe_terraco', type: 'cafe', frame: 2, x: 300, y: 74, prompt: '[E] Café do Mirante' },
     ],
   },
 };

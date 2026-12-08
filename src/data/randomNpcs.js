@@ -345,6 +345,28 @@ export const RANDOM_NPCS_BY_MAP = {
 
   sala_aula_1: [
     {
+      id: 'prof_matematica_101',
+      name: 'Prof. Ricardo (Matemática)',
+      variant: 2,
+      x: 160,
+      y: 74,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Prof. Ricardo (Matemática)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Marcelo Lima! Em vez de desenhar espada no caderno, devia estar estudando geometria analítica... embora essa fenda no céu seja um belo paradoxo topológico.',
+        },
+        {
+          speaker: 'Prof. Ricardo (Matemática)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Toma meu café ali no canto se precisar de energia, garoto!',
+        },
+      ],
+    },
+    {
       id: 'aluno_diego_101',
       name: 'Aluno Diego',
       variant: 1,
@@ -364,6 +386,22 @@ export const RANDOM_NPCS_BY_MAP = {
 
   sala_aula_2: [
     {
+      id: 'profa_helena_102',
+      name: 'Profa. Helena (História)',
+      variant: 0,
+      x: 160,
+      y: 74,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Profa. Helena (História)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Calma, pessoal! A história sempre sobrevive aos momentos de caos. Mas, sinceramente, eu nunca li sobre monstros de tinta nos livros!',
+        },
+      ],
+    },
+    {
       id: 'aluna_marina_102',
       name: 'Aluna Marina',
       variant: 0,
@@ -376,6 +414,72 @@ export const RANDOM_NPCS_BY_MAP = {
           portrait: PORTRAITS.NPC,
           color: PALETTE.BRIGHT_GOLD,
           text: 'Me tranquei aqui na 102 quando vi aqueles bichos de tinta no corredor! Deixei um salgado e uma poção ali pros heróis.',
+        },
+      ],
+    },
+  ],
+
+  teatro_sesc: [
+    {
+      id: 'diretor_fabio',
+      name: 'Diretor Fábio',
+      variant: 2,
+      x: 192,
+      y: 184,
+      patrol: [
+        { x: 140, y: 184 },
+        { x: 244, y: 184 },
+      ],
+      lines: [
+        {
+          speaker: 'Diretor Fábio',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Que iluminação roxa dramática lá fora! Eu tentei copiar esse efeito no palco ontem e queimei três refletores!',
+        },
+        {
+          speaker: 'Diretor Fábio',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'O show tem que continuar, Lima! Pega um café nos bastidores antes de encarar o ato final.',
+        },
+      ],
+    },
+  ],
+
+  capela_patio: [
+    {
+      id: 'padre_jose',
+      name: 'Padre José',
+      variant: 3,
+      x: 160,
+      y: 108,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Padre José',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.CREAM,
+          text: 'A paz esteja contigo, Marcelo. O Marcelo Alves sempre vem aqui buscar silêncio. Quando o mundo treme, a capela continua de pé.',
+        },
+      ],
+    },
+  ],
+
+  terraco_sesc: [
+    {
+      id: 'fotografa_lucia',
+      name: 'Fotógrafa Lúcia',
+      variant: 0,
+      x: 192,
+      y: 96,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Fotógrafa Lúcia',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.CYAN,
+          text: 'Daqui de cima dá pra ver o Sesc inteiro e até o segundo andar do Bloco B! A vista é linda... tirando a fenda gigante rasgando as nuvens.',
         },
       ],
     },

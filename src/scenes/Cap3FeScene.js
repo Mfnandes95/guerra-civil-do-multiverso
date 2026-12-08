@@ -135,7 +135,7 @@ export class Cap3FeScene extends Phaser.Scene {
     this.hudBg = this.add.rectangle(0, 0, GAME_WIDTH, 14, PALETTE.DARK_NAVY, 0.8).setOrigin(0, 0).setScrollFactor(0).setDepth(d);
     this.hudLine = this.add.rectangle(0, 14, GAME_WIDTH, 1, PALETTE.BRIGHT_GOLD, 0.45).setOrigin(0, 0).setScrollFactor(0).setDepth(d);
     this.areaTxt = UIBuilder.createText(this, 6, 3, 'Cap. 3', { color: PALETTE.BRIGHT_GOLD, depth: d + 2 });
-    this.objectiveTxt = UIBuilder.createText(this, 314, 3, '', { color: PALETTE.CYAN, originX: 1, depth: d + 2 });
+    this.objectiveTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 3, '', { color: PALETTE.CYAN, originX: 1, depth: d + 2 });
 
     this.promptBg = this.add.rectangle(0, GAME_HEIGHT - 14, GAME_WIDTH, 14, PALETTE.BLACK, 0.78).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setVisible(false);
     this.promptTxt = UIBuilder.createText(this, centerX(), GAME_HEIGHT - 11, '', { color: PALETTE.WHITE, originX: 0.5, depth: d + 2 });

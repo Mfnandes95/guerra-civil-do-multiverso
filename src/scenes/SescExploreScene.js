@@ -237,7 +237,7 @@ export class SescExploreScene extends Phaser.Scene {
       originX: 0,
       depth: hudDepth + 2,
     });
-    this.objectiveTxt = UIBuilder.createText(this, 314, 3, '', {
+    this.objectiveTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 3, '', {
       color: PALETTE.CYAN,
       originX: 1,
       depth: hudDepth + 2,
@@ -436,6 +436,27 @@ export class SescExploreScene extends Phaser.Scene {
       const aura = this.add.circle(272, 176, 26, PALETTE.NEON_VIOLET, 0.28).setDepth(2);
       aura.setStrokeStyle(1, PALETTE.BRIGHT_PURPLE, 0.85);
       this.mapGroup.add(aura);
+    }
+
+    // Partículas sutis de ambiente nos mapas externos (folhas/pétalas douradas no Prólogo, faíscas violeta no Cap. 1)
+    if (mapData.isExterior) {
+      const pColor = flags.prologueCompleted ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_GOLD;
+      for (let i = 0; i < 10; i += 1) {
+        const px = Phaser.Math.Between(24, Math.max(48, worldW - 24));
+        const py = Phaser.Math.Between(24, Math.max(48, worldH - 24));
+        const leaf = this.add.rectangle(px, py, 2, 2, pColor, 0.55).setDepth(9000);
+        this.tweens.add({
+          targets: leaf,
+          x: px + Phaser.Math.Between(-18, 18),
+          y: py + Phaser.Math.Between(14, 34),
+          alpha: 0.1,
+          yoyo: true,
+          repeat: -1,
+          duration: Phaser.Math.Between(2200, 3800),
+          ease: 'Sine.easeInOut',
+        });
+        this.mapGroup.add(leaf);
+      }
     }
 
     // Placas informativas

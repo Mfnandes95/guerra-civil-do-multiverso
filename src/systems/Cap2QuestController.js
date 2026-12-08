@@ -516,9 +516,9 @@ export class Cap2QuestController {
   openMemorySacrificeChoice(memoryId) {
     this.scene.inModal = true;
     const descMap = {
-      memoria_1: { title: 'ESFERA VERMELHA (7 ANOS)', bonus: 'Queimar: +15% Dano permanente' },
-      memoria_2: { title: 'ESFERA AZUL (A FINAL)', bonus: 'Queimar: -20% Recarga de Skills' },
-      memoria_3: { title: 'ESFERA NEGRA (BANCO DO SESC)', bonus: 'Queimar: +25% Roubo de Vida' },
+      memoria_1: { title: 'ESFERA VERMELHA (7 ANOS)', bonus: '+20% Dano | Custo: -15% HP Máx.' },
+      memoria_2: { title: 'ESFERA AZUL (A FINAL)', bonus: '-25% Recarga | Custo: +15% Dano Sofrido' },
+      memoria_3: { title: 'ESFERA NEGRA (BANCO DO SESC)', bonus: '+25% Roubo Vida | Custo: Frieza c/ Lima' },
     };
     const info = descMap[memoryId];
 

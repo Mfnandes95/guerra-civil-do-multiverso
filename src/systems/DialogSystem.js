@@ -70,8 +70,10 @@ class DialogSystemClass {
       let timer = null;
       let finished = false;
 
-      // Painel principal SNES no rodapé da tela
-      const box = UIBuilder.drawPanel(scene, 8, 166, 304, 68, {
+      // Painel principal SNES centralizado em 16:9 no rodapé da tela
+      const boxW = 360;
+      const boxX = Math.round((GAME_WIDTH - boxW) / 2);
+      const box = UIBuilder.drawPanel(scene, boxX, 166, boxW, 68, {
         borderColor: PALETTE.WHITE,
         depth: 12000,
       });
@@ -79,24 +81,24 @@ class DialogSystemClass {
       // Moldura do retrato 32x32
       const portFrame = scene.add.graphics().setDepth(12001).setScrollFactor(0);
       portFrame.fillStyle(PALETTE.DARK_NAVY, 1);
-      portFrame.fillRect(15, 174, 36, 36);
+      portFrame.fillRect(boxX + 7, 174, 36, 36);
       portFrame.lineStyle(1, PALETTE.BRIGHT_GOLD, 1);
-      portFrame.strokeRect(15, 174, 36, 36);
+      portFrame.strokeRect(boxX + 7, 174, 36, 36);
 
       const portrait = scene.add
-        .sprite(33, 192, 'portraits', 0)
+        .sprite(boxX + 25, 192, 'portraits', 0)
         .setDepth(12002)
         .setScrollFactor(0);
 
       // Placa do falante
       const nameBadge = scene.add.graphics().setDepth(12002).setScrollFactor(0);
-      const speakerTxt = UIBuilder.createText(scene, 62, 159, '', {
+      const speakerTxt = UIBuilder.createText(scene, boxX + 54, 159, '', {
         color: PALETTE.BRIGHT_GOLD,
         depth: 12003,
       });
 
       // Texto do diálogo
-      const bodyTxt = UIBuilder.createText(scene, 58, 177, '', {
+      const bodyTxt = UIBuilder.createText(scene, boxX + 50, 177, '', {
         color: PALETTE.WHITE,
         depth: 12003,
       });
@@ -104,7 +106,7 @@ class DialogSystemClass {
       if (bodyTxt.shadow) bodyTxt.shadow.setLineSpacing(3);
 
       // Seta piscante indicando que a página acabou
-      const nextArrow = UIBuilder.createText(scene, 298, 220, '>>', {
+      const nextArrow = UIBuilder.createText(scene, boxX + boxW - 14, 220, '>>', {
         color: PALETTE.BRIGHT_GOLD,
         originX: 1,
         depth: 12004,
@@ -120,7 +122,7 @@ class DialogSystemClass {
       });
 
       const clickZone = scene.add
-        .zone(8, 166, 304, 68)
+        .zone(boxX, 166, boxW, 68)
         .setOrigin(0, 0)
         .setScrollFactor(0)
         .setDepth(12010)
@@ -167,14 +169,14 @@ class DialogSystemClass {
         portrait.setTexture(portSheet, portFrameIdx);
         speakerTxt.setText(speaker).setTint(speakerColor);
 
-        const badgeW = Math.min(200, speaker.length * 6 + 12);
+        const badgeW = Math.min(220, speaker.length * 6 + 12);
         nameBadge.clear();
         nameBadge.fillStyle(PALETTE.DARK_INDIGO, 0.98);
-        nameBadge.fillRect(56, 156, badgeW, 13);
+        nameBadge.fillRect(boxX + 48, 156, badgeW, 13);
         nameBadge.lineStyle(1, speakerColor, 1);
-        nameBadge.strokeRect(56, 156, badgeW, 13);
+        nameBadge.strokeRect(boxX + 48, 156, badgeW, 13);
 
-        fullText = wrapTextLines(page.text, 39);
+        fullText = wrapTextLines(page.text, 48);
         charIdx = 0;
         isTyping = true;
         nextArrow.setVisible(false);
@@ -256,35 +258,37 @@ class DialogSystemClass {
   _askChoiceInternal(scene, promptPage, choices) {
     this.isOpen = true;
     return new Promise((resolve) => {
-      const box = UIBuilder.drawPanel(scene, 8, 166, 304, 68, {
+      const boxW = 360;
+      const boxX = Math.round((GAME_WIDTH - boxW) / 2);
+      const box = UIBuilder.drawPanel(scene, boxX, 166, boxW, 68, {
         borderColor: PALETTE.BRIGHT_GOLD,
         depth: 12000,
       });
 
       const portFrame = scene.add.graphics().setDepth(12001).setScrollFactor(0);
       portFrame.fillStyle(PALETTE.DARK_NAVY, 1);
-      portFrame.fillRect(15, 174, 36, 36);
+      portFrame.fillRect(boxX + 7, 174, 36, 36);
       portFrame.lineStyle(1, PALETTE.BRIGHT_GOLD, 1);
-      portFrame.strokeRect(15, 174, 36, 36);
+      portFrame.strokeRect(boxX + 7, 174, 36, 36);
 
       const portrait = scene.add
-        .sprite(33, 192, 'portraits', promptPage.portrait ?? 5)
+        .sprite(boxX + 25, 192, 'portraits', promptPage.portrait ?? 5)
         .setDepth(12002)
         .setScrollFactor(0);
 
-      const speakerTxt = UIBuilder.createText(scene, 58, 172, promptPage.speaker || 'Escolha', {
+      const speakerTxt = UIBuilder.createText(scene, boxX + 50, 172, promptPage.speaker || 'Escolha', {
         color: promptPage.color || PALETTE.BRIGHT_GOLD,
         depth: 12003,
       });
-      const bodyTxt = UIBuilder.createText(scene, 58, 185, wrapTextLines(promptPage.text, 39), {
+      const bodyTxt = UIBuilder.createText(scene, boxX + 50, 185, wrapTextLines(promptPage.text, 48), {
         color: PALETTE.WHITE,
         depth: 12003,
       });
 
       const menuH = 16 + choices.length * 18;
       const menuY = 158 - menuH;
-      const menuW = 164;
-      const menuX = 148;
+      const menuW = 190;
+      const menuX = boxX + boxW - menuW;
       const choicePanel = UIBuilder.drawPanel(scene, menuX, menuY, menuW, menuH, {
         borderColor: PALETTE.CYAN,
         depth: 12005,

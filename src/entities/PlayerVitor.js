@@ -57,6 +57,11 @@ export class PlayerVitor extends BaseCharacter {
 
   transformToPacto(memoryId) {
     this.sacrificedMemory = memoryId;
+    if (memoryId === 'memoria_1') {
+      // Consequência: perde âncora familiar (-15% HP Máx em troca de +20% Dano)
+      this.maxHp = Math.max(60, Math.round(this.maxHp * 0.85));
+      this.hp = Math.min(this.hp, this.maxHp);
+    }
     this.spriteKey = 'marcelo_vitor_pacto';
     this.sprite.setTexture('marcelo_vitor_pacto', 0);
     this.playAction('idle', true);
@@ -74,7 +79,7 @@ export class PlayerVitor extends BaseCharacter {
 
   getDamageMultiplier() {
     let mult = 1 + (this.atkBonusPct || 0);
-    if (this.sacrificedMemory === 'memoria_1') mult += 0.15;
+    if (this.sacrificedMemory === 'memoria_1') mult += 0.20;
     return mult;
   }
 
@@ -583,7 +588,8 @@ export class PlayerVitor extends BaseCharacter {
     if (now < this.invulnerableUntil) return false;
 
     this.invulnerableUntil = now + 520;
-    const finalDmg = Math.max(1, Math.round(amount));
+    const recklessMult = this.sacrificedMemory === 'memoria_2' ? 1.15 : 1.0;
+    const finalDmg = Math.max(1, Math.round(amount * recklessMult));
     this.hp = Math.max(0, this.hp - finalDmg);
     this.gainUltimate(14);
     AudioSystem.playHit(this.scene);

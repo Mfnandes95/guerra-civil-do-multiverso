@@ -108,9 +108,12 @@ export class TitleScene extends Phaser.Scene {
       }
     );
 
-    // Menu principal (Novo Jogo / Continuar / Controles / Opções / Sair)
+    // Menu principal centralizado em 16:9 (com Dificuldade e Modo Livre)
+    const menuPanelW = 186;
+    const menuPanelX = Math.round(centerX() - menuPanelW / 2);
+    const hasFreeRoam = Boolean(existingSave?.freeRoamChapters?.length || existingSave?.flags?.chapter1Complete || existingSave?.cap2?.c2_chapter2Complete || existingSave?.cap3?.c3_complete);
 
-    UIBuilder.drawPanel(this, 86, 72, 148, 96, {
+    UIBuilder.drawPanel(this, menuPanelX, 66, menuPanelW, 114, {
       borderColor: PALETTE.WHITE,
       depth: 10,
     });
@@ -120,15 +123,17 @@ export class TitleScene extends Phaser.Scene {
       [
         { id: 'new_game', label: 'NOVO JOGO', enabled: true },
         { id: 'continue', label: 'CONTINUAR', tag: hasSave ? 'SALVO' : 'VAZIO', enabled: hasSave },
+        { id: 'free_roam', label: 'MODO LIVRE', tag: hasFreeRoam ? 'ABERTO' : 'BLOQ.', enabled: hasFreeRoam },
+        { id: 'difficulty', label: 'DIFICULDADE', tag: SaveSystem.getDifficultyLabel(), enabled: true },
         { id: 'controls', label: 'CONTROLES', enabled: true },
-        { id: 'options', label: 'OPÇÕES', tag: AudioSystem.isMuted() ? 'MUDO' : 'SOM ON', enabled: true },
+        { id: 'options', label: 'ÁUDIO', tag: AudioSystem.isMuted() ? 'MUDO' : 'SOM ON', enabled: true },
         { id: 'exit', label: 'SAIR', enabled: true },
       ],
       {
-        startX: 108,
-        startY: 82,
-        spacingY: 16,
-        hitWidth: 118,
+        startX: menuPanelX + 24,
+        startY: 73,
+        spacingY: 14,
+        hitWidth: menuPanelW - 34,
         depth: 12,
         initialIndex: hasSave ? 1 : 0,
         onSelect: (item, _idx, allowed) => this.handleMenuSelect(item, allowed),
@@ -230,6 +235,25 @@ export class TitleScene extends Phaser.Scene {
         } else {
           this.scene.start('SescExploreScene', { fromContinue: true });
         }
+        break;
+      }
+      case 'free_roam': {
+        const st = SaveSystem.load() || SaveSystem.createNewSave('marcelo_lima');
+        st.activeChapter = 1;
+        st.areaId = 'sesc_patio_central';
+        st.flags.prologueCompleted = true;
+        st.flags.ato1SkirmishDone = true;
+        st.flags.ponteDesenhada = true;
+        st.flags.chapter1Complete = true;
+        SaveSystem.setActiveState(st);
+        this.scene.start('SescExploreScene', { fromContinue: true, freeRoam: true });
+        break;
+      }
+      case 'difficulty': {
+        SaveSystem.cycleDifficulty();
+        const label = SaveSystem.getDifficultyLabel();
+        this.mainMenu.setItemEnabled('difficulty', true, label);
+        UIBuilder.showToast(this, `Dificuldade: ${label}!`, PALETTE.BRIGHT_GOLD, 198);
         break;
       }
       case 'controls':
