@@ -178,17 +178,28 @@ export class BaseCharacter {
   }
 
   triggerTimedAction(animKey) {
-    if (!this.scene.anims.exists(animKey)) return;
-    this.isPerformingAction = true;
-    this.sprite.play(animKey, true);
-    this.sprite.once(`animationcomplete-${animKey}`, () => {
+    if (!this.scene.anims.exists(animKey)) {
       this.isPerformingAction = false;
-      if (this.sprite.active) {
+      return;
+    }
+    this.isPerformingAction = true;
+    this._actionTimer?.remove?.();
+    this.sprite.play(animKey, true);
+    const finish = () => {
+      this.isPerformingAction = false;
+      this._actionTimer?.remove?.();
+      this._actionTimer = null;
+      if (this.sprite?.active) {
         const idleKey = `${this.spriteKey}_${this.getAnimFacing()}_idle`;
-        if (this.scene.anims.exists(idleKey)) {
+        if (this.scene?.anims?.exists(idleKey)) {
           this.sprite.play(idleKey, true);
         }
       }
+    };
+    this.sprite.once(`animationcomplete-${animKey}`, finish);
+    // Failsafe para o personagem nunca travar se a animação for interrompida
+    this._actionTimer = this.scene.time.delayedCall(450, () => {
+      if (this.isPerformingAction) finish();
     });
   }
 

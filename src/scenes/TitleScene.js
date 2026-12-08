@@ -40,8 +40,8 @@ export class TitleScene extends Phaser.Scene {
       this.add.sprite(x, 224, 'sesc_tiles', 2).setOrigin(0, 0).setDepth(2);
     }
 
-    // Postes de luz piscando e acendendo no pátio
-    [76, 244].forEach((lx, idx) => {
+    // Postes de luz simétricos em 16:9
+    [64, GAME_WIDTH - 64].forEach((lx, idx) => {
       const pole = this.add.graphics().setDepth(3);
       pole.fillStyle(PALETTE.DARK_SLATE, 1);
       pole.fillRect(lx - 1, 178, 2, 30);
@@ -61,27 +61,37 @@ export class TitleScene extends Phaser.Scene {
       });
     });
 
-    // Marcelo Lima no pátio
+    // Heróis no pátio em 16:9 (Lima à esquerda, Alves à direita)
     this.previewHero = this.add
-      .sprite(38, 210, 'marcelo_lima', 0)
+      .sprite(36, 210, 'marcelo_lima', 0)
       .setOrigin(0.5, 1)
       .setDepth(4);
     this.previewHero.play('marcelo_lima_idle');
 
-    // Logo metálica e pixelada
-    const banner = this.add.graphics().setDepth(5);
-    banner.fillStyle(PALETTE.DARK_PURPLE, 0.78);
-    banner.fillRect(18, 8, GAME_WIDTH - 36, 58);
-    banner.lineStyle(1, PALETTE.BRIGHT_GOLD, 0.95);
-    banner.strokeRect(18, 8, GAME_WIDTH - 36, 58);
+    const rightHero = this.add
+      .sprite(GAME_WIDTH - 36, 210, 'npc_marcelo_alves', 0)
+      .setOrigin(0.5, 1)
+      .setDepth(4);
+    if (this.anims.exists('npc_marcelo_alves_down_idle')) {
+      rightHero.play('npc_marcelo_alves_down_idle');
+    }
 
-    UIBuilder.createText(this, centerX(), 14, 'GUERRA CIVIL', {
+    // Logo metálica e pixelada centralizada em 16:9
+    const bannerW = 300;
+    const bannerX = Math.round(centerX() - bannerW / 2);
+    const banner = this.add.graphics().setDepth(5);
+    banner.fillStyle(PALETTE.DARK_PURPLE, 0.84);
+    banner.fillRect(bannerX, 6, bannerW, 56);
+    banner.lineStyle(1, PALETTE.BRIGHT_GOLD, 0.95);
+    banner.strokeRect(bannerX, 6, bannerW, 56);
+
+    UIBuilder.createText(this, centerX(), 12, 'GUERRA CIVIL', {
       size: 16,
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: 8,
     });
-    UIBuilder.createText(this, centerX(), 31, 'DO MULTIVERSO', {
+    UIBuilder.createText(this, centerX(), 29, 'DO MULTIVERSO', {
       size: 16,
       color: PALETTE.WHITE,
       originX: 0.5,
@@ -91,16 +101,22 @@ export class TitleScene extends Phaser.Scene {
     const existingSave = SaveSystem.load();
     const hasSave = Boolean(existingSave);
 
+    const ribbonW = 216;
+    const ribbonX = Math.round(centerX() - ribbonW / 2);
     const ribbon = this.add.graphics().setDepth(7);
-    ribbon.fillStyle(PALETTE.MID_PURPLE, 0.95);
-    ribbon.fillRect(62, 50, 196, 13);
+    ribbon.fillStyle(PALETTE.MID_PURPLE, 0.96);
+    ribbon.fillRect(ribbonX, 48, ribbonW, 13);
     ribbon.lineStyle(1, PALETTE.CYAN, 1);
-    ribbon.strokeRect(62, 50, 196, 13);
+    ribbon.strokeRect(ribbonX, 48, ribbonW, 13);
     UIBuilder.createText(
       this,
       centerX(),
-      53,
-      existingSave?.activeChapter === 2 ? 'CAPÍTULO 2 — O GRIMÓRIO' : 'ATO 1 — SESC (CAPS. 1 & 2)',
+      51,
+      existingSave?.activeChapter === 3
+        ? 'CAPÍTULO 3 — A FÉ DO SEMINARISTA'
+        : existingSave?.activeChapter === 2
+        ? 'CAPÍTULO 2 — O GRIMÓRIO'
+        : 'ATO 1 — SESC (CAPS. 1, 2 & 3)',
       {
         color: PALETTE.CYAN,
         originX: 0.5,
@@ -143,19 +159,21 @@ export class TitleScene extends Phaser.Scene {
     if (existingSave) {
       const hero = getCharacterById(existingSave.selectedCharacterId);
       const saveTime = SaveSystem.formatTimestamp(existingSave.updatedAt);
-      UIBuilder.drawPanel(this, 16, 174, 288, 28, {
+      const cardW = 300;
+      const cardX = Math.round(centerX() - cardW / 2);
+      UIBuilder.drawPanel(this, cardX, 184, cardW, 28, {
         borderColor: PALETTE.CYAN,
         depth: 10,
       });
-      this.add.sprite(29, 188, 'ui_icons', 2).setDepth(12);
-      UIBuilder.createText(this, 41, 179, `${hero.name} • ${existingSave.chapterName}`, {
+      this.add.sprite(cardX + 13, 198, 'ui_icons', 2).setDepth(12);
+      UIBuilder.createText(this, cardX + 25, 189, `${hero.name} • ${existingSave.chapterName}`, {
         color: PALETTE.BRIGHT_GOLD,
         depth: 12,
       });
       UIBuilder.createText(
         this,
-        41,
-        190,
+        cardX + 25,
+        200,
         `Salvo: ${saveTime} • Tempo ${SaveSystem.formatPlayTime(existingSave.playTimeSeconds)}`,
         { color: PALETTE.LIGHT_SILVER, depth: 12 }
       );

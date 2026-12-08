@@ -491,6 +491,7 @@ export class SescExploreScene extends Phaser.Scene {
       });
       this.playerCollider = this.physics.add.collider(this.player.sprite, this.wallBodies);
     } else {
+      this.player.isPerformingAction = false;
       this.player.sprite.setPosition(spawnX, spawnY);
       this.player.sprite.body.setVelocity(0, 0);
       this.player.setDirection(facing);
@@ -1502,6 +1503,7 @@ export class SescExploreScene extends Phaser.Scene {
 
   openPauseMenu() {
     this.isPaused = true;
+    if (this.player) this.player.isPerformingAction = false;
     AudioSystem.playConfirm(this);
 
     const d = 11500;
@@ -1675,85 +1677,130 @@ export class SescExploreScene extends Phaser.Scene {
     AudioSystem.playConfirm(this);
 
     const d = 11500;
-    const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.82).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setInteractive();
-    const panel = UIBuilder.drawPanel(this, 14, 10, GAME_WIDTH - 28, GAME_HEIGHT - 20, { borderColor: PALETTE.CYAN, depth: d + 1 });
-    const title = UIBuilder.createText(this, centerX(), 18, 'MAPA DO CAMPUS SESC (42 ÁREAS)', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 3 });
+    const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0b0e38, 0.96).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setInteractive();
+    const panel = UIBuilder.drawPanel(this, 8, 6, GAME_WIDTH - 16, GAME_HEIGHT - 12, {
+      borderColor: PALETTE.BRIGHT_GOLD,
+      topColor: 0x10144a,
+      bottomColor: 0x0b0e38,
+      alpha: 0.98,
+      depth: d + 1,
+    });
+    const title = UIBuilder.createText(this, centerX(), 12, 'MAPA DO SESC — VISÃO GERAL', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: d + 5,
+    });
 
     const gfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
     const curId = this.currentMap?.id || 'sesc_patio_central';
 
-    const nodes = [
-      { id: 'capela_patio', label: 'Capela', x: 132, y: 42, color: PALETTE.BRIGHT_GOLD },
-      { id: 'sesc_norte_jardim', label: 'Pátio Norte', x: 132, y: 74, color: PALETTE.BRIGHT_GREEN },
-      { id: 'horta_sesc', label: 'Horta', x: 212, y: 74, color: PALETTE.LIME },
-      { id: 'terraco_sesc', label: 'Terraço', x: 300, y: 42, color: PALETTE.SKY_HORIZON },
-      { id: 'biblioteca', label: 'Biblioteca', x: 300, y: 74, color: PALETTE.NEON_VIOLET },
-      { id: 'corredores_bloco_a', label: 'Bloco A (101/102)', x: 296, y: 108, color: PALETTE.LIGHT_SILVER },
-      { id: 'cantina', label: 'Cantina', x: 58, y: 106, color: PALETTE.ORANGE },
-      { id: 'atelie_artes', label: 'Ateliê', x: 58, y: 140, color: PALETTE.CYAN },
-      { id: 'area_coberta', label: 'Área Coberta', x: 132, y: 122, color: PALETTE.MID_NAVY },
-      { id: 'sesc_patio_central', label: 'PÁTIO CENTRAL', x: 212, y: 122, color: PALETTE.BRIGHT_GOLD },
-      { id: 'quadra_sesc', label: 'Quadra / Vest.', x: 364, y: 122, color: PALETTE.HERO_BLUE_LIGHT },
-      { id: 'teatro_sesc', label: 'Teatro', x: 364, y: 160, color: PALETTE.BRIGHT_RED },
-      { id: 'piscina_sesc', label: 'Piscina', x: 212, y: 162, color: PALETTE.CYAN },
-      { id: 'bloco_c_galeria', label: 'Bloco C (25 Salas)', x: 292, y: 162, color: PALETTE.BRIGHT_PURPLE },
-    ];
+    // 1. Continente Sesc estilo Overworld SNES (baseado na referência: costa dourada, florestas, núcleo de fenda, canal azul e ilha leste!)
+    const drawIsland = (cx, cy, rx, ry) => {
+      // Espuma do mar
+      gfx.fillStyle(PALETTE.CYAN, 0.35);
+      gfx.fillEllipse(cx, cy, rx * 2 + 8, ry * 2 + 8);
+      // Costa de areia dourada
+      gfx.fillStyle(0xd8bd68, 1);
+      gfx.fillEllipse(cx, cy, rx * 2, ry * 2);
+    };
 
-    const links = [
-      ['capela_patio', 'sesc_norte_jardim'],
-      ['sesc_norte_jardim', 'horta_sesc'],
-      ['sesc_norte_jardim', 'sesc_patio_central'],
-      ['terraco_sesc', 'biblioteca'],
-      ['biblioteca', 'corredores_bloco_a'],
-      ['corredores_bloco_a', 'sesc_patio_central'],
-      ['cantina', 'area_coberta'],
-      ['atelie_artes', 'area_coberta'],
-      ['area_coberta', 'sesc_patio_central'],
-      ['sesc_patio_central', 'quadra_sesc'],
-      ['quadra_sesc', 'teatro_sesc'],
-      ['sesc_patio_central', 'piscina_sesc'],
-      ['sesc_patio_central', 'bloco_c_galeria'],
-    ];
+    // Massa principal do continente Sesc
+    drawIsland(126, 78, 56, 36);   // Noroeste: Pátio Norte, Capela, Horta
+    drawIsland(108, 146, 52, 34);  // Sudoeste: Área Coberta, Cantina, Ateliê
+    drawIsland(216, 118, 66, 46);  // Centro: Pátio Central & Piscina
+    drawIsland(308, 76, 52, 34);   // Nordeste: Bloco A, Biblioteca, Terraço
+    drawIsland(320, 148, 54, 34);  // Sudeste: Quadra, Teatro
+    drawIsland(388, 56, 22, 18);   // Ilha isolada a nordeste: Bloco C (25 Salas)
 
-    gfx.lineStyle(1, PALETTE.LIGHT_SILVER, 0.65);
-    links.forEach(([a, b]) => {
-      const na = nodes.find((n) => n.id === a);
-      const nb = nodes.find((n) => n.id === b);
-      if (na && nb) gfx.lineBetween(na.x, na.y, nb.x, nb.y);
-    });
+    // Florestas verdes (Jardins, Horta, Ateliê)
+    gfx.fillStyle(PALETTE.DARK_GREEN, 1);
+    gfx.fillEllipse(112, 74, 72, 42);
+    gfx.fillEllipse(98, 152, 62, 32);
+    gfx.fillEllipse(312, 72, 62, 32);
+    gfx.fillStyle(PALETTE.MID_GREEN, 1);
+    gfx.fillEllipse(116, 70, 54, 30);
+    gfx.fillEllipse(100, 148, 44, 22);
+    gfx.fillEllipse(316, 148, 52, 24);
+
+    // Núcleo Central (Pátio Central — vulcânico/fenda no Cap. 1 ou dourado no Prólogo!)
+    const isCorrupted = Boolean(this.saveState?.flags?.prologueCompleted);
+    gfx.fillStyle(isCorrupted ? 0xc92c1c : PALETTE.GOLD, 0.92);
+    gfx.fillEllipse(216, 114, 72, 42);
+
+    // Canal azul da Piscina cruzando o sul
+    gfx.fillStyle(PALETTE.HERO_BLUE, 1);
+    gfx.fillRect(144, 134, 68, 10);
+    gfx.fillStyle(PALETTE.CYAN, 0.8);
+    gfx.fillRect(148, 137, 60, 4);
+
+    // Montanhas / Prédios (triângulos marrom/dourado estilo SNES)
+    const drawPeak = (px, py) => {
+      gfx.fillStyle(0x6e4318, 1);
+      gfx.fillTriangle(px - 8, py + 5, px, py - 7, px + 8, py + 5);
+      gfx.fillStyle(0xb57b2a, 1);
+      gfx.fillTriangle(px - 3, py + 5, px, py - 7, px + 6, py + 5);
+    };
+    [
+      [176, 84], [190, 88], [244, 86], [260, 80], [282, 92],
+      [256, 134], [274, 140], [160, 108], [306, 62], [388, 52],
+    ].forEach(([px, py]) => drawPeak(px, py));
+
+    // Ponte ligando continente à Ilha do Bloco C
+    gfx.lineStyle(2, 0xd8bd68, 1);
+    gfx.lineBetween(352, 72, 372, 62);
+
+    // 2. Pins de localização limpos (sem sobreposição!)
+    const pins = [
+      { id: 'capela_patio', label: 'Capela', x: 112, y: 52 },
+      { id: 'sesc_norte_jardim', label: 'Jardim', x: 96, y: 80 },
+      { id: 'horta_sesc', label: 'Horta', x: 148, y: 74 },
+      { id: 'cantina', label: 'Cantina', x: 76, y: 132 },
+      { id: 'area_coberta', label: 'Coberta', x: 126, y: 134 },
+      { id: 'atelie_artes', label: 'Ateliê', x: 96, y: 162 },
+      { id: 'sesc_patio_central', label: 'PATIO', x: 216, y: 112 },
+      { id: 'piscina_sesc', label: 'Piscina', x: 186, y: 156 },
+      { id: 'corredores_bloco_a', label: 'Bloco A', x: 266, y: 102 },
+      { id: 'biblioteca', label: 'Biblio', x: 308, y: 78 },
+      { id: 'terraco_sesc', label: 'Terraço', x: 316, y: 52 },
+      { id: 'quadra_sesc', label: 'Quadra', x: 326, y: 136 },
+      { id: 'teatro_sesc', label: 'Teatro', x: 322, y: 164 },
+      { id: 'bloco_c_galeria', label: 'Bloco C', x: 386, y: 76 },
+    ];
 
     const objs = [backdrop, panel, title, gfx];
-    nodes.forEach((n) => {
-      const isHere = n.id === curId
-        || (n.id === 'corredores_bloco_a' && (curId === 'sala_aula_1' || curId === 'sala_aula_2'))
-        || (n.id === 'quadra_sesc' && curId === 'vestiario')
-        || (n.id === 'bloco_c_galeria' && !nodes.some((x) => x.id === curId) && curId !== 'sala_aula_1' && curId !== 'sala_aula_2' && curId !== 'vestiario');
+    pins.forEach((p) => {
+      const isHere = p.id === curId
+        || (p.id === 'corredores_bloco_a' && (curId === 'sala_aula_1' || curId === 'sala_aula_2'))
+        || (p.id === 'quadra_sesc' && curId === 'vestiario')
+        || (p.id === 'bloco_c_galeria' && !pins.some((x) => x.id === curId) && curId !== 'sala_aula_1' && curId !== 'sala_aula_2' && curId !== 'vestiario');
 
-      gfx.fillStyle(n.color, isHere ? 1 : 0.72);
-      gfx.fillRect(n.x - 28, n.y - 8, 56, 16);
-      gfx.lineStyle(isHere ? 2 : 1, isHere ? PALETTE.WHITE : PALETTE.BLACK, 1);
-      gfx.strokeRect(n.x - 28, n.y - 8, 56, 16);
-
-      const lbl = UIBuilder.createText(this, n.x, n.y - 4, n.label, {
-        color: isHere ? PALETTE.BLACK : PALETTE.WHITE,
+      // Ponto no mapa
+      const dot = this.add.circle(p.x, p.y - 6, isHere ? 4 : 2.5, isHere ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE, 1)
+        .setScrollFactor(0)
+        .setDepth(d + 5);
+      if (isHere) {
+        dot.setStrokeStyle(1, PALETTE.BRIGHT_RED, 1);
+        this.tweens.add({ targets: dot, scale: 1.5, yoyo: true, repeat: -1, duration: 360 });
+      }
+      const lbl = UIBuilder.createText(this, p.x, p.y, p.label, {
+        color: isHere ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE,
         originX: 0.5,
-        depth: d + 4,
-        shadow: !isHere,
+        depth: d + 5,
       });
-      objs.push(lbl);
+      objs.push(dot, lbl);
     });
 
-    const locTxt = UIBuilder.createText(this, centerX(), 188, `ATUAL: ${this.currentMap?.title || 'Sesc'}`, {
-      color: PALETTE.LIME,
+    const locTxt = UIBuilder.createText(this, centerX(), 192, `VOCÊ ESTÁ EM: ${this.currentMap?.title || 'Sesc'}`, {
+      color: PALETTE.CYAN,
       originX: 0.5,
-      depth: d + 4,
+      depth: d + 5,
     });
     const closeMenu = UIBuilder.createMenu(this, [{ id: 'back', label: 'FECHAR MAPA [ESC]', enabled: true }], {
-      startX: centerX() - 54,
-      startY: 204,
+      startX: centerX() - 56,
+      startY: 208,
       spacingY: 16,
       hitWidth: 130,
-      depth: d + 5,
+      depth: d + 6,
       onSelect: () => {
         this.closePauseMenu();
         this.openPauseMenu();
