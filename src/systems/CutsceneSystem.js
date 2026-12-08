@@ -433,6 +433,91 @@ class CutsceneSystemClass {
     await bars.close();
     this.isPlaying = false;
   }
+
+  /**
+   * Cutscene fluida de ponte entre o fim do Capítulo 1 e o início do Capítulo 2,
+   * sem precisar voltar ao menu principal.
+   */
+  async playChapter1ToChapter2Transition(scene) {
+    this.isPlaying = true;
+    const bars = this.createLetterbox(scene);
+    AudioSystem.playMusic(scene, 'cap2_dark');
+
+    const bg = scene.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(11200);
+    scene.tweens.add({ targets: bg, fillAlpha: 1, duration: 600 });
+    await this.wait(scene, 650);
+
+    // Silhueta de Marcelo Vitor caminhando sozinho sob o brilho violeta do Grimório
+    const aura = scene.add
+      .circle(centerX(), 108, 22, PALETTE.NEON_VIOLET, 0.25)
+      .setScrollFactor(0)
+      .setDepth(11205);
+    const vitorSpr = scene.add
+      .sprite(centerX() - 70, 118, 'npc_marcelo_vitor', 8)
+      .setOrigin(0.5, 0.85)
+      .setScrollFactor(0)
+      .setDepth(11206);
+    if (scene.anims.exists('npc_marcelo_vitor_side_walk')) {
+      vitorSpr.play('npc_marcelo_vitor_side_walk');
+    }
+    scene.tweens.add({ targets: vitorSpr, x: centerX(), duration: 1100, ease: 'Sine.easeOut' });
+    scene.tweens.add({ targets: aura, scale: 1.35, alpha: 0.45, yoyo: true, repeat: -1, duration: 700 });
+    await this.wait(scene, 1150);
+
+    if (scene.anims.exists('npc_marcelo_vitor_down_idle')) {
+      vitorSpr.play('npc_marcelo_vitor_down_idle');
+    }
+    AudioSystem.playPage(scene);
+
+    await DialogSystem.show(scene, [
+      {
+        speaker: 'NARRADOR (V.O.)',
+        portrait: 5,
+        color: PALETTE.CREAM,
+        text: 'Enquanto o pátio respirava aliviado, uma única sombra subia as escadas do Bloco B em silêncio...',
+      },
+      {
+        speaker: 'Marcelo Vitor',
+        portrait: 1,
+        color: PALETTE.BRIGHT_PURPLE,
+        text: 'Eles comemoram cedo demais. Se a porra do Multiverso tá quebrando, eu não vou ficar esperando na plateia.',
+      },
+      {
+        speaker: 'VOZ DO GRIMÓRIO',
+        portrait: 4,
+        color: PALETTE.NEON_VIOLET,
+        text: 'Sobe logo, Vitor... o segundo andar tá te esperando.',
+      },
+    ]);
+
+    aura.destroy();
+    vitorSpr.destroy();
+
+    // Cartão cinematográfico do Capítulo 2
+    const capTitle = UIBuilder.createText(scene, centerX(), 96, 'CAPÍTULO 2', {
+      size: 16,
+      color: PALETTE.NEON_VIOLET,
+      originX: 0.5,
+      depth: 11220,
+    });
+    const capSub = UIBuilder.createText(scene, centerX(), 120, 'O GRIMÓRIO — MARCELO VITOR', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: 11220,
+    });
+    AudioSystem.playPact(scene);
+    await this.wait(scene, 2100);
+
+    capTitle.destroy();
+    capSub.destroy();
+    bg.destroy();
+    await bars.close();
+    this.isPlaying = false;
+  }
 }
 
 export const CutsceneSystem = new CutsceneSystemClass();

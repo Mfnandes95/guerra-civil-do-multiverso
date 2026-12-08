@@ -792,6 +792,8 @@ export const Cap1QuestController = {
     });
 
     await CutsceneSystem.playChapter1EndingCutscene(scene, scene.player);
-    scene.showChapterCompleteOverlay();
+    await CutsceneSystem.playChapter1ToChapter2Transition(scene);
+    SaveSystem.startChapter2FromCurrent();
+    scene.scene.start('Cap2GrimorioScene', { fromChapter1: true });
   },
 };
