@@ -75,12 +75,22 @@
     <div id="game-container"></div>
     <div id="hud-footer">
       <strong>Teclado:</strong> WASD/Setas • Shift: Correr • E/Enter: Agir • Z/X: Ataques • C: Esquiva • V: Escudo • R/Esp.: Ult • Esc: Menu/HP/Itens &nbsp;|&nbsp;
-      <strong>Xbox 360:</strong> LS/D-Pad • LB: Correr • A: Agir • X/Y • B • RB • RT • Start: Menu/Itens
+      <strong>Xbox 360:</strong> LS/D-Pad • LB: Correr • A: Agir • X/Y • B • RB • RT • Start: Menu/Itens &nbsp;|&nbsp;
+      <button id="btn-fullscreen" style="background:#2e3c78;color:#ffe14d;border:1px solid #5ce1e6;padding:1px 6px;cursor:pointer;font-family:monospace;font-size:11px;">TELA CHEIA</button>
     </div>
   </div>
 
   <!-- Phaser 3 local (instalado em node_modules / empacotado no deploy) -->
   <script src="../node_modules/phaser/dist/phaser.min.js"></script>
   <script type="module" src="./main.js"></script>
+  <script>
+    document.getElementById('btn-fullscreen')?.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+  </script>
 </body>
 </html>

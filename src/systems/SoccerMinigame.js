@@ -26,7 +26,7 @@ export const SoccerMinigame = {
       let resetLockUntil = scene.time.now + 700;
 
       // Placar estilo SNES no topo
-      const hudPanel = UIBuilder.drawPanel(scene, 42, 4, 236, 30, {
+      const hudPanel = UIBuilder.drawPanel(scene, centerX() - 118, 4, 236, 30, {
         borderColor: PALETTE.BRIGHT_GOLD,
         depth: 11000,
       });
@@ -40,7 +40,7 @@ export const SoccerMinigame = {
         originX: 0.5,
         depth: 11002,
       });
-      const tipPanel = UIBuilder.drawPanel(scene, 14, 220, 292, 16, {
+      const tipPanel = UIBuilder.drawPanel(scene, centerX() - 146, 220, 292, 16, {
         borderColor: PALETTE.CYAN,
         depth: 11000,
       });

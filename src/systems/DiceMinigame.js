@@ -29,7 +29,8 @@ export const DiceMinigame = {
         .setInteractive();
       objs.push(backdrop);
 
-      const panel = UIBuilder.drawPanel(scene, 24, 18, 272, 204, {
+      const ox = Math.round((GAME_WIDTH - 320) / 2);
+      const panel = UIBuilder.drawPanel(scene, 24 + ox, 18, 272, 204, {
         borderColor: PALETTE.CYAN,
         depth: 11801,
       });
@@ -52,7 +53,7 @@ export const DiceMinigame = {
 
       // Visores de HP e Dado D20
       const enemySprite = scene.add
-        .sprite(92, 86, 'enemy_eco_tinta', 0)
+        .sprite(92 + ox, 86, 'enemy_eco_tinta', 0)
         .setScale(1.4)
         .setScrollFactor(0)
         .setDepth(11804);
@@ -61,12 +62,12 @@ export const DiceMinigame = {
       const barsGfx = scene.add.graphics().setScrollFactor(0).setDepth(11803);
       objs.push(barsGfx);
 
-      const enemyHpTxt = UIBuilder.createText(scene, 92, 114, 'Sombra HP: 36', {
+      const enemyHpTxt = UIBuilder.createText(scene, 92 + ox, 114, 'Sombra HP: 36', {
         color: PALETTE.BRIGHT_RED,
         originX: 0.5,
         depth: 11804,
       });
-      const playerHpTxt = UIBuilder.createText(scene, 226, 114, 'Lima HP: 30', {
+      const playerHpTxt = UIBuilder.createText(scene, 226 + ox, 114, 'Lima HP: 30', {
         color: PALETTE.LIME,
         originX: 0.5,
         depth: 11804,
@@ -74,13 +75,13 @@ export const DiceMinigame = {
       objs.push(enemyHpTxt, playerHpTxt);
 
       // Caixa do D20 animado
-      const diceBox = UIBuilder.drawPanel(scene, 198, 62, 56, 44, {
+      const diceBox = UIBuilder.drawPanel(scene, 198 + ox, 62, 56, 44, {
         borderColor: PALETTE.BRIGHT_GOLD,
         depth: 11802,
       });
       objs.push(diceBox);
 
-      const d20Txt = UIBuilder.createText(scene, 226, 74, 'D20', {
+      const d20Txt = UIBuilder.createText(scene, 226 + ox, 74, 'D20', {
         size: 16,
         color: PALETTE.BRIGHT_GOLD,
         originX: 0.5,
