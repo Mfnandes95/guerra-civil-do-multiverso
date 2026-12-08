@@ -223,7 +223,9 @@ export class TitleScene extends Phaser.Scene {
           return;
         }
         SaveSystem.setActiveState(loaded);
-        if (loaded.activeChapter === 2 || loaded.selectedCharacterId === 'marcelo_vitor') {
+        if (loaded.activeChapter === 3 || loaded.selectedCharacterId === 'marcelo_alves') {
+          this.scene.start('Cap3FeScene', { fromContinue: true });
+        } else if (loaded.activeChapter === 2 || loaded.selectedCharacterId === 'marcelo_vitor') {
           this.scene.start('Cap2GrimorioScene', { fromContinue: true });
         } else {
           this.scene.start('SescExploreScene', { fromContinue: true });

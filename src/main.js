@@ -12,6 +12,7 @@ import { CharacterSelectScene } from './scenes/CharacterSelectScene.js';
 import { ControlsScene } from './scenes/ControlsScene.js';
 import { SescExploreScene } from './scenes/SescExploreScene.js';
 import { Cap2GrimorioScene } from './scenes/Cap2GrimorioScene.js';
+import { Cap3FeScene } from './scenes/Cap3FeScene.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -40,6 +41,7 @@ const config = {
     ControlsScene,
     SescExploreScene,
     Cap2GrimorioScene,
+    Cap3FeScene,
   ],
 };
 

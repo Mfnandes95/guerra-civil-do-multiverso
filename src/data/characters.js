@@ -52,8 +52,8 @@ export const CHARACTERS = [
     title: 'Fé do Seminarista',
     weapon: 'Cruz & Escudo',
     unlockChapter: 'Cap. 3 — A Fé',
-    unlockedByDefault: false,
-    spriteKey: null,
+    unlockedByDefault: true,
+    spriteKey: 'npc_marcelo_alves',
     accentColor: PALETTE.BRIGHT_GOLD,
     stats: { hp: 135, atk: 12, def: 15, spd: 9 },
     abilities: [

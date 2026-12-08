@@ -85,6 +85,20 @@ function defaultCap2Flags() {
   };
 }
 
+function defaultCap3Flags() {
+  return {
+    c3_demonioDefeated: false,
+    c3_rosarioContas: [],
+    c3_rosarioDone: false,
+    c3_part2Started: false,
+    c3_caliceBonus: false,
+    c3_aurisdeteDefeated: false,
+    c3_interrogatorioDone: false,
+    c3_collectedItems: [],
+    c3_complete: false,
+  };
+}
+
 class SaveSystemClass {
   constructor() {
     this.activeState = null;
@@ -126,6 +140,7 @@ class SaveSystemClass {
       equipment: defaultEquipment(),
       flags: defaultFlags(),
       cap2: defaultCap2Flags(),
+      cap3: defaultCap3Flags(),
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -155,6 +170,33 @@ class SaveSystemClass {
       ultimate: 0,
       position: { x: 48, y: 112 },
       cap2: defaultCap2Flags(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.activeState = nextState;
+    this.persist(nextState);
+    return nextState;
+  }
+
+  startChapter3FromCurrent() {
+    const base = this.activeState || this.load() || this.createNewSave('marcelo_alves');
+    const hero = getCharacterById('marcelo_alves');
+    const unlocked = Array.from(new Set([...(base.unlockedCharacters || []), 'marcelo_lima', 'marcelo_vitor', 'marcelo_alves']));
+    const nextState = {
+      ...base,
+      version: 4,
+      part: 4,
+      activeChapter: 3,
+      chapter: 3,
+      chapterName: 'Cap. 3 — A Fé do Seminarista',
+      areaId: 'corredor_vitrais',
+      facing: 'right',
+      selectedCharacterId: 'marcelo_alves',
+      unlockedCharacters: unlocked,
+      hp: hero.stats.hp,
+      maxHp: hero.stats.hp,
+      ultimate: 0,
+      position: { x: 46, y: 84 },
+      cap3: defaultCap3Flags(),
       updatedAt: new Date().toISOString(),
     };
     this.activeState = nextState;
@@ -233,6 +275,11 @@ class SaveSystemClass {
         ...(base.cap2 || {}),
         ...(updates.cap2 || {}),
       },
+      cap3: {
+        ...defaultCap3Flags(),
+        ...(base.cap3 || {}),
+        ...(updates.cap3 || {}),
+      },
       saveCount: (base.saveCount || 0) + 1,
       updatedAt: new Date().toISOString(),
     };
@@ -269,7 +316,7 @@ class SaveSystemClass {
   }
 
   isCharacterUnlocked(charId) {
-    if (charId === 'marcelo_lima' || charId === 'marcelo_vitor') return true;
+    if (charId === 'marcelo_lima' || charId === 'marcelo_vitor' || charId === 'marcelo_alves') return true;
     const state = this.activeState;
     if (state && Array.isArray(state.unlockedCharacters)) {
       return state.unlockedCharacters.includes(charId);

@@ -16,6 +16,7 @@ import {
   CENA5_SALA04_POS,
   buildCena5Reencontro,
 } from '../data/scriptCap2.js';
+import { TRANSICAO_CAP2_CAP3 } from '../data/scriptCap3.js';
 import { AudioSystem } from './AudioSystem.js';
 import { DialogSystem } from './DialogSystem.js';
 import { GamepadSystem } from './GamepadSystem.js';
@@ -452,6 +453,54 @@ class Cap2CutsceneSystemClass {
     sAndrey.destroy();
 
     cam.startFollow(hero.sprite, true, 0.16, 0.16);
+    await bars.close();
+    this.isPlaying = false;
+  }
+
+  /**
+   * Cutscene fluida de transição entre o fim do Capítulo 2 e o início do Capítulo 3 (Parte 1).
+   */
+  async playChapter2ToChapter3Transition(scene) {
+    this.isPlaying = true;
+    scene.setHudVisible?.(false);
+    const bars = this.createLetterbox(scene);
+    AudioSystem.playMusic(scene, 'calm');
+
+    const bg = scene.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(11200);
+    scene.tweens.add({ targets: bg, fillAlpha: 1, duration: 600 });
+    await this.wait(scene, 650);
+
+    const light = scene.add.circle(centerX(), 108, 22, PALETTE.BRIGHT_GOLD, 0.28).setScrollFactor(0).setDepth(11205);
+    const alvesSpr = scene.add.sprite(centerX() - 60, 118, 'npc_marcelo_alves', 8).setOrigin(0.5, 0.85).setScrollFactor(0).setDepth(11206);
+    scene.tweens.add({ targets: alvesSpr, x: centerX(), duration: 1000, ease: 'Sine.easeOut' });
+    await this.wait(scene, 1050);
+
+    await DialogSystem.show(scene, TRANSICAO_CAP2_CAP3);
+
+    light.destroy();
+    alvesSpr.destroy();
+
+    const t1 = UIBuilder.createText(scene, centerX(), 92, 'CAPÍTULO 3 — PARTE 1', {
+      size: 16,
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: 11220,
+    });
+    const t2 = UIBuilder.createText(scene, centerX(), 118, 'A FÉ DO SEMINARISTA', {
+      color: PALETTE.CYAN,
+      originX: 0.5,
+      depth: 11220,
+    });
+    AudioSystem.playConfirm(scene);
+    await this.wait(scene, 2100);
+
+    t1.destroy();
+    t2.destroy();
+    bg.destroy();
     await bars.close();
     this.isPlaying = false;
   }

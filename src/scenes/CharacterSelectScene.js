@@ -264,12 +264,16 @@ export class CharacterSelectScene extends Phaser.Scene {
     AudioSystem.playConfirm(this);
     SaveSystem.createNewSave(entry.char.id);
 
-    // Pequena animação de ataque antes de iniciar o Prólogo Top-Down
-    this.heroPreviewSprite.play(`${entry.char.spriteKey}_attack`);
+    // Pequena animação antes de iniciar
+    if (this.anims.exists(`${entry.char.spriteKey}_attack`)) {
+      this.heroPreviewSprite.play(`${entry.char.spriteKey}_attack`);
+    }
     this.cameras.main.flash(220, 92, 225, 230);
 
     this.time.delayedCall(260, () => {
-      if (entry.char.id === 'marcelo_vitor') {
+      if (entry.char.id === 'marcelo_alves') {
+        this.scene.start('Cap3FeScene', { fromNewGame: true, part: 1 });
+      } else if (entry.char.id === 'marcelo_vitor') {
         this.scene.start('Cap2GrimorioScene', { fromNewGame: true });
       } else {
         this.scene.start('SescExploreScene', { fromNewGame: true });

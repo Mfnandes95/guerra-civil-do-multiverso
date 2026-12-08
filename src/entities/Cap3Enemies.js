@@ -1,0 +1,382 @@
+/**
+ * Inimigos e Chefes do Capítulo 3:
+ * - Parte 1: DemonioDuvidaBoss (3 Fases) + IlusaoAmigoEnemy (Coro dos Corrompidos)
+ * - Parte 2: SoldadoSantinaEnemy + GeneralAurisdeteBoss (3 Fases)
+ */
+
+import { PALETTE } from '../data/palette.js';
+import { AudioSystem } from '../systems/AudioSystem.js';
+import { UIBuilder } from '../systems/UIBuilder.js';
+
+class Cap3BaseEnemy {
+  constructor(scene, x, y, sheetKey, animPrefix, opts = {}) {
+    this.scene = scene;
+    this.animPrefix = animPrefix;
+    this.maxHp = opts.maxHp ?? 50;
+    this.hp = this.maxHp;
+    this.damage = opts.damage ?? 12;
+    this.speed = opts.speed ?? 52;
+    this.alive = true;
+    this.isBoss = Boolean(opts.isBoss);
+    this.shieldedByAurisdete = false;
+    this.state = 'chase';
+    this.stateUntil = 0;
+
+    const size = opts.size || 32;
+    this.sprite = scene.physics.add.sprite(x, y, sheetKey, 0);
+    this.sprite.setOrigin(0.5, 0.85);
+    this.sprite.setCollideWorldBounds(true);
+    this.sprite.body.setSize(Math.round(size * 0.52), Math.round(size * 0.4));
+    this.sprite.body.setOffset(Math.round(size * 0.24), Math.round(size * 0.5));
+    if (opts.tint) this.sprite.setTint(opts.tint);
+    if (opts.scale) this.sprite.setScale(opts.scale);
+    if (scene.anims.exists(`${animPrefix}_idle`)) {
+      this.sprite.play(`${animPrefix}_idle`);
+    }
+
+    this.hpBarGfx = scene.add.graphics().setDepth(8000);
+  }
+
+  refreshBar() {
+    this.hpBarGfx.clear();
+    if (!this.alive) return;
+    if (this.hp < this.maxHp || this.isBoss) {
+      const bw = this.isBoss ? 44 : 24;
+      const top = this.isBoss ? 48 : 30;
+      UIBuilder.drawBar(
+        this.hpBarGfx,
+        Math.round(this.sprite.x - bw / 2),
+        Math.round(this.sprite.y - top),
+        bw,
+        4,
+        this.hp / Math.max(1, this.maxHp),
+        this.shieldedByAurisdete ? PALETTE.BRIGHT_RED : PALETTE.BRIGHT_GOLD
+      );
+    }
+  }
+
+  takeDamage(amount, dirX, dirY, knockback = 90, isCrit = false, specialTag = '') {
+    if (!this.alive) return 0;
+
+    if (this.shieldedByAurisdete && specialTag !== 'andrey_break') {
+      AudioSystem.playParry(this.scene);
+      this.spawnPopup('ESCUDO! USE ANDREY [3]+[X]', PALETTE.BRIGHT_RED);
+      return 0;
+    }
+
+    if (this.shieldedByAurisdete && specialTag === 'andrey_break') {
+      this.shieldedByAurisdete = false;
+      this.sprite.setTint(PALETTE.ORANGE);
+      this.spawnPopup('BARREIRA QUEBRADA!', PALETTE.CYAN);
+    }
+
+    const dmg = Math.max(1, Math.round(amount));
+    this.hp = Math.max(0, this.hp - dmg);
+    AudioSystem.playHit(this.scene);
+    this.spawnPopup(isCrit ? `${dmg}!` : `${dmg}`, isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE);
+
+    if (this.hp <= 0) {
+      this.die();
+      return dmg;
+    }
+
+    const len = Math.max(1, Math.hypot(dirX || 0, dirY || 0));
+    if (knockback > 0 && this.sprite.body) {
+      this.sprite.body.setVelocity(((dirX || 0) / len) * knockback, ((dirY || 0) / len) * knockback);
+    }
+    this.state = 'hurt';
+    this.stateUntil = this.scene.time.now + 180;
+    return dmg;
+  }
+
+  spawnPopup(text, color) {
+    const lbl = UIBuilder.createText(this.scene, this.sprite.x, this.sprite.y - 34, text, {
+      color,
+      originX: 0.5,
+      depth: 8050,
+      scrollFactor: 1,
+    });
+    this.scene.tweens.add({
+      targets: [lbl.main, lbl.shadow].filter(Boolean),
+      y: '-=14',
+      alpha: 0,
+      duration: 580,
+      onComplete: () => lbl.destroy(),
+    });
+  }
+
+  die() {
+    this.alive = false;
+    this.hpBarGfx.destroy();
+    if (this.sprite.body) this.sprite.body.enable = false;
+    this.scene.tweens.add({
+      targets: this.sprite,
+      alpha: 0,
+      scaleY: 0.4,
+      duration: 240,
+      onComplete: () => this.sprite.destroy(),
+    });
+    this.scene.onCap3EnemyDefeated?.(this);
+  }
+
+  destroy() {
+    this.alive = false;
+    this.hpBarGfx?.destroy();
+    this.sprite?.destroy();
+  }
+}
+
+// =============================================================================
+// PARTE 1 — ILUSÕES DOS AMIGOS (FASE 2 DO DEMÔNIO)
+// =============================================================================
+export class IlusaoAmigoEnemy extends Cap3BaseEnemy {
+  constructor(scene, x, y, spriteKey, bossRef) {
+    super(scene, x, y, spriteKey, `${spriteKey}_down`, {
+      maxHp: 38,
+      damage: 10,
+      speed: 62,
+      tint: PALETTE.NEON_VIOLET,
+    });
+    this.isIllusion = true;
+    this.bossRef = bossRef;
+    this.nextAttackAt = scene.time.now + 1000;
+  }
+
+  update(time, player) {
+    if (!this.alive || !player?.sprite?.active) return;
+    this.sprite.setDepth(this.sprite.y);
+    this.refreshBar();
+    if (this.state === 'hurt') {
+      if (time >= this.stateUntil) this.state = 'chase';
+      return;
+    }
+    const dx = player.sprite.x - this.sprite.x;
+    const dy = player.sprite.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 22) {
+      this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+    } else {
+      this.sprite.body.setVelocity(0, 0);
+      if (time >= this.nextAttackAt) {
+        this.nextAttackAt = time + 1150;
+        player.takeDamage(this.damage, this);
+      }
+    }
+  }
+}
+
+// =============================================================================
+// PARTE 1 — CHEFE: DEMÔNIO DA DÚVIDA (3 FASES)
+// =============================================================================
+export class DemonioDuvidaBoss extends Cap3BaseEnemy {
+  constructor(scene, x, y) {
+    super(scene, x, y, 'boss_guardiao', 'guardiao', {
+      maxHp: 280,
+      damage: 14,
+      speed: 48,
+      isBoss: true,
+      tint: PALETTE.DARK_RED,
+      size: 48,
+      scale: 1.15,
+    });
+    this.isDemonioBoss = true;
+    this.phase = 1;
+    this.nextActionAt = scene.time.now + 1400;
+  }
+
+  update(time, player) {
+    if (!this.alive || !player?.sprite?.active) return;
+    this.sprite.setDepth(this.sprite.y);
+    this.refreshBar();
+
+    if (this.phase === 1 && this.hp <= this.maxHp * 0.66) {
+      this.phase = 2;
+      this.scene.triggerDemonioPhase2?.(this);
+      return;
+    }
+    if (this.phase === 2 && this.hp <= this.maxHp * 0.30) {
+      this.phase = 3;
+      this.sprite.setScale(1.42);
+      this.scene.triggerDemonioPhase3?.(this);
+      return;
+    }
+
+    if (this.state === 'hurt') {
+      if (time >= this.stateUntil) this.state = 'chase';
+      return;
+    }
+
+    const dx = player.sprite.x - this.sprite.x;
+    const dy = player.sprite.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (time >= this.nextActionAt) {
+      this.nextActionAt = time + (this.phase === 3 ? 1350 : 1750);
+      const ang = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 10, player.sprite.x, player.sprite.y - 6);
+      const spread = this.phase === 3 ? [-0.35, 0, 0.35] : [-0.2, 0.2];
+      spread.forEach((off) => {
+        this.scene.spawnCap3Projectile(
+          this.sprite.x,
+          this.sprite.y - 10,
+          Math.cos(ang + off) * 125,
+          Math.sin(ang + off) * 125,
+          this.damage,
+          PALETTE.BRIGHT_RED
+        );
+      });
+    }
+
+    if (dist > 34) {
+      this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+    } else {
+      this.sprite.body.setVelocity(0, 0);
+    }
+  }
+}
+
+// =============================================================================
+// PARTE 2 — SOLDADO DE SANTINA
+// =============================================================================
+export class SoldadoSantinaEnemy extends Cap3BaseEnemy {
+  constructor(scene, x, y, opts = {}) {
+    super(scene, x, y, opts.ranged ? 'enemy_sentinela' : 'enemy_eco_tinta', opts.ranged ? 'sentinela' : 'eco', {
+      maxHp: opts.maxHp ?? 46,
+      damage: opts.damage ?? 12,
+      speed: opts.speed ?? (opts.ranged ? 34 : 62),
+      tint: opts.tint ?? PALETTE.BRIGHT_RED,
+    });
+    this.ranged = Boolean(opts.ranged);
+    this.nextAttackAt = scene.time.now + 1100;
+  }
+
+  update(time, player) {
+    if (!this.alive || !player?.sprite?.active) return;
+    this.sprite.setDepth(this.sprite.y);
+    this.refreshBar();
+    if (this.state === 'hurt') {
+      if (time >= this.stateUntil) this.state = 'chase';
+      return;
+    }
+
+    const dx = player.sprite.x - this.sprite.x;
+    const dy = player.sprite.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (this.ranged) {
+      if (dist > 115) this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+      else this.sprite.body.setVelocity(0, 0);
+      if (time >= this.nextAttackAt) {
+        this.nextAttackAt = time + 2100;
+        const ang = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 8, player.sprite.x, player.sprite.y - 6);
+        this.scene.spawnCap3Projectile(
+          this.sprite.x,
+          this.sprite.y - 8,
+          Math.cos(ang) * 130,
+          Math.sin(ang) * 130,
+          this.damage,
+          PALETTE.ORANGE
+        );
+      }
+      return;
+    }
+
+    if (dist > 22) {
+      this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+    } else {
+      this.sprite.body.setVelocity(0, 0);
+      if (time >= this.nextAttackAt) {
+        this.nextAttackAt = time + 1100;
+        player.takeDamage(this.damage, this);
+      }
+    }
+  }
+}
+
+// =============================================================================
+// PARTE 2 — CHEFE FINAL: GENERAL AURISDETE (3 FASES)
+// =============================================================================
+export class GeneralAurisdeteBoss extends Cap3BaseEnemy {
+  constructor(scene, x, y) {
+    super(scene, x, y, 'boss_fragmento', 'boss_fragmento', {
+      maxHp: 340,
+      damage: 16,
+      speed: 52,
+      isBoss: true,
+      tint: PALETTE.ORANGE,
+      size: 48,
+      scale: 1.25,
+    });
+    this.isAurisdeteBoss = true;
+    this.phase = 1;
+    this.nextActionAt = scene.time.now + 1500;
+  }
+
+  update(time, player) {
+    if (!this.alive || !player?.sprite?.active) return;
+    this.sprite.setDepth(this.sprite.y);
+    this.refreshBar();
+
+    if (this.phase === 1 && this.hp <= this.maxHp * 0.65) {
+      this.phase = 2;
+      this.shieldedByAurisdete = true;
+      this.sprite.setTint(PALETTE.BRIGHT_RED);
+      this.scene.triggerAurisdetePhase2?.(this);
+      return;
+    }
+    if (this.phase === 2 && this.hp <= this.maxHp * 0.30) {
+      this.phase = 3;
+      this.shieldedByAurisdete = false;
+      this.sprite.setScale(1.42).setTint(PALETTE.BRIGHT_GOLD);
+      this.scene.triggerAurisdetePhase3?.(this);
+      return;
+    }
+
+    if (this.state === 'hurt') {
+      if (time >= this.stateUntil) this.state = 'chase';
+      return;
+    }
+
+    const dx = player.sprite.x - this.sprite.x;
+    const dy = player.sprite.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (time >= this.nextActionAt) {
+      this.nextActionAt = time + (this.phase === 3 ? 1350 : 1750);
+      if (dist < 62) {
+        // Martelo de Guerra em área!
+        const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 12, PALETTE.ORANGE, 0.35).setDepth(4);
+        this.scene.tweens.add({
+          targets: ring,
+          scale: 4.0,
+          alpha: 0,
+          duration: 360,
+          onComplete: () => {
+            ring.destroy();
+            if (!this.alive || !player?.sprite?.active) return;
+            if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y) <= 56) {
+              player.takeDamage(this.damage, this);
+            }
+          },
+        });
+      } else {
+        const ang = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 10, player.sprite.x, player.sprite.y - 6);
+        [-0.25, 0, 0.25].forEach((off) => {
+          this.scene.spawnCap3Projectile(
+            this.sprite.x,
+            this.sprite.y - 10,
+            Math.cos(ang + off) * 140,
+            Math.sin(ang + off) * 140,
+            13,
+            PALETTE.BRIGHT_RED
+          );
+        });
+      }
+    }
+
+    if (dist > 28) {
+      this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+    } else {
+      this.sprite.body.setVelocity(0, 0);
+    }
+  }
+}

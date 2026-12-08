@@ -666,6 +666,8 @@ export class Cap2QuestController {
 
     await Cap2CutsceneSystem.playPactoSupremoFinisher(this.scene, this.scene.player, boss);
     await Cap2CutsceneSystem.playCena5EndingCutscene(this.scene, this.scene.player, c2.c2_sacrificedMemory);
-    this.scene.showChapter2CompleteOverlay();
+    await Cap2CutsceneSystem.playChapter2ToChapter3Transition(this.scene);
+    SaveSystem.startChapter3FromCurrent();
+    this.scene.scene.start('Cap3FeScene', { part: 1 });
   }
 }
