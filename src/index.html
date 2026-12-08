@@ -28,27 +28,32 @@
     }
 
     #arcade-frame {
+      width: 100vw;
+      height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
-      padding: 10px;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 4px;
     }
 
     #game-container {
-      width: min(95vw, calc(86vh * 16 / 9), 1160px);
-      aspect-ratio: 16 / 9;
-      border: 3px solid #2e3c78;
-      box-shadow: 0 0 0 2px #0f0e17, 0 0 28px rgba(92, 225, 230, 0.18);
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      border: 2px solid #2e3c78;
+      box-shadow: 0 0 0 2px #0f0e17, 0 0 24px rgba(92, 225, 230, 0.16);
       background-color: #0f0e17;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
     }
 
     #game-container canvas {
-      width: 100% !important;
-      height: 100% !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }

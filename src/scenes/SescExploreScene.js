@@ -979,6 +979,7 @@ export class SescExploreScene extends Phaser.Scene {
 
   checkEntranceOverlap() {
     if (this.isTransitioning || !this.entrances.length) return;
+    if (this.time.now < (this.entranceCooldownUntil || 0)) return;
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
     const flags = this.saveState.flags || {};
@@ -1019,6 +1020,7 @@ export class SescExploreScene extends Phaser.Scene {
       this.cameras.main.fadeIn(140, 15, 14, 23);
       this.cameras.main.once('camerafadeincomplete', () => {
         this.isTransitioning = false;
+        this.entranceCooldownUntil = this.time.now + 450;
         Cap1QuestController.checkMapEntryEvents(this, ent.targetMap);
       });
     });

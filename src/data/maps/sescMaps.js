@@ -105,8 +105,8 @@ export const SESC_MAPS = {
       'b.....pppppppppppppppppppppp.....b',
       'b..T...........,.......,.....T...b',
       'b.,....B.....................B.,.b',
-      'bbbbbbbbbbbbbbbbPPbbbbbbbbbbbbbbbb',
-      'bbbbbbbbbbbbbbbbPPbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbPPbbbbbbbPPbbbbbbb',
+      'bbbbbbbbbbbbbbbbPPbbbbbbbPPbbbbbbb',
     ]),
     signs: [
       { x: 56, y: 18, text: 'PÁTIO NORTE / JARDIM' },
@@ -434,18 +434,18 @@ export const SESC_MAPS = {
         label: 'Pátio Central',
       },
       {
-        x: 120, y: 16, w: 48, h: 42,
-        targetMap: 'sala_aula_1', targetX: 160, targetY: 196, targetFacing: 'up',
+        x: 120, y: 16, w: 48, h: 36,
+        targetMap: 'sala_aula_1', targetX: 160, targetY: 184, targetFacing: 'up',
         label: 'Sala de Aula 101',
       },
       {
-        x: 266, y: 16, w: 48, h: 42,
-        targetMap: 'biblioteca', targetX: 206, targetY: 222, targetFacing: 'up',
+        x: 266, y: 16, w: 48, h: 36,
+        targetMap: 'biblioteca', targetX: 206, targetY: 212, targetFacing: 'up',
         label: 'Biblioteca Distorcida',
       },
       {
-        x: 362, y: 16, w: 48, h: 42,
-        targetMap: 'sala_aula_2', targetX: 160, targetY: 196, targetFacing: 'up',
+        x: 362, y: 16, w: 48, h: 36,
+        targetMap: 'sala_aula_2', targetX: 160, targetY: 184, targetFacing: 'up',
         label: 'Sala de Aula 102',
       },
     ],
@@ -489,7 +489,7 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 184, y: 238, w: 44, h: 24,
-        targetMap: 'corredores_bloco_a', targetX: 294, targetY: 54, targetFacing: 'down',
+        targetMap: 'corredores_bloco_a', targetX: 294, targetY: 70, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
       {
@@ -662,7 +662,7 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 128, y: 192, w: 36, h: 24,
-        targetMap: 'corredores_bloco_a', targetX: 152, targetY: 54, targetFacing: 'down',
+        targetMap: 'corredores_bloco_a', targetX: 144, targetY: 70, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
     ],
@@ -701,7 +701,7 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 128, y: 192, w: 36, h: 24,
-        targetMap: 'corredores_bloco_a', targetX: 392, targetY: 54, targetFacing: 'down',
+        targetMap: 'corredores_bloco_a', targetX: 386, targetY: 70, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
     ],
