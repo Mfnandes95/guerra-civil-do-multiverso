@@ -651,6 +651,28 @@ export class SescExploreScene extends Phaser.Scene {
           });
         }
       }
+
+      // 6 Fendas de Lore do Sesc (Expandem a duração e a história do Multiverso!)
+      const loreRiftsByMap = {
+        teatro_sesc: { id: 'lore_teatro', x: 192, y: 120, label: 'Fenda do Teatro' },
+        piscina_sesc: { id: 'lore_piscina', x: 208, y: 210, label: 'Fenda da Piscina' },
+        horta_sesc: { id: 'lore_horta', x: 192, y: 120, label: 'Fenda da Horta' },
+        terraco_sesc: { id: 'lore_terraco', x: 192, y: 120, label: 'Fenda do Terraço' },
+        atelie_artes: { id: 'lore_atelie', x: 160, y: 112, label: 'Fenda do Ateliê' },
+        bloco_c_galeria: { id: 'lore_bloco_c', x: 420, y: 96, label: 'Fenda do Bloco C' },
+      };
+      const rift = loreRiftsByMap[mapData.id];
+      if (rift && !(flags.loreRiftsClosed || []).includes(rift.id)) {
+        this.spawnInteractableProp({
+          id: rift.id,
+          type: 'lore_rift',
+          riftId: rift.id,
+          frame: 6,
+          x: rift.x,
+          y: rift.y,
+          prompt: `[E] ${rift.label}`,
+        });
+      }
     }
 
     // 3. NPCs da Trama Principal
@@ -928,6 +950,8 @@ export class SescExploreScene extends Phaser.Scene {
         await Cap1QuestController.collectScratchedPage(this, item.pageId, { x: item.x, y: item.y });
       } else if (item.type === 'memory_orb') {
         await Cap1QuestController.runMemoryOrbChallenge(this, item.orbId, { x: item.x, y: item.y });
+      } else if (item.type === 'lore_rift') {
+        await Cap1QuestController.runLoreRiftEncounter(this, item.riftId, { x: item.x, y: item.y });
       } else if (item.type === 'bib_page') {
         const bibPages = flags.bibliotecaPaginas || [];
         if (!bibPages.includes(item.id)) {

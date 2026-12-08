@@ -535,6 +535,70 @@ export const Cap1QuestController = {
     });
   },
 
+  async runLoreRiftEncounter(scene, riftId, spawnPoint) {
+    const f = scene.saveState.flags;
+    const closed = f.loreRiftsClosed || [];
+    if (closed.includes(riftId)) return;
+
+    const loreMap = {
+      lore_teatro: [
+        { speaker: 'Eco do Teatro (1998)', portrait: PORTRAITS.ARQUITETO, color: PALETTE.NEON_VIOLET, text: '"Quando ergueram este palco, o subsolo vibrou. O Sesc não é apenas um prédio — é uma âncora entre sete mundos."' },
+        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Então o Vitor não tava viajando... essa porra de nó dimensional sempre esteve debaixo dos nossos pés!' },
+      ],
+      lore_piscina: [
+        { speaker: 'Reflexo na Água', portrait: PORTRAITS.VITOR, color: PALETTE.BRIGHT_PURPLE, text: '*Por um segundo, a água da piscina reflete arranha-céus negros sob um céu vermelho-sangue...*' },
+        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Que lugar bizarro era aquele no reflexo?! Parecia uma cidade em guerra...' },
+      ],
+      lore_horta: [
+        { speaker: 'Eco das Raízes', portrait: PORTRAITS.ALVES, color: PALETTE.BRIGHT_GOLD, text: '"A energia do Arquiteto não cria nada — ela consome o que já existe para manter outro universo vivo."' },
+        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Se ele acha que vai sugar o nosso mundo feito bateria, vai tomar muito golpe de espada antes.' },
+      ],
+      lore_terraco: [
+        { speaker: 'Visão do Horizonte', portrait: PORTRAITS.ARQUITETO, color: PALETTE.BRIGHT_RED, text: '*No alto das nuvens roxas, a silhueta de um tirano com o mesmo rosto de Marcelo Vitor observa o Sesc...*' },
+        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Espera... aquele cara lá em cima... parecia o Vitor?! Não, devo tá vendo coisa...' },
+      ],
+      lore_atelie: [
+        { speaker: 'Eco do Primeiro Traço', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: '*Seu caderno brilha forte! A energia da fenda ressoa com a imaginação de quem cria mundos no papel.*' },
+        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Agora faz sentido! O meu traço não é magia aleatória — é criação pura contra quem só sabe apagar!' },
+      ],
+      lore_bloco_c: [
+        { speaker: 'Eco do Arquivo Secreto', portrait: PORTRAITS.ANDREY, color: PALETTE.SKY_HORIZON, text: '"Relatório 04: Quando duas realidades colidem, apenas uma sobrevive — a menos que os escolhidos quebrem o ciclo."' },
+        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'A Guerra das Variantes... seja lá o que vier depois daqui, a gente vai encarar juntos!' },
+      ],
+    };
+
+    AudioSystem.playMusic(scene, 'battle');
+    scene.startEncounter({
+      id: `rift_${riftId}`,
+      label: 'Fechar Fenda de Lore!',
+      enemies: [
+        new EcoTintaEnemy(scene, spawnPoint.x - 28, spawnPoint.y + 10, { maxHp: 46, tint: PALETTE.NEON_VIOLET }),
+        new RascunhoInstavelEnemy(scene, spawnPoint.x + 28, spawnPoint.y + 10, { maxHp: 40 }),
+        new SentinelaEstaticaEnemy(scene, spawnPoint.x, spawnPoint.y - 26, { maxHp: 44 }),
+      ],
+      onVictory: async () => {
+        closed.push(riftId);
+        f.loreRiftsClosed = closed;
+        scene.saveState.coins = (scene.saveState.coins ?? 25) + 25;
+        await DialogSystem.show(scene, loreMap[riftId] || []);
+        if (closed.length >= 6) {
+          scene.player.maxHp += 20;
+          scene.player.hp = scene.player.maxHp;
+          scene.player.maxInk += 25;
+          scene.player.ink = scene.player.maxInk;
+          scene.saveState.maxHp = scene.player.maxHp;
+          scene.saveState.maxInk = scene.player.maxInk;
+          UIBuilder.showToast(scene, '6/6 Fendas! Coração do Sesc (+20HP +25TN)!', PALETTE.BRIGHT_GOLD, 48);
+        } else {
+          UIBuilder.showToast(scene, `Fenda fechada (${closed.length}/6)! +25 Moedas!`, PALETTE.CYAN, 48);
+        }
+        SaveSystem.persist(scene.saveState);
+        AudioSystem.playMusic(scene, 'corrupted');
+        scene.rebuildMapEntitiesOnly();
+      },
+    });
+  },
+
   runPerfectPaperShieldMinigame(scene) {
     return new Promise((resolve) => {
       if (scene.saveState.flags.escudoPerfeitoDone) {
