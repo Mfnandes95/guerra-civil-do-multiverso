@@ -422,11 +422,22 @@ export class Cap3FeScene extends Phaser.Scene {
       enemy.bossRef.takeDamage(24, 0, 0, 0, true, '');
     }
 
+    // Se o Demônio da Dúvida caiu, dissipa todas as ilusões restantes imediatamente!
+    if (enemy.isDemonioBoss) {
+      this.enemies.forEach((e) => {
+        if (e !== enemy && e.alive && e.isIllusion) {
+          e.alive = false;
+          e.hpBarGfx?.destroy?.();
+          e.sprite?.destroy?.();
+        }
+      });
+    }
+
     const alive = this.enemies.filter((e) => e.alive);
     if (alive.length > 0) return;
     this.inBattle = false;
 
-    if (this.player.part === 1 && enemy.isDemonioBoss) {
+    if (this.player.part === 1 && !this.c3.c3_demonioDefeated) {
       this.c3.c3_demonioDefeated = true;
       SaveSystem.persist(this.saveState);
       AudioSystem.playMusic(this, 'calm');
@@ -538,7 +549,7 @@ export class Cap3FeScene extends Phaser.Scene {
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
     let best = null;
-    let dist = 36;
+    let dist = 46;
     this.interactables.forEach((it) => {
       const d = Phaser.Math.Distance.Between(px, py, it.x, it.y);
       if (d < dist) { dist = d; best = it; }
@@ -571,7 +582,11 @@ export class Cap3FeScene extends Phaser.Scene {
       SaveSystem.persist(this.saveState);
       this.rebuildInteractables();
     } else if (it.type === 'altar') {
-      if (!this.c3.c3_demonioDefeated) return;
+      if (!this.c3.c3_demonioDefeated && this.inBattle) {
+        UIBuilder.showToast(this, 'Derrote o Demônio da Dúvida primeiro!', PALETTE.BRIGHT_RED, 48);
+        return;
+      }
+      this.c3.c3_demonioDefeated = true;
       await this.playPart1ToPart2Cutscene();
     } else if (it.type === 'interrogatorio') {
       this.c3.c3_interrogatorioDone = true;
