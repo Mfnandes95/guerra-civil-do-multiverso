@@ -114,6 +114,7 @@ export const SESC_MAPS = {
       { x: 48, y: 174, text: '<< ÁREA COBERTA' },
       { x: 492, y: 174, text: 'QUADRA >>' },
       { x: 272, y: 318, text: 'PISCINA & DECK v' },
+      { x: 420, y: 318, text: 'GALERIA BLOCO C v' },
     ],
     entrances: [
       {
@@ -141,6 +142,11 @@ export const SESC_MAPS = {
         x: 252, y: 324, w: 40, h: 28,
         targetMap: 'piscina_sesc', targetX: 208, targetY: 44, targetFacing: 'down',
         label: 'Piscina & Deck',
+      },
+      {
+        x: 400, y: 312, w: 44, h: 36,
+        targetMap: 'bloco_c_galeria', targetX: 48, targetY: 112, targetFacing: 'right',
+        label: 'Galeria Bloco C (25 Salas)',
       },
     ],
     interactables: [
@@ -401,8 +407,8 @@ export const SESC_MAPS = {
     isExterior: false,
     grid: parseGrid([
       '                            ',
-      ' ##LLLL##D########D#####D## ',
-      ' #ccccccmccccHcccmcccccmcc# ',
+      ' ##LLLL#DD#######DD####DD## ',
+      ' #cccccmmcccHcccmmccccmmcc# ',
       ' #ccccccccccccHccccccccccc# ',
       ' #ccccccccccccHccccccccccc# ',
       ' #ccccccccccccHccccccccccc# ',
@@ -428,18 +434,18 @@ export const SESC_MAPS = {
         label: 'Pátio Central',
       },
       {
-        x: 138, y: 16, w: 30, h: 30,
-        targetMap: 'sala_aula_1', targetX: 160, targetY: 200, targetFacing: 'up',
+        x: 120, y: 16, w: 48, h: 42,
+        targetMap: 'sala_aula_1', targetX: 160, targetY: 196, targetFacing: 'up',
         label: 'Sala de Aula 101',
       },
       {
-        x: 278, y: 16, w: 32, h: 30,
+        x: 266, y: 16, w: 48, h: 42,
         targetMap: 'biblioteca', targetX: 206, targetY: 222, targetFacing: 'up',
         label: 'Biblioteca Distorcida',
       },
       {
-        x: 378, y: 16, w: 30, h: 30,
-        targetMap: 'sala_aula_2', targetX: 160, targetY: 200, targetFacing: 'up',
+        x: 362, y: 16, w: 48, h: 42,
+        targetMap: 'sala_aula_2', targetX: 160, targetY: 196, targetFacing: 'up',
         label: 'Sala de Aula 102',
       },
     ],
@@ -826,3 +832,159 @@ export const SESC_MAPS = {
     ],
   },
 };
+
+// =============================================================================
+// EXPANSÃO DO CAMPUS SESC: GALERIA BLOCO C + 25 NOVAS ENTRADAS / SALAS REAIS!
+// =============================================================================
+const EXTRA_SESC_ROOMS = [
+  { id: 'sala_musica', title: 'Sala de Música', item: 'cafe' },
+  { id: 'sala_danca', title: 'Estúdio de Dança', item: 'salgado' },
+  { id: 'academia_sesc', title: 'Academia do Sesc', item: 'potion' },
+  { id: 'enfermaria_sesc', title: 'Enfermaria', item: 'potion' },
+  { id: 'secretaria_sesc', title: 'Secretaria', item: 'cafe' },
+  { id: 'diretoria_sesc', title: 'Diretoria', item: 'cafe' },
+  { id: 'sala_professores', title: 'Sala dos Professores', item: 'cafe' },
+  { id: 'lab_informatica', title: 'Lab. de Informática', item: 'salgado' },
+  { id: 'lab_robotica', title: 'Lab. de Robótica', item: 'potion' },
+  { id: 'lab_quimica', title: 'Lab. de Química', item: 'potion' },
+  { id: 'sala_jogos', title: 'Salão de Jogos', item: 'salgado' },
+  { id: 'brinquedoteca', title: 'Brinquedoteca', item: 'salgado' },
+  { id: 'auditorio_sesc', title: 'Auditório Principal', item: 'potion' },
+  { id: 'sala_cinema', title: 'Cine Sesc', item: 'salgado' },
+  { id: 'galeria_arte', title: 'Galeria de Arte', item: 'cafe' },
+  { id: 'cafeteria_sesc', title: 'Cafeteria Gourmet', item: 'cafe' },
+  { id: 'livraria_sesc', title: 'Livraria do Sesc', item: 'cafe' },
+  { id: 'sala_estudos_1', title: 'Sala de Estudos A', item: 'cafe' },
+  { id: 'sala_estudos_2', title: 'Sala de Estudos B', item: 'salgado' },
+  { id: 'sala_aula_103', title: 'Sala de Aula 103', item: 'potion' },
+  { id: 'sala_aula_104', title: 'Sala de Aula 104', item: 'salgado' },
+  { id: 'sala_aula_105', title: 'Sala de Aula 105', item: 'cafe' },
+  { id: 'deposito_esportes', title: 'Depósito de Esportes', item: 'potion' },
+  { id: 'estufa_horta', title: 'Estufa da Horta', item: 'potion' },
+  { id: 'praca_convivencia', title: 'Praça de Convivência', item: 'salgado' },
+];
+
+// Constrói a Galeria Bloco C (corredor amplo com 13 portas ao norte e 12 portas ao sul = 25 novas entradas!)
+(() => {
+  const cols = 58;
+  const topWall = ['#', '#', '#'];
+  const topFloor = ['#', 'c', 'c'];
+  const botFloor = ['#', 'c', 'c'];
+  const botWall = ['#', '#', '#'];
+  const signs = [];
+  const entrances = [
+    {
+      x: 0, y: 76, w: 30, h: 48,
+      targetMap: 'sesc_patio_central', targetX: 416, targetY: 296, targetFacing: 'up',
+      label: 'Pátio Central',
+    },
+  ];
+
+  // 13 portas ao norte (colunas 3, 7, 11, ..., 51)
+  for (let i = 0; i < 13; i += 1) {
+    const rm = EXTRA_SESC_ROOMS[i];
+    const colStart = 3 + i * 4;
+    topWall.push('D', 'D', '#', '#');
+    topFloor.push('m', 'm', 'c', 'c');
+    signs.push({ x: colStart * 16 + 16, y: 20, text: rm.title.slice(0, 12) });
+    entrances.push({
+      x: colStart * 16 - 4, y: 16, w: 40, h: 40,
+      targetMap: rm.id, targetX: 160, targetY: 192, targetFacing: 'up',
+      label: rm.title,
+    });
+  }
+  while (topWall.length < cols - 1) topWall.push('#');
+  topWall.push('#');
+  while (topFloor.length < cols - 1) topFloor.push('c');
+  topFloor.push('#');
+
+  // 12 portas ao sul (colunas 3, 7, 11, ..., 47)
+  for (let i = 0; i < 12; i += 1) {
+    const rm = EXTRA_SESC_ROOMS[13 + i];
+    const colStart = 3 + i * 4;
+    botWall.push('D', 'D', '#', '#');
+    botFloor.push('m', 'm', 'c', 'c');
+    signs.push({ x: colStart * 16 + 16, y: 156, text: rm.title.slice(0, 12) });
+    entrances.push({
+      x: colStart * 16 - 4, y: 140, w: 40, h: 40,
+      targetMap: rm.id, targetX: 160, targetY: 192, targetFacing: 'up',
+      label: rm.title,
+    });
+  }
+  while (botWall.length < cols - 1) botWall.push('#');
+  botWall.push('#');
+  while (botFloor.length < cols - 1) botFloor.push('c');
+  botFloor.push('#');
+
+  const midOpen = 'P' + 'c'.repeat(cols - 2) + '#';
+  const midRow = '#' + 'c'.repeat(cols - 2) + '#';
+  const blank = ' '.repeat(cols);
+
+  SESC_MAPS.bloco_c_galeria = {
+    id: 'bloco_c_galeria',
+    title: 'Galeria Bloco C (25 Salas)',
+    isExterior: false,
+    grid: parseGrid([
+      blank,
+      topWall.join(''),
+      topFloor.join(''),
+      midRow,
+      midRow,
+      midOpen,
+      midOpen,
+      midRow,
+      midRow,
+      botFloor.join(''),
+      botWall.join(''),
+      blank,
+    ]),
+    signs,
+    entrances,
+    interactables: [
+      { id: 'cristal_bloco_c', type: 'crystal', x: 460, y: 96, prompt: '[E] Salvar Progresso' },
+    ],
+  };
+
+  // Cria cada uma das 25 salas com interior próprio e saída de volta exatamente para sua porta na Galeria!
+  EXTRA_SESC_ROOMS.forEach((rm, idx) => {
+    const isNorth = idx < 13;
+    const colStart = 3 + (isNorth ? idx : idx - 13) * 4;
+    const returnX = colStart * 16 + 16;
+    const returnY = isNorth ? 64 : 130;
+    const itemPrompt = rm.item === 'cafe' ? '[E] Pegar Café' : rm.item === 'salgado' ? '[E] Pegar Salgado' : '[E] Pegar Poção';
+
+    SESC_MAPS[rm.id] = {
+      id: rm.id,
+      title: rm.title,
+      isExterior: false,
+      grid: parseGrid([
+        '                    ',
+        ' ###QQQ######SSS### ',
+        ' #oooooooooooooooo# ',
+        ' #ooMMooooooooMMoo# ',
+        ' #oooooooooooooooo# ',
+        ' #ooooooo~~ooooooo# ',
+        ' #ooCCooo~~oooCCoo# ',
+        ' #ooooooo~~ooooooo# ',
+        ' #oooooooooooooooo# ',
+        ' #ooBBooooooooBBoo# ',
+        ' #oooooooooooooooo# ',
+        ' #oooooooooooooooo# ',
+        ' ########EE######## ',
+        '                    ',
+        '                    ',
+      ]),
+      signs: [],
+      entrances: [
+        {
+          x: 128, y: 188, w: 40, h: 28,
+          targetMap: 'bloco_c_galeria', targetX: returnX, targetY: returnY, targetFacing: isNorth ? 'down' : 'up',
+          label: 'Galeria Bloco C',
+        },
+      ],
+      interactables: [
+        { id: `item_${rm.id}`, type: rm.item, frame: rm.item === 'potion' ? 3 : 2, x: 160, y: 74, prompt: itemPrompt },
+      ],
+    };
+  });
+})();

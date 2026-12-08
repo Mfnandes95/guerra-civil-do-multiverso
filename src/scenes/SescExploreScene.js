@@ -1546,6 +1546,7 @@ export class SescExploreScene extends Phaser.Scene {
       { id: 'use_iso', label: `ISOTÔNICO (+50%HP/TN)`, tag: `x${this.player.isotonicos}`, enabled: this.player.isotonicos > 0 },
       { id: 'use_salgado', label: `SALGADO (+40HP +25TN)`, tag: `x${this.player.salgados}`, enabled: this.player.salgados > 0 },
       { id: 'use_cafe', label: `CAFÉ (+60TN +25%IM)`, tag: `x${this.player.cafes}`, enabled: this.player.cafes > 0 },
+      { id: 'map', label: 'VER MAPA DO SESC', enabled: true },
       { id: 'resume', label: 'CONTINUAR', enabled: true },
       { id: 'save', label: 'SALVAR PROGRESSO', enabled: true },
       { id: 'controls', label: 'CONTROLES', enabled: true },
@@ -1554,8 +1555,8 @@ export class SescExploreScene extends Phaser.Scene {
 
     const menu = UIBuilder.createMenu(this, buildMenuItems(), {
       startX: 40,
-      startY: 74,
-      spacingY: 18,
+      startY: 72,
+      spacingY: 16,
       hitWidth: 248,
       depth: d + 5,
       onSelect: (opt) => this.handlePauseOption(opt.id),
@@ -1643,6 +1644,99 @@ export class SescExploreScene extends Phaser.Scene {
     this.pauseModalObjects = [backdrop, panel, title, coinLbl, menu];
   }
 
+  openCampusMapOverlay() {
+    this.isPaused = true;
+    AudioSystem.playConfirm(this);
+
+    const d = 11500;
+    const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.82).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setInteractive();
+    const panel = UIBuilder.drawPanel(this, 14, 10, GAME_WIDTH - 28, GAME_HEIGHT - 20, { borderColor: PALETTE.CYAN, depth: d + 1 });
+    const title = UIBuilder.createText(this, centerX(), 18, 'MAPA DO CAMPUS SESC (42 ÁREAS)', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 3 });
+
+    const gfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
+    const curId = this.currentMap?.id || 'sesc_patio_central';
+
+    const nodes = [
+      { id: 'capela_patio', label: 'Capela', x: 132, y: 42, color: PALETTE.BRIGHT_GOLD },
+      { id: 'sesc_norte_jardim', label: 'Pátio Norte', x: 132, y: 74, color: PALETTE.BRIGHT_GREEN },
+      { id: 'horta_sesc', label: 'Horta', x: 212, y: 74, color: PALETTE.LIME },
+      { id: 'terraco_sesc', label: 'Terraço', x: 300, y: 42, color: PALETTE.SKY_HORIZON },
+      { id: 'biblioteca', label: 'Biblioteca', x: 300, y: 74, color: PALETTE.NEON_VIOLET },
+      { id: 'corredores_bloco_a', label: 'Bloco A (101/102)', x: 296, y: 108, color: PALETTE.LIGHT_SILVER },
+      { id: 'cantina', label: 'Cantina', x: 58, y: 106, color: PALETTE.ORANGE },
+      { id: 'atelie_artes', label: 'Ateliê', x: 58, y: 140, color: PALETTE.CYAN },
+      { id: 'area_coberta', label: 'Área Coberta', x: 132, y: 122, color: PALETTE.MID_NAVY },
+      { id: 'sesc_patio_central', label: 'PÁTIO CENTRAL', x: 212, y: 122, color: PALETTE.BRIGHT_GOLD },
+      { id: 'quadra_sesc', label: 'Quadra / Vest.', x: 364, y: 122, color: PALETTE.HERO_BLUE_LIGHT },
+      { id: 'teatro_sesc', label: 'Teatro', x: 364, y: 160, color: PALETTE.BRIGHT_RED },
+      { id: 'piscina_sesc', label: 'Piscina', x: 212, y: 162, color: PALETTE.CYAN },
+      { id: 'bloco_c_galeria', label: 'Bloco C (25 Salas)', x: 292, y: 162, color: PALETTE.BRIGHT_PURPLE },
+    ];
+
+    const links = [
+      ['capela_patio', 'sesc_norte_jardim'],
+      ['sesc_norte_jardim', 'horta_sesc'],
+      ['sesc_norte_jardim', 'sesc_patio_central'],
+      ['terraco_sesc', 'biblioteca'],
+      ['biblioteca', 'corredores_bloco_a'],
+      ['corredores_bloco_a', 'sesc_patio_central'],
+      ['cantina', 'area_coberta'],
+      ['atelie_artes', 'area_coberta'],
+      ['area_coberta', 'sesc_patio_central'],
+      ['sesc_patio_central', 'quadra_sesc'],
+      ['quadra_sesc', 'teatro_sesc'],
+      ['sesc_patio_central', 'piscina_sesc'],
+      ['sesc_patio_central', 'bloco_c_galeria'],
+    ];
+
+    gfx.lineStyle(1, PALETTE.LIGHT_SILVER, 0.65);
+    links.forEach(([a, b]) => {
+      const na = nodes.find((n) => n.id === a);
+      const nb = nodes.find((n) => n.id === b);
+      if (na && nb) gfx.lineBetween(na.x, na.y, nb.x, nb.y);
+    });
+
+    const objs = [backdrop, panel, title, gfx];
+    nodes.forEach((n) => {
+      const isHere = n.id === curId
+        || (n.id === 'corredores_bloco_a' && (curId === 'sala_aula_1' || curId === 'sala_aula_2'))
+        || (n.id === 'quadra_sesc' && curId === 'vestiario')
+        || (n.id === 'bloco_c_galeria' && !nodes.some((x) => x.id === curId) && curId !== 'sala_aula_1' && curId !== 'sala_aula_2' && curId !== 'vestiario');
+
+      gfx.fillStyle(n.color, isHere ? 1 : 0.72);
+      gfx.fillRect(n.x - 28, n.y - 8, 56, 16);
+      gfx.lineStyle(isHere ? 2 : 1, isHere ? PALETTE.WHITE : PALETTE.BLACK, 1);
+      gfx.strokeRect(n.x - 28, n.y - 8, 56, 16);
+
+      const lbl = UIBuilder.createText(this, n.x, n.y - 4, n.label, {
+        color: isHere ? PALETTE.BLACK : PALETTE.WHITE,
+        originX: 0.5,
+        depth: d + 4,
+        shadow: !isHere,
+      });
+      objs.push(lbl);
+    });
+
+    const locTxt = UIBuilder.createText(this, centerX(), 188, `ATUAL: ${this.currentMap?.title || 'Sesc'}`, {
+      color: PALETTE.LIME,
+      originX: 0.5,
+      depth: d + 4,
+    });
+    const closeMenu = UIBuilder.createMenu(this, [{ id: 'back', label: 'FECHAR MAPA [ESC]', enabled: true }], {
+      startX: centerX() - 54,
+      startY: 204,
+      spacingY: 16,
+      hitWidth: 130,
+      depth: d + 5,
+      onSelect: () => {
+        this.closePauseMenu();
+        this.openPauseMenu();
+      },
+    });
+    objs.push(locTxt, closeMenu);
+    this.pauseModalObjects = objs;
+  }
+
   closePauseMenu() {
     this.pauseModalObjects.forEach((o) => o?.destroy?.());
     this.pauseModalObjects = [];
@@ -1695,6 +1789,10 @@ export class SescExploreScene extends Phaser.Scene {
     }
 
     switch (optionId) {
+      case 'map':
+        this.closePauseMenu();
+        this.openCampusMapOverlay();
+        break;
       case 'resume':
         this.closePauseMenu();
         break;
