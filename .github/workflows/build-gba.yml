@@ -1,0 +1,63 @@
+name: Build GBA ROM (.gba)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "gba/**"
+      - ".github/workflows/build-gba.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "gba/**"
+      - ".github/workflows/build-gba.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-gba:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build GBA ROM with devkitARM + libtonc
+        run: |
+          cd gba
+          make -j$(nproc)
+          ls -lh guerra_civil_multiverso.gba
+
+      - name: Upload GBA ROM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guerra-civil-multiverso-gba
+          path: gba/guerra_civil_multiverso.gba
+          if-no-files-found: error
+
+  release-gba:
+    needs: build-gba
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download GBA ROM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: guerra-civil-multiverso-gba
+          path: dist
+
+      - name: Publish GBA Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gba-latest
+          name: "Guerra Civil do Multiverso — GBA (.gba)"
+          body: |
+            Port nativo em C++17 para Game Boy Advance compilado automaticamente com **devkitARM + libtonc**.
+
+            ### Como jogar
+            Baixe `guerra_civil_multiverso.gba` abaixo e abra em um emulador de GBA (como **mGBA**, **VisualBoyAdvance-M** ou **RetroArch**) ou em um console GBA real via flashcart.
+          files: dist/guerra_civil_multiverso.gba
+          make_latest: true
