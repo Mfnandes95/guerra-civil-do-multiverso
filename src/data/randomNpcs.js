@@ -314,4 +314,70 @@ export const RANDOM_NPCS_BY_MAP = {
       ],
     },
   ],
+
+  horta_sesc: [
+    {
+      id: 'jardineiro_antonio',
+      name: 'Seu Antônio (Jardineiro)',
+      variant: 2,
+      x: 164,
+      y: 120,
+      patrol: [
+        { x: 140, y: 120 },
+        { x: 240, y: 120 },
+      ],
+      lines: [
+        {
+          speaker: 'Seu Antônio (Jardineiro)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.LIME,
+          text: 'E aí, meu jovem! Cuidado com os pé de alface, viu? Se pisar no meu canteiro eu passo o rastelo na canela!',
+        },
+        {
+          speaker: 'Seu Antônio (Jardineiro)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.LIME,
+          text: 'Tem umas ervas boas ali no canto leste que curam qualquer porrada. Pode pegar sem medo!',
+        },
+      ],
+    },
+  ],
+
+  sala_aula_1: [
+    {
+      id: 'aluno_diego_101',
+      name: 'Aluno Diego',
+      variant: 1,
+      x: 160,
+      y: 126,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Aluno Diego',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.CYAN,
+          text: 'Esqueci meu caderno aqui na 101 e o prédio inteiro virou filme de terror, puta merda... pega o café do prof ali no canto!',
+        },
+      ],
+    },
+  ],
+
+  sala_aula_2: [
+    {
+      id: 'aluna_marina_102',
+      name: 'Aluna Marina',
+      variant: 0,
+      x: 160,
+      y: 126,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Aluna Marina',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Me tranquei aqui na 102 quando vi aqueles bichos de tinta no corredor! Deixei um salgado e uma poção ali pros heróis.',
+        },
+      ],
+    },
+  ],
 };

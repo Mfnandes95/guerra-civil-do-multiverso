@@ -56,6 +56,9 @@ export class SescExploreScene extends Phaser.Scene {
     this.interactables = [];
     this.entrances = [];
     this.bridgeEntries = [];
+    this.waterTiles = [];
+    this.nextRippleAt = 0;
+    this.wasInWater = false;
     this.enemies = [];
     this.allies = [];
     this.projectiles = [];
@@ -351,6 +354,8 @@ export class SescExploreScene extends Phaser.Scene {
     this.wallBodies.clear(true, true);
     this.clearDynamicEntities();
     this.bridgeEntries = [];
+    this.waterTiles = [];
+    this.wasInWater = false;
 
     this.enemies.forEach((e) => e.destroy?.());
     this.enemies = [];
@@ -390,6 +395,24 @@ export class SescExploreScene extends Phaser.Scene {
 
         const tileSprite = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
         this.mapGroup.add(tileSprite);
+
+        // Água com física e ondas animadas na Piscina!
+        if (mapData.id === 'piscina_sesc' && tileIdx === 24) {
+          this.waterTiles.push({ x: px, y: py });
+          if ((r + c) % 3 === 0) {
+            const wave = this.add.rectangle(px, py, 8, 2, PALETTE.WHITE, 0.32).setDepth(1);
+            this.tweens.add({
+              targets: wave,
+              x: px + 4,
+              alpha: 0.08,
+              yoyo: true,
+              repeat: -1,
+              duration: 950 + ((r * 7 + c * 13) % 400),
+              ease: 'Sine.easeInOut',
+            });
+            this.mapGroup.add(wave);
+          }
+        }
 
         // Copas de árvores comuns (13) e Ipês Amarelos (39)
         if (rawTile === -39 || tileIdx === 12) {
@@ -827,6 +850,8 @@ export class SescExploreScene extends Phaser.Scene {
 
       if (item.type === 'humor') {
         await DialogSystem.show(this, HUMOR_OBJECTS[item.dialogKey] || []);
+      } else if (item.type === 'shop') {
+        this.openCantinaShop();
       } else if (item.type === 'note') {
         await DialogSystem.show(this, HUMOR_OBJECTS[item.dialogKey] || HUMOR_OBJECTS.nota_grimorio);
         flags.notaGrimorioColetada = true;
@@ -1083,6 +1108,14 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   async onEnemyDefeated(enemy) {
+    // Recompensa de moedas por vilão derrotado!
+    if (enemy && enemy.damage > 0) {
+      const reward = enemy.isFinalBoss ? 60 : 12;
+      this.saveState.coins = (this.saveState.coins ?? 25) + reward;
+      SaveSystem.persist(this.saveState);
+      this.player?.showFloatingTag(`+${reward} MOEDAS`, PALETTE.BRIGHT_GOLD);
+    }
+
     const enc = this.activeEncounter;
     if (!enc) return;
 
@@ -1304,6 +1337,35 @@ export class SescExploreScene extends Phaser.Scene {
     // Atualiza jogador e combate
     this.player.update(time, this.keys, this.enemies, this.projectiles, () => this.refreshHud());
 
+    // Física da água na Piscina (resistência, leve submersão e ondinhas dinâmicas!)
+    if (this.waterTiles.length > 0 && this.player?.sprite?.body) {
+      const px = this.player.sprite.x;
+      const py = this.player.sprite.y;
+      const inWater = this.waterTiles.some((wt) => Math.abs(px - wt.x) < 10 && Math.abs(py - wt.y) < 10);
+      if (inWater) {
+        const b = this.player.sprite.body;
+        b.setVelocity(b.velocity.x * 0.62, b.velocity.y * 0.62);
+        this.player.sprite.setTint(0x88ddff);
+        const moving = Math.hypot(b.velocity.x, b.velocity.y) > 8;
+        if ((moving || !this.wasInWater) && time >= this.nextRippleAt) {
+          this.nextRippleAt = time + (moving ? 220 : 450);
+          const ripple = this.add.circle(px, py + 2, 4, PALETTE.CYAN, 0).setDepth(py - 2);
+          ripple.setStrokeStyle(1, PALETTE.WHITE, 0.75);
+          this.tweens.add({
+            targets: ripple,
+            scale: 2.8,
+            alpha: 0,
+            duration: 420,
+            onComplete: () => ripple.destroy(),
+          });
+        }
+        this.wasInWater = true;
+      } else if (this.wasInWater) {
+        this.player.sprite.clearTint();
+        this.wasInWater = false;
+      }
+    }
+
     if (this.player.hp <= 0) {
       this.showGameOverRetryOverlay();
       return;
@@ -1439,6 +1501,13 @@ export class SescExploreScene extends Phaser.Scene {
       badges.length ? `EQ: ${badges.join(' ')}` : 'EQ: Nenhum',
       { color: PALETTE.LIME, originX: 1, depth: d + 3 }
     );
+    const coinsTxt = UIBuilder.createText(
+      this,
+      292,
+      48,
+      `MOEDAS: ${this.saveState.coins ?? 25}`,
+      { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 }
+    );
 
     const drawStatusBars = () => {
       statusGfx.clear();
@@ -1471,7 +1540,86 @@ export class SescExploreScene extends Phaser.Scene {
       onSelect: (opt) => this.handlePauseOption(opt.id),
     });
 
-    this.pauseModalObjects = [backdrop, panel, title, statusGfx, hpLbl, hpVal, tnLbl, tnVal, imLbl, imVal, eqTxt, menu];
+    this.pauseModalObjects = [backdrop, panel, title, statusGfx, hpLbl, hpVal, tnLbl, tnVal, imLbl, imVal, eqTxt, coinsTxt, menu];
+  }
+
+  openCantinaShop() {
+    this.isPaused = true;
+    AudioSystem.playConfirm(this);
+
+    const d = 11500;
+    const backdrop = this.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(d)
+      .setInteractive();
+
+    const panel = UIBuilder.drawPanel(this, 22, 34, 276, 172, {
+      borderColor: PALETTE.BRIGHT_GOLD,
+      depth: d + 1,
+    });
+
+    const coins = this.saveState.coins ?? 25;
+    const title = UIBuilder.createText(this, centerX(), 44, 'CANTINA DA TIA SANDRA', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: d + 3,
+    });
+    const coinLbl = UIBuilder.createText(this, centerX(), 58, `SUAS MOEDAS: ${coins}`, {
+      color: PALETTE.CYAN,
+      originX: 0.5,
+      depth: d + 3,
+    });
+
+    const items = [
+      { id: 'buy_salgado', label: 'SALGADO (+40HP +25TN)', tag: '15$', cost: 15, enabled: coins >= 15 },
+      { id: 'buy_cafe', label: 'CAFÉ PRETO (+60TN +IM)', tag: '15$', cost: 15, enabled: coins >= 15 },
+      { id: 'buy_potion', label: 'POÇÃO DE CURA (+55HP)', tag: '20$', cost: 20, enabled: coins >= 20 },
+      { id: 'buy_iso', label: 'ISOTÔNICO (+50%HP/TN)', tag: '30$', cost: 30, enabled: coins >= 30 },
+      { id: 'close', label: 'SAIR DA CANTINA', enabled: true },
+    ];
+
+    const menu = UIBuilder.createMenu(this, items, {
+      startX: 46,
+      startY: 78,
+      spacingY: 22,
+      hitWidth: 234,
+      depth: d + 5,
+      onSelect: (opt) => {
+        if (opt.id === 'close') {
+          this.closePauseMenu();
+          return;
+        }
+        const curCoins = this.saveState.coins ?? 25;
+        if (curCoins < opt.cost) {
+          AudioSystem.playCancel(this);
+          UIBuilder.showToast(this, 'Moedas insuficientes!', PALETTE.BRIGHT_RED, 20);
+          return;
+        }
+        this.saveState.coins = curCoins - opt.cost;
+        if (opt.id === 'buy_salgado') {
+          this.player.salgados += 1;
+          this.saveState.salgados = this.player.salgados;
+        } else if (opt.id === 'buy_cafe') {
+          this.player.cafes += 1;
+          this.saveState.cafes = this.player.cafes;
+        } else if (opt.id === 'buy_potion') {
+          this.player.potions += 1;
+          this.saveState.potions = this.player.potions;
+        } else if (opt.id === 'buy_iso') {
+          this.player.isotonicos += 1;
+          this.saveState.isotonicos = this.player.isotonicos;
+        }
+        SaveSystem.persist(this.saveState);
+        AudioSystem.playPotion(this);
+        UIBuilder.showToast(this, 'Comprado! Use pelo Menu [Esc]!', PALETTE.LIME, 20);
+        this.closePauseMenu();
+        this.openCantinaShop();
+      },
+    });
+
+    this.pauseModalObjects = [backdrop, panel, title, coinLbl, menu];
   }
 
   closePauseMenu() {

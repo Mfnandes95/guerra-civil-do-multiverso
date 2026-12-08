@@ -119,6 +119,7 @@ class SaveSystemClass {
       isotonicos: 1,
       salgados: 1,
       cafes: 1,
+      coins: 25,
       position: isCap2 ? { x: 48, y: 112 } : { x: 240, y: 238 },
       playTimeSeconds: 0,
       saveCount: 1,

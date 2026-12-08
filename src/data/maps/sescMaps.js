@@ -169,8 +169,8 @@ export const SESC_MAPS = {
       'b.ppppppp...B....pppFFpppp.b',
       'b..ppppp..........pppppppp.b',
       'b.,..T..ppppppppppppp..T...b',
-      'b.......ppppppppppppp......b',
-      'b..B....ppp...T...ppp..B...b',
+      'b.......ppppppppppppp.....PP',
+      'b..B....ppp...T...ppp..B..PP',
       'b.......ppp.......ppp......b',
       'b.T..pppppp.......,..T.....b',
       'b....ppp................,..b',
@@ -181,12 +181,18 @@ export const SESC_MAPS = {
     signs: [
       { x: 108, y: 30, text: 'PÁTIO NORTE (IPÊS)' },
       { x: 336, y: 30, text: 'JARDIM DA FONTE' },
+      { x: 416, y: 120, text: 'HORTA >>' },
     ],
     entrances: [
       {
         x: 92, y: 224, w: 40, h: 32,
         targetMap: 'sesc_patio_central', targetX: 48, targetY: 36, targetFacing: 'down',
         label: 'Pátio Central',
+      },
+      {
+        x: 422, y: 124, w: 26, h: 38,
+        targetMap: 'horta_sesc', targetX: 36, targetY: 128, targetFacing: 'right',
+        label: 'Horta Comunitária',
       },
     ],
     interactables: [
@@ -281,6 +287,7 @@ export const SESC_MAPS = {
       },
     ],
     interactables: [
+      { id: 'balcao_cantina', type: 'shop', frame: 2, x: 108, y: 72, prompt: '[E] Comprar na Cantina' },
       { id: 'maquina_cantina', type: 'humor', frame: 9, x: 224, y: 54, dialogKey: 'maquina_salgadinhos', prompt: '[E] Salgadinhos' },
       { id: 'pocao_cantina', type: 'potion', frame: 3, x: 44, y: 56, prompt: '[E] Pegar Poção' },
       { id: 'salgado_cantina', type: 'salgado', frame: 2, x: 196, y: 68, prompt: '[E] Pegar Salgado' },
@@ -383,8 +390,8 @@ export const SESC_MAPS = {
     isExterior: false,
     grid: parseGrid([
       '                            ',
-      ' ##LLLL###########D######## ',
-      ' #ccccccccccccHcccmccccccc# ',
+      ' ##LLLL##D########D#####D## ',
+      ' #ccccccmccccHcccmcccccmcc# ',
       ' #ccccccccccccHccccccccccc# ',
       ' #ccccccccccccHccccccccccc# ',
       ' #ccccccccccccHccccccccccc# ',
@@ -399,7 +406,9 @@ export const SESC_MAPS = {
       '                            ',
     ]),
     signs: [
+      { x: 152, y: 20, text: 'SALA 101' },
       { x: 296, y: 20, text: 'BIBLIOTECA' },
+      { x: 392, y: 20, text: 'SALA 102' },
     ],
     entrances: [
       {
@@ -408,9 +417,19 @@ export const SESC_MAPS = {
         label: 'Pátio Central',
       },
       {
+        x: 138, y: 16, w: 30, h: 30,
+        targetMap: 'sala_aula_1', targetX: 160, targetY: 200, targetFacing: 'up',
+        label: 'Sala de Aula 101',
+      },
+      {
         x: 278, y: 16, w: 32, h: 30,
         targetMap: 'biblioteca', targetX: 206, targetY: 222, targetFacing: 'up',
         label: 'Biblioteca Distorcida',
+      },
+      {
+        x: 378, y: 16, w: 30, h: 30,
+        targetMap: 'sala_aula_2', targetX: 160, targetY: 200, targetFacing: 'up',
+        label: 'Sala de Aula 102',
       },
     ],
     interactables: [
@@ -546,6 +565,127 @@ export const SESC_MAPS = {
     interactables: [
       { id: 'cafe_atelie', type: 'cafe', frame: 2, x: 264, y: 54, prompt: '[E] Pegar Café' },
       { id: 'mural_atelie', type: 'humor', frame: 11, x: 160, y: 36, dialogKey: 'mural_avisos', prompt: '[E] Quadro de Desenhos' },
+    ],
+  },
+
+  // =========================================================================
+  // 11. HORTA COMUNITÁRIA DO SESC (LESTE DO PÁTIO NORTE / JARDIM)
+  //     24 x 16 tiles (384 x 256 px)
+  // =========================================================================
+  horta_sesc: {
+    id: 'horta_sesc',
+    title: 'Horta Comunitária',
+    isExterior: true,
+    grid: parseGrid([
+      'bbbbbbbbbbbbbbbbbbbbbbbb',
+      'b.,..T..,,,,,..I..,,,..b',
+      'b..,,,..,,,,,.....,,,..b',
+      'b..pppppppppppppppppp..b',
+      'b..pp,,,pp,,,pp,,,pp...b',
+      'b..pp,,,pp,,,pp,,,pp.T.b',
+      'b..pppppppppppppppppp..b',
+      'PPppppppppFFppppppppp..b',
+      'PPppppppppFFppppppppp..b',
+      'b..pppppppppppppppppp..b',
+      'b..pp,,,pp,,,pp,,,pp...b',
+      'b..pp,,,pp,,,pp,,,pp.B.b',
+      'b..pppppppppppppppppp..b',
+      'b.,..B......T......,.,.b',
+      'bbbbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbbbbbbbbbbb',
+    ]),
+    signs: [
+      { x: 48, y: 98, text: '<< JARDIM' },
+      { x: 192, y: 26, text: 'HORTA DO SESC' },
+    ],
+    entrances: [
+      {
+        x: 0, y: 108, w: 26, h: 40,
+        targetMap: 'sesc_norte_jardim', targetX: 404, targetY: 140, targetFacing: 'left',
+        label: 'Pátio Norte e Jardim',
+      },
+    ],
+    interactables: [
+      { id: 'pocao_horta', type: 'potion', frame: 3, x: 332, y: 66, prompt: '[E] Erva Curativa (Poção)' },
+      { id: 'salgado_horta', type: 'salgado', frame: 2, x: 332, y: 186, prompt: '[E] Lanche Natural' },
+    ],
+  },
+
+  // =========================================================================
+  // 12. SALA DE AULA 101 (BLOCO A — ALA OESTE)
+  //     20 x 15 tiles (320 x 240 px)
+  // =========================================================================
+  sala_aula_1: {
+    id: 'sala_aula_1',
+    title: 'Sala de Aula 101',
+    isExterior: false,
+    grid: parseGrid([
+      '                    ',
+      ' ###QQQQQQQQQQQQ### ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooMMooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooCCooCCooCCooCo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooCCooCCooCCooCo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooCCooCCooCCooCo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' ########EE######## ',
+      '                    ',
+      '                    ',
+    ]),
+    signs: [],
+    entrances: [
+      {
+        x: 128, y: 192, w: 36, h: 24,
+        targetMap: 'corredores_bloco_a', targetX: 152, targetY: 54, targetFacing: 'down',
+        label: 'Corredores Bloco A',
+      },
+    ],
+    interactables: [
+      { id: 'cafe_sala101', type: 'cafe', frame: 2, x: 264, y: 54, prompt: '[E] Café do Professor' },
+      { id: 'pocao_sala101', type: 'potion', frame: 3, x: 48, y: 54, prompt: '[E] Kit Primeiros Socorros' },
+    ],
+  },
+
+  // =========================================================================
+  // 13. SALA DE AULA 102 (BLOCO A — ALA LESTE)
+  //     20 x 15 tiles (320 x 240 px)
+  // =========================================================================
+  sala_aula_2: {
+    id: 'sala_aula_2',
+    title: 'Sala de Aula 102',
+    isExterior: false,
+    grid: parseGrid([
+      '                    ',
+      ' ###QQQQQQQQQQQQ### ',
+      ' #oooooooooooooooo# ',
+      ' #ooSSoooMMoooSSoo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooCCooCCooCCooCo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooCCooCCooCCooCo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooCCooCCooCCooCo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' ########EE######## ',
+      '                    ',
+      '                    ',
+    ]),
+    signs: [],
+    entrances: [
+      {
+        x: 128, y: 192, w: 36, h: 24,
+        targetMap: 'corredores_bloco_a', targetX: 392, targetY: 54, targetFacing: 'down',
+        label: 'Corredores Bloco A',
+      },
+    ],
+    interactables: [
+      { id: 'salgado_sala102', type: 'salgado', frame: 2, x: 264, y: 174, prompt: '[E] Salgado Esquecido' },
+      { id: 'pocao_sala102', type: 'potion', frame: 3, x: 48, y: 174, prompt: '[E] Poção na Carteira' },
     ],
   },
 };

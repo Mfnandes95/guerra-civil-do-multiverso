@@ -502,6 +502,12 @@ export class Cap2GrimorioScene extends Phaser.Scene {
 
   onEnemyDefeated(enemy) {
     this.player?.onKillEnemy?.();
+    if (enemy && !enemy.isIllusionCopy) {
+      const reward = enemy.isGuardiaoBoss ? 60 : 12;
+      this.saveState.coins = (this.saveState.coins ?? 25) + reward;
+      SaveSystem.persist(this.saveState);
+      this.player?.showFloatingTag(`+${reward} MOEDAS`, PALETTE.BRIGHT_GOLD);
+    }
     if (enemy?.isGuardiaoBoss) {
       this.inBattle = false;
       this.questCtrl.onGuardiaoDefeated(enemy);
@@ -574,7 +580,7 @@ export class Cap2GrimorioScene extends Phaser.Scene {
     const frenTxt = UIBuilder.createText(this, 292, 38, `FRENESI: ${fren.frenesiPct}%`, { color: PALETTE.BRIGHT_RED, originX: 1, depth: d + 3 });
     const c2 = this.saveState.cap2;
     const memTag = c2.c2_sacrificedMemory === 'memoria_1' ? '+15%ATK' : c2.c2_sacrificedMemory === 'memoria_2' ? '-20%CD' : c2.c2_sacrificedMemory === 'memoria_3' ? '+25%VID' : 'Sem Pacto';
-    const memTxt = UIBuilder.createText(this, 292, 50, memTag, { color: PALETTE.LIME, originX: 1, depth: d + 3 });
+    const memTxt = UIBuilder.createText(this, 292, 50, `${memTag} | $${this.saveState.coins ?? 25}`, { color: PALETTE.LIME, originX: 1, depth: d + 3 });
 
     UIBuilder.drawBar(statusGfx, 46, 39, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
     UIBuilder.drawBar(statusGfx, 46, 51, 94, 5, this.player.ultimate / 100, PALETTE.NEON_VIOLET);
