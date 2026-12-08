@@ -142,31 +142,84 @@ class CutsceneSystemClass {
       .setScrollFactor(0)
       .setDepth(11200);
 
-    // Painel 1: Sesc ao entardecer (quadrinho pixel art)
-    const panel1 = UIBuilder.drawPanel(scene, centerX() - 136, 18, 272, 134, {
-      borderColor: PALETTE.BRIGHT_GOLD,
+    // Painel 1: Sesc ao entardecer com atmosfera sinistra (100% centralizado em 16:9!)
+    const p1w = 340;
+    const p1x = Math.round(centerX() - p1w / 2);
+    const panel1 = UIBuilder.drawPanel(scene, p1x, 16, p1w, 138, {
+      borderColor: PALETTE.NEON_VIOLET,
       depth: 11210,
     });
-    const comicSky = scene.add.tileSprite(28, 22, 264, 126, 'bg_sky').setOrigin(0, 0).setScrollFactor(0).setDepth(11211).setTint(0xffaa88);
-    const comicMid = scene.add.tileSprite(28, 56, 264, 92, 'bg_sesc_mid').setOrigin(0, 0).setScrollFactor(0).setDepth(11212);
+    const comicSky = scene.add
+      .tileSprite(p1x + 4, 20, p1w - 8, 130, 'bg_sky')
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(11211)
+      .setTint(0x9a4b7c);
+    const comicMid = scene.add
+      .tileSprite(p1x + 4, 58, p1w - 8, 92, 'bg_sesc_mid')
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(11212)
+      .setTint(0x523468);
+
+    // Fenda sinistra pulsando no céu + olhos do Arquiteto espreitando nas sombras
+    const sinisterGfx = scene.add.graphics().setScrollFactor(0).setDepth(11213);
+    sinisterGfx.fillStyle(PALETTE.DARK_PURPLE, 0.35);
+    sinisterGfx.fillRect(p1x + 4, 20, p1w - 8, 130);
+    sinisterGfx.lineStyle(2, PALETTE.NEON_VIOLET, 0.85);
+    sinisterGfx.lineBetween(centerX() - 48, 34, centerX() - 12, 48);
+    sinisterGfx.lineBetween(centerX() - 12, 48, centerX() + 18, 38);
+    sinisterGfx.lineBetween(centerX() + 18, 38, centerX() + 56, 54);
+
+    const eyeL = scene.add.rectangle(centerX() - 10, 42, 4, 2, PALETTE.BRIGHT_RED, 0.2).setScrollFactor(0).setDepth(11214);
+    const eyeR = scene.add.rectangle(centerX() + 10, 42, 4, 2, PALETTE.BRIGHT_RED, 0.2).setScrollFactor(0).setDepth(11214);
+    scene.tweens.add({ targets: [eyeL, eyeR], alpha: 0.95, yoyo: true, repeat: -1, duration: 900 });
+
+    // Cinzas/faíscas violeta flutuando dentro do quadro
+    const embers = [];
+    for (let i = 0; i < 12; i += 1) {
+      const ex = Phaser.Math.Between(p1x + 12, p1x + p1w - 12);
+      const ey = Phaser.Math.Between(28, 142);
+      const em = scene.add.rectangle(ex, ey, 2, 2, i % 2 === 0 ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_RED, 0.65).setScrollFactor(0).setDepth(11214);
+      scene.tweens.add({ targets: em, y: ey - 16, alpha: 0.1, yoyo: true, repeat: -1, duration: 1100 + i * 120 });
+      embers.push(em);
+    }
+
+    const skyScrollEv = scene.time.addEvent({
+      delay: 30,
+      loop: true,
+      callback: () => {
+        if (comicSky?.active) comicSky.tilePositionX += 0.35;
+      },
+    });
 
     await DialogSystem.show(scene, CENA1_PROLOGUE_INTRO);
 
-    // Corta para Painel 2: Close nas mãos rabiscando no caderno de capa dura
+    // Corta para Painel 2: Close nas mãos rabiscando no caderno sob aura sombria
+    skyScrollEv.remove();
     comicSky.destroy();
     comicMid.destroy();
+    sinisterGfx.destroy();
+    eyeL.destroy();
+    eyeR.destroy();
+    embers.forEach((e) => e.destroy());
     panel1.destroy();
 
-    const panel2 = UIBuilder.drawPanel(scene, centerX() - 112, 22, 224, 128, {
+    const p2w = 280;
+    const p2x = Math.round(centerX() - p2w / 2);
+    const panel2 = UIBuilder.drawPanel(scene, p2x, 20, p2w, 130, {
       borderColor: PALETTE.CYAN,
       depth: 11210,
     });
-    const bookBg = scene.add.rectangle(160, 86, 150, 92, PALETTE.CREAM).setScrollFactor(0).setDepth(11211);
+    const bookBg = scene.add.rectangle(centerX(), 85, 164, 94, PALETTE.CREAM).setScrollFactor(0).setDepth(11211);
+    const shadowAura = scene.add.rectangle(centerX(), 85, 174, 102, PALETTE.NEON_VIOLET, 0.18).setScrollFactor(0).setDepth(11210.5);
+    scene.tweens.add({ targets: shadowAura, alpha: 0.42, yoyo: true, repeat: -1, duration: 650 });
+
     const sketchGfx = scene.add.graphics().setScrollFactor(0).setDepth(11212);
     sketchGfx.lineStyle(2, PALETTE.HERO_BLUE_DARK, 1);
-    sketchGfx.strokeRect(102, 50, 116, 72);
-    const penHero = scene.add.sprite(160, 86, 'marcelo_lima', 48).setScale(1.8).setScrollFactor(0).setDepth(11213);
-    const pencil = scene.add.sprite(184, 78, 'props_objects', 15).setScale(1.6).setScrollFactor(0).setDepth(11214);
+    sketchGfx.strokeRect(centerX() - 62, 49, 124, 72);
+    const penHero = scene.add.sprite(centerX(), 85, 'marcelo_lima', 48).setScale(1.8).setScrollFactor(0).setDepth(11213);
+    const pencil = scene.add.sprite(centerX() + 26, 77, 'props_objects', 15).setScale(1.6).setScrollFactor(0).setDepth(11214);
     scene.tweens.add({ targets: pencil, x: '+=8', y: '+=6', duration: 220, yoyo: true, repeat: -1 });
 
     await DialogSystem.show(scene, CENA1_CLOSE_CADERNO);
@@ -174,6 +227,7 @@ class CutsceneSystemClass {
     // Corta para preto + som de página virada bruscamente
     panel2.destroy();
     bookBg.destroy();
+    shadowAura.destroy();
     sketchGfx.destroy();
     penHero.destroy();
     pencil.destroy();
