@@ -36,9 +36,15 @@ static void playNoise(u16 cnt, u16 freq) {
     REG_SND4FREQ = freq | SFREQ_RESET;
 }
 
+static constexpr u16 sweepBuild(u16 time, u16 dir, u16 shift) {
+    return static_cast<u16>(((time & 7) << 4) | ((dir & 1) << 3) | (shift & 7));
+}
+
+static constexpr u16 SWEEP_OFF = 0x0008;
+
 void sfxMenuMove() {
     playSqr1(
-        SSQR_SWEEP_OFF,
+        SWEEP_OFF,
         SSQR_DUTY1_2 | SSQR_ENV_BUILD(8, 0, 1),
         1650
     );
@@ -46,7 +52,7 @@ void sfxMenuMove() {
 
 void sfxMenuConfirm() {
     playSqr1(
-        SSQR_SWEEP_BUILD(1, 0, 3),
+        sweepBuild(1, 0, 3),
         SSQR_DUTY1_2 | SSQR_ENV_BUILD(12, 0, 2),
         1500
     );
@@ -55,7 +61,7 @@ void sfxMenuConfirm() {
 void sfxSlash(int comboStep) {
     u16 base = static_cast<u16>(1400 + comboStep * 140);
     playSqr1(
-        SSQR_SWEEP_BUILD(1, 1, 2),
+        sweepBuild(1, 1, 2),
         SSQR_DUTY1_4 | SSQR_ENV_BUILD(10, 0, 1),
         base
     );
@@ -77,7 +83,7 @@ void sfxHitEnemy() {
 
 void sfxPlayerHurt() {
     playSqr1(
-        SSQR_SWEEP_BUILD(2, 1, 4),
+        sweepBuild(2, 1, 4),
         SSQR_DUTY1_2 | SSQR_ENV_BUILD(14, 0, 2),
         900
     );
@@ -85,7 +91,7 @@ void sfxPlayerHurt() {
 
 void sfxParry() {
     playSqr1(
-        SSQR_SWEEP_BUILD(1, 0, 2),
+        sweepBuild(1, 0, 2),
         SSQR_DUTY1_8 | SSQR_ENV_BUILD(14, 0, 3),
         1800
     );
@@ -93,7 +99,7 @@ void sfxParry() {
 
 void sfxUltimate() {
     playSqr1(
-        SSQR_SWEEP_BUILD(3, 0, 2),
+        sweepBuild(3, 0, 2),
         SSQR_DUTY1_2 | SSQR_ENV_BUILD(15, 0, 5),
         1200
     );
@@ -105,7 +111,7 @@ void sfxUltimate() {
 
 void sfxVictory() {
     playSqr1(
-        SSQR_SWEEP_BUILD(2, 0, 2),
+        sweepBuild(2, 0, 2),
         SSQR_DUTY1_2 | SSQR_ENV_BUILD(13, 0, 5),
         1550
     );
