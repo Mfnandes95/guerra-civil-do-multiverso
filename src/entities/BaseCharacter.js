@@ -15,12 +15,44 @@ export class BaseCharacter {
     this.sprite.setCollideWorldBounds(true);
     this.sprite.setOrigin(0.5, 0.85);
 
-    // Hitbox compacta nos pés para exploração suave em 3/4 (estilo Zelda: ALTTP)
+    // Hitbox compacta nos pés para exploração suave em 3/4 (estilo Zelda: Minish Cap / GBA)
     this.sprite.body.setSize(10, 10);
     this.sprite.body.setOffset(11, 18);
 
+    // Sombra elíptica suave nos pés (acabamento 16-bit GBA)
+    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.42).setDepth(1);
+    this._nextDustAt = 0;
+
+    scene.events.on('update', this._syncGbaVisuals, this);
+    scene.events.once('shutdown', () => {
+      scene.events?.off('update', this._syncGbaVisuals, this);
+    });
+
     BaseCharacter.ensureAnimations(scene, this.spriteKey);
     this.playAction('idle');
+  }
+
+  _syncGbaVisuals(time) {
+    if (!this.sprite?.active) {
+      if (this.groundShadow?.active) this.groundShadow.setVisible(false);
+      return;
+    }
+    if (this.groundShadow?.active) {
+      this.groundShadow.setPosition(this.sprite.x, this.sprite.y + 1).setDepth(this.sprite.y - 2).setVisible(this.sprite.visible);
+    }
+    const body = this.sprite.body;
+    if (body && Math.hypot(body.velocity.x, body.velocity.y) > 115 && time >= this._nextDustAt) {
+      this._nextDustAt = time + 160;
+      const dust = this.scene.add.circle(this.sprite.x, this.sprite.y, 2, 0xfff3c4, 0.55).setDepth(this.sprite.y - 1);
+      this.scene.tweens.add({
+        targets: dust,
+        y: dust.y - 4,
+        scale: 1.8,
+        alpha: 0,
+        duration: 240,
+        onComplete: () => dust.destroy(),
+      });
+    }
   }
 
   static ensureAnimations(scene, spriteKey = 'marcelo_lima') {

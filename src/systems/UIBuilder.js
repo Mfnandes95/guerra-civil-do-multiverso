@@ -26,7 +26,11 @@ export const UIBuilder = {
     gfx.setDepth(depth);
     gfx.setScrollFactor(scrollFactor);
 
-    // Fundo com gradiente vertical SNES
+    // Sombra projetada estilo GBA (Minish Cap / Golden Sun)
+    gfx.fillStyle(PALETTE.BLACK, 0.45);
+    gfx.fillRect(x + 2, y + 2, width, height);
+
+    // Fundo com gradiente vertical 16-bit GBA
     gfx.fillGradientStyle(topColor, topColor, bottomColor, bottomColor, alpha);
     gfx.fillRect(x + 2, y + 2, width - 4, height - 4);
 
@@ -34,9 +38,13 @@ export const UIBuilder = {
     gfx.lineStyle(1, PALETTE.BLACK, 1);
     gfx.strokeRect(x, y, width, height);
 
-    // Borda clara estilo SNES (cantos chanfrados)
+    // Borda clara estilo GBA 16-bit
     gfx.lineStyle(1, borderColor, 1);
     gfx.strokeRect(x + 1, y + 1, width - 2, height - 2);
+
+    // Brilho superior interno 1px (acabamento polido)
+    gfx.fillStyle(PALETTE.WHITE, 0.16);
+    gfx.fillRect(x + 3, y + 3, width - 6, 1);
 
     // Linha interna de relevo
     gfx.lineStyle(1, innerColor, 1);

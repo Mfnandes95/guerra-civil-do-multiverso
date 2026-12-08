@@ -438,13 +438,28 @@ export class SescExploreScene extends Phaser.Scene {
       this.mapGroup.add(aura);
     }
 
-    // Partículas sutis de ambiente nos mapas externos (folhas/pétalas douradas no Prólogo, faíscas violeta no Cap. 1)
+    // Partículas sutis de ambiente + Iluminação atmosférica estilo GBA (Minish Cap / Golden Sun)
     if (mapData.isExterior) {
+      const sunTint = flags.prologueCompleted ? PALETTE.BRIGHT_PURPLE : PALETTE.BRIGHT_GOLD;
+      const atmo = this.add
+        .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, sunTint, flags.prologueCompleted ? 0.08 : 0.05)
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(9500);
+      this.mapGroup.add(atmo);
+
+      // Raios de sol diagonais sutis
+      const rayGfx = this.add.graphics().setScrollFactor(0).setDepth(9501);
+      rayGfx.fillStyle(flags.prologueCompleted ? PALETTE.NEON_VIOLET : PALETTE.CREAM, 0.05);
+      rayGfx.fillTriangle(40, 0, 110, 0, 20, GAME_HEIGHT);
+      rayGfx.fillTriangle(210, 0, 290, 0, 160, GAME_HEIGHT);
+      this.mapGroup.add(rayGfx);
+
       const pColor = flags.prologueCompleted ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_GOLD;
-      for (let i = 0; i < 10; i += 1) {
+      for (let i = 0; i < 12; i += 1) {
         const px = Phaser.Math.Between(24, Math.max(48, worldW - 24));
         const py = Phaser.Math.Between(24, Math.max(48, worldH - 24));
-        const leaf = this.add.rectangle(px, py, 2, 2, pColor, 0.55).setDepth(9000);
+        const leaf = this.add.rectangle(px, py, 2, 2, pColor, 0.6).setDepth(9000);
         this.tweens.add({
           targets: leaf,
           x: px + Phaser.Math.Between(-18, 18),
