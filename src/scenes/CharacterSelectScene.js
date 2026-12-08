@@ -21,7 +21,8 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     // Fundo parallax suave
     this.skyLayer = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg_sky').setOrigin(0, 0);
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.DARK_NAVY, 0.58).setOrigin(0, 0);
+    const bgOverlay = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.DARK_NAVY, 0.58).setOrigin(0, 0);
+    this._bgOverlay = bgOverlay;
 
     // Cabeçalho
     UIBuilder.drawPanel(this, 10, 6, 300, 22, { borderColor: PALETTE.BRIGHT_GOLD, depth: 5 });
@@ -40,10 +41,11 @@ export class CharacterSelectScene extends Phaser.Scene {
     this.selectedIndex = 0;
 
     // Cursor do menu
-    this.cursor = this.add.sprite(17, 46, 'ui_icons', 0).setDepth(12);
+    const oxInit = Math.round((GAME_WIDTH - 320) / 2);
+    this.cursor = this.add.sprite(17 + oxInit, 46, 'ui_icons', 0).setDepth(12);
     this.tweens.add({
       targets: this.cursor,
-      x: 20,
+      x: 20 + oxInit,
       duration: 360,
       yoyo: true,
       repeat: -1,
@@ -165,6 +167,14 @@ export class CharacterSelectScene extends Phaser.Scene {
           break;
       }
     };
+
+    // Centraliza toda a interface de 320px na tela widescreen 16:9
+    const ox = Math.round((GAME_WIDTH - 320) / 2);
+    this.children.list.forEach((child) => {
+      if (child === this.skyLayer || child === this._bgOverlay || child === this.cursor) return;
+      if (child.originX === 0.5 && Math.abs(child.x - centerX()) <= 2) return;
+      child.x += ox;
+    });
 
     this.canAcceptPadAt = this.time.now + 160;
     this.input.keyboard.on('keydown', onKeyDown);

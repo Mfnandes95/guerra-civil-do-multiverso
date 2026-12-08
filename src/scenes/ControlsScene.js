@@ -23,7 +23,7 @@ export class ControlsScene extends Phaser.Scene {
     AudioSystem.initGlobalMuteShortcut(this);
 
     this.skyLayer = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg_sky').setOrigin(0, 0);
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.DARK_NAVY, 0.68).setOrigin(0, 0);
+    this._bgOverlay = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.DARK_NAVY, 0.68).setOrigin(0, 0);
 
     // Cabeçalho
     UIBuilder.drawPanel(this, 10, 6, 300, 22, { borderColor: PALETTE.BRIGHT_GOLD, depth: 5 });
@@ -123,6 +123,14 @@ export class ControlsScene extends Phaser.Scene {
     this.input.keyboard.on('keydown', onKeyDown);
     this.events.once('shutdown', () => {
       this.input?.keyboard?.off('keydown', onKeyDown);
+    });
+
+    // Centraliza toda a tela de controles na resolução widescreen 16:9
+    const ox = Math.round((GAME_WIDTH - 320) / 2);
+    this.children.list.forEach((child) => {
+      if (child === this.skyLayer || child === this._bgOverlay) return;
+      if (child.originX === 0.5 && Math.abs(child.x - centerX()) <= 2) return;
+      child.x += ox;
     });
   }
 
