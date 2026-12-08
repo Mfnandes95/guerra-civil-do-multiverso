@@ -36,7 +36,7 @@ jobs:
       - name: Prepare static artifact
         run: |
           mkdir -p _site/node_modules/phaser/dist
-          cp index.html _site/
+          cp index.html manifest.json sw.js _site/
           cp -r src _site/
           cp -r assets _site/
           cp node_modules/phaser/dist/phaser.min.js _site/node_modules/phaser/dist/

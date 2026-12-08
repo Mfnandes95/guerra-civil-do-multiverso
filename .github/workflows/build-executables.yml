@@ -1,0 +1,44 @@
+name: Build Executables (Windows & Linux)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build-pc:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            artifact: guerra-civil-windows-exe
+          - os: ubuntu-latest
+            target: linux
+            artifact: guerra-civil-linux-appimage
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Phaser & Electron Builder
+        run: |
+          npm install --no-save phaser@3.90.0 electron@31.7.7 electron-builder@24.13.3
+
+      - name: Package Executable
+        run: npx electron-builder --${{ matrix.target }} --publish never
+
+      - name: Upload Executable Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.exe
+            dist/*.AppImage

@@ -85,6 +85,92 @@
     #hud-footer strong {
       color: #ffe14d;
     }
+
+    /* Controles Touch Android estilo Game Boy Advance */
+    #touch-controls {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      touch-action: none;
+    }
+
+    body.touch-active #touch-controls {
+      display: block;
+    }
+
+    @media (pointer: coarse) {
+      #touch-controls {
+        display: block;
+      }
+      #hud-footer {
+        display: none;
+      }
+    }
+
+    .touch-dpad {
+      position: absolute;
+      left: 14px;
+      bottom: 18px;
+      width: 132px;
+      height: 132px;
+      pointer-events: auto;
+    }
+
+    .touch-actions {
+      position: absolute;
+      right: 14px;
+      bottom: 18px;
+      width: 168px;
+      height: 132px;
+      pointer-events: auto;
+    }
+
+    .touch-top {
+      position: absolute;
+      right: 14px;
+      top: 10px;
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .tbtn {
+      position: absolute;
+      background: rgba(24, 26, 51, 0.72);
+      border: 2px solid rgba(92, 225, 230, 0.75);
+      color: #f4f6fc;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 13px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .tbtn:active, .tbtn.pressed {
+      background: rgba(92, 225, 230, 0.55);
+      border-color: #ffe14d;
+      color: #0f0e17;
+    }
+
+    .tbtn-round {
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+    }
+
+    .tbtn-pill {
+      position: static;
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 14px;
+    }
   </style>
 </head>
 <body>
@@ -94,6 +180,28 @@
       <strong>Teclado:</strong> WASD/Setas • Shift: Correr • E/Enter: Agir • Z/X: Ataques • C: Esquiva • V: Escudo • R/Esp.: Ult • Esc: Menu/HP/Itens &nbsp;|&nbsp;
       <strong>Xbox 360:</strong> LS/D-Pad • LB: Correr • A: Agir • X/Y • B • RB • RT • Start: Menu/Itens &nbsp;|&nbsp;
       <button id="btn-fullscreen" style="background:#2e3c78;color:#ffe14d;border:1px solid #5ce1e6;padding:1px 6px;cursor:pointer;font-family:monospace;font-size:11px;">TELA CHEIA</button>
+      <button id="btn-touch" style="background:#2e3c78;color:#5ce1e6;border:1px solid #5ce1e6;padding:1px 6px;cursor:pointer;font-family:monospace;font-size:11px;">TOUCH</button>
+    </div>
+  </div>
+
+  <!-- Gamepad Virtual Touch para Android / Celulares -->
+  <div id="touch-controls">
+    <div class="touch-top">
+      <button class="tbtn tbtn-pill" data-code="Escape" data-key="Escape" data-keycode="27">MENU</button>
+      <button class="tbtn tbtn-pill" data-code="KeyR" data-key="r" data-keycode="82" style="border-color:#ffe14d;color:#ffe14d;">ULT</button>
+    </div>
+    <div class="touch-dpad">
+      <button class="tbtn" style="left:44px;top:0;width:44px;height:44px;" data-code="ArrowUp" data-key="ArrowUp" data-keycode="38">▲</button>
+      <button class="tbtn" style="left:44px;bottom:0;width:44px;height:44px;" data-code="ArrowDown" data-key="ArrowDown" data-keycode="40">▼</button>
+      <button class="tbtn" style="left:0;top:44px;width:44px;height:44px;" data-code="ArrowLeft" data-key="ArrowLeft" data-keycode="37">◀</button>
+      <button class="tbtn" style="right:0;top:44px;width:44px;height:44px;" data-code="ArrowRight" data-key="ArrowRight" data-keycode="39">▶</button>
+    </div>
+    <div class="touch-actions">
+      <button class="tbtn tbtn-round" style="right:0;top:38px;border-color:#5ec248;" data-code="KeyE" data-key="e" data-keycode="69">A</button>
+      <button class="tbtn tbtn-round" style="right:52px;bottom:2px;border-color:#5ce1e6;" data-code="KeyZ" data-key="z" data-keycode="90">Z</button>
+      <button class="tbtn tbtn-round" style="right:52px;top:0;border-color:#ff4d5a;" data-code="KeyX" data-key="x" data-keycode="88">X</button>
+      <button class="tbtn tbtn-round" style="left:14px;bottom:2px;border-color:#ffe14d;" data-code="KeyC" data-key="c" data-keycode="67">C</button>
+      <button class="tbtn tbtn-round" style="left:14px;top:0;border-color:#d080ff;" data-code="KeyV" data-key="v" data-keycode="86">V</button>
     </div>
   </div>
 
@@ -108,6 +216,40 @@
         document.exitFullscreen?.();
       }
     });
+
+    document.getElementById('btn-touch')?.addEventListener('click', () => {
+      document.body.classList.toggle('touch-active');
+    });
+
+    // Ponte Touch -> KeyboardEvent para compatibilidade total com Phaser 3 em todas as cenas
+    function emitVirtualKey(type, btn) {
+      const code = btn.dataset.code;
+      const key = btn.dataset.key;
+      const keyCode = Number(btn.dataset.keycode);
+      const ev = new KeyboardEvent(type, { code, key, keyCode, which: keyCode, bubbles: true });
+      window.dispatchEvent(ev);
+    }
+
+    document.querySelectorAll('#touch-controls .tbtn').forEach((btn) => {
+      const down = (e) => {
+        e.preventDefault();
+        btn.classList.add('pressed');
+        emitVirtualKey('keydown', btn);
+      };
+      const up = (e) => {
+        e.preventDefault();
+        btn.classList.remove('pressed');
+        emitVirtualKey('keyup', btn);
+      };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('pointerleave', up);
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('../sw.js').catch(() => {});
+    }
   </script>
 </body>
 </html>

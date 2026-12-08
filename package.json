@@ -1,13 +1,35 @@
 {
   "name": "guerra-civil-do-multiverso",
-  "version": "0.1.0",
-  "description": "Demo jogável 16-bit SNES RPG em Phaser 3 — Guerra Civil do Multiverso (Ato 1: Universo Sesc)",
+  "version": "1.0.0",
+  "main": "electron-main.js",
+  "description": "RPG de ação 16-bit SNES/GBA em Phaser 3 — Guerra Civil do Multiverso (Ato 1: Universo Sesc)",
   "private": true,
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "electron": "electron ."
+  },
+  "build": {
+    "appId": "com.guerracivil.multiverso",
+    "productName": "Guerra Civil do Multiverso",
+    "files": [
+      "electron-main.js",
+      "index.html",
+      "manifest.json",
+      "sw.js",
+      "src/**/*",
+      "assets/**/*",
+      "node_modules/phaser/dist/phaser.min.js"
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game"
+    }
   },
   "dependencies": {
     "phaser": "3.90.0"
