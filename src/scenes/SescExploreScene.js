@@ -473,6 +473,27 @@ export class SescExploreScene extends Phaser.Scene {
       if (txt.shadow) this.mapGroup.add(txt.shadow);
     });
 
+    // Proteção anti-stuck: garante que o jogador nunca spawne dentro de parede/telhado (mesmo em saves antigos!)
+    const spawnCol = Math.floor(spawnX / TILE_SIZE);
+    const spawnRow = Math.floor(spawnY / TILE_SIZE);
+    const spawnTile = mapData.grid[spawnRow]?.[spawnCol];
+    if (spawnTile === undefined || SOLID_TILES.has(spawnTile)) {
+      if (mapData.id === 'sesc_patio_central') {
+        spawnX = 240;
+        spawnY = 210;
+      } else {
+        outer: for (let r = 2; r < rows - 2; r += 1) {
+          for (let c = 2; c < cols - 2; c += 1) {
+            if (!SOLID_TILES.has(mapData.grid[r][c])) {
+              spawnX = c * TILE_SIZE + 8;
+              spawnY = r * TILE_SIZE + 8;
+              break outer;
+            }
+          }
+        }
+      }
+    }
+
     // Cria ou reposiciona Marcelo Lima
     if (!this.player) {
       this.player = new PlayerTopDown(this, spawnX, spawnY, this.heroData, {
@@ -1727,11 +1748,11 @@ export class SescExploreScene extends Phaser.Scene {
     gfx.fillStyle(isCorrupted ? 0xc92c1c : PALETTE.GOLD, 0.92);
     gfx.fillEllipse(216, 114, 72, 42);
 
-    // Canal azul da Piscina cruzando o sul
-    gfx.fillStyle(PALETTE.HERO_BLUE, 1);
-    gfx.fillRect(144, 134, 68, 10);
-    gfx.fillStyle(PALETTE.CYAN, 0.8);
-    gfx.fillRect(148, 137, 60, 4);
+    // Piscina oval suave ao sul do Pátio (sem retângulo azul sobrepondo texto!)
+    gfx.fillStyle(PALETTE.HERO_BLUE, 0.95);
+    gfx.fillEllipse(196, 152, 34, 14);
+    gfx.fillStyle(PALETTE.CYAN, 0.75);
+    gfx.fillEllipse(196, 152, 24, 8);
 
     // Montanhas / Prédios (triângulos marrom/dourado estilo SNES)
     const drawPeak = (px, py) => {

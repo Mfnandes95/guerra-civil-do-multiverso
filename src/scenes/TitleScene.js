@@ -259,6 +259,8 @@ export class TitleScene extends Phaser.Scene {
         const st = SaveSystem.load() || SaveSystem.createNewSave('marcelo_lima');
         st.activeChapter = 1;
         st.areaId = 'sesc_patio_central';
+        st.position = { x: 240, y: 210 };
+        st.facing = 'down';
         st.flags.prologueCompleted = true;
         st.flags.ato1SkirmishDone = true;
         st.flags.ponteDesenhada = true;
