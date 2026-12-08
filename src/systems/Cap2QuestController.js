@@ -529,7 +529,7 @@ export class Cap2QuestController {
       .setDepth(11500)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this.scene, 28, 56, 264, 120, {
+    const panel = UIBuilder.drawPanel(this.scene, centerX() - 132, 56, 264, 120, {
       borderColor: PALETTE.NEON_VIOLET,
       depth: 11501,
     });
@@ -552,7 +552,7 @@ export class Cap2QuestController {
         { id: 'cancel', label: 'VER OUTRAS MEMÓRIAS', enabled: true },
       ],
       {
-        startX: 68,
+        startX: centerX() - 92,
         startY: 112,
         spacingY: 22,
         hitWidth: 196,

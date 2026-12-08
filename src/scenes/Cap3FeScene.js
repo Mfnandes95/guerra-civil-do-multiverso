@@ -525,11 +525,11 @@ export class Cap3FeScene extends Phaser.Scene {
     SaveSystem.persist(this.saveState);
     this.inCutscene = false;
 
-    const panel = UIBuilder.drawPanel(this, 32, 54, 256, 132, { borderColor: PALETTE.BRIGHT_GOLD, depth: 11501 });
+    const panel = UIBuilder.drawPanel(this, centerX() - 128, 54, 256, 132, { borderColor: PALETTE.BRIGHT_GOLD, depth: 11501 });
     const f1 = UIBuilder.createText(this, centerX(), 68, 'FIM DA PARTE 1!', { size: 16, color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11503 });
     const f2 = UIBuilder.createText(this, centerX(), 92, 'O Último Dia no Sesc — Concluído', { color: PALETTE.CYAN, originX: 0.5, depth: 11503 });
     const menu = UIBuilder.createMenu(this, [{ id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true }], {
-      startX: 96, startY: 126, spacingY: 22, hitWidth: 140, depth: 11505,
+      startX: centerX() - 62, startY: 126, spacingY: 22, hitWidth: 140, depth: 11505,
       onSelect: () => this.scene.start('TitleScene'),
     });
     this.endOverlayObjects = [bg, panel, f1, f2, menu];
@@ -602,18 +602,19 @@ export class Cap3FeScene extends Phaser.Scene {
     this.isPaused = true;
     const d = 11600;
     const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setInteractive();
-    const panel = UIBuilder.drawPanel(this, 16, 18, 288, 204, { borderColor: PALETTE.BRIGHT_GOLD, depth: d + 1 });
+    const ox = Math.round((GAME_WIDTH - 288) / 2) - 16;
+    const panel = UIBuilder.drawPanel(this, 16 + ox, 18, 288, 204, { borderColor: PALETTE.BRIGHT_GOLD, depth: d + 1 });
     const title = UIBuilder.createText(this, centerX(), 26, `MENU — ${this.player.getActiveHero().name}`, { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 3 });
 
     const gfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    const hpLbl = UIBuilder.createText(this, 28, 42, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
-    const hpVal = UIBuilder.createText(this, 146, 42, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
-    const ulLbl = UIBuilder.createText(this, 28, 54, 'UL', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
-    const ulVal = UIBuilder.createText(this, 146, 54, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
-    const coinTxt = UIBuilder.createText(this, 292, 42, `MOEDAS: ${this.saveState.coins ?? 25}`, { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 });
+    const hpLbl = UIBuilder.createText(this, 28 + ox, 42, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
+    const hpVal = UIBuilder.createText(this, 146 + ox, 42, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
+    const ulLbl = UIBuilder.createText(this, 28 + ox, 54, 'UL', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const ulVal = UIBuilder.createText(this, 146 + ox, 54, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const coinTxt = UIBuilder.createText(this, 292 + ox, 42, `MOEDAS: ${this.saveState.coins ?? 25}`, { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 });
 
-    UIBuilder.drawBar(gfx, 46, 43, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
-    UIBuilder.drawBar(gfx, 46, 55, 94, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
+    UIBuilder.drawBar(gfx, 46 + ox, 43, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+    UIBuilder.drawBar(gfx, 46 + ox, 55, 94, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
 
     const menu = UIBuilder.createMenu(
       this,
@@ -625,7 +626,7 @@ export class Cap3FeScene extends Phaser.Scene {
         { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
       ],
       {
-        startX: 40, startY: 76, spacingY: 22, hitWidth: 248, depth: d + 4,
+        startX: 40 + ox, startY: 76, spacingY: 22, hitWidth: 248, depth: d + 4,
         onSelect: (opt) => {
           if (opt.id === 'use_potion') {
             if (this.player.usePotion()) { this.closePauseMenu(); this.openPauseMenu(); }

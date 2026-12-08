@@ -1256,7 +1256,7 @@ export class SescExploreScene extends Phaser.Scene {
       .setDepth(11600)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this, 44, 62, 232, 114, {
+    const panel = UIBuilder.drawPanel(this, centerX() - 116, 62, 232, 114, {
       borderColor: PALETTE.BRIGHT_RED,
       depth: 11601,
     });
@@ -1279,7 +1279,7 @@ export class SescExploreScene extends Phaser.Scene {
         { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
       ],
       {
-        startX: 84,
+        startX: centerX() - 76,
         startY: 116,
         spacingY: 22,
         hitWidth: 160,
@@ -1313,7 +1313,7 @@ export class SescExploreScene extends Phaser.Scene {
       .setDepth(11500)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this, 26, 46, 268, 148, {
+    const panel = UIBuilder.drawPanel(this, centerX() - 134, 46, 268, 148, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: 11501,
     });
@@ -1535,8 +1535,9 @@ export class SescExploreScene extends Phaser.Scene {
       .setDepth(d)
       .setInteractive();
 
-    // Painel principal RPG com Status (HP, Tinta, Imaginação) + Itens + Ações
-    const panel = UIBuilder.drawPanel(this, 16, 12, 288, 216, {
+    // Painel principal RPG centralizado em 16:9 com Status (HP, Tinta, Imaginação) + Itens + Ações
+    const ox = Math.round((GAME_WIDTH - 288) / 2) - 16;
+    const panel = UIBuilder.drawPanel(this, 16 + ox, 12, 288, 216, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: d + 1,
     });
@@ -1549,12 +1550,12 @@ export class SescExploreScene extends Phaser.Scene {
 
     // Barras de Status no Menu (HP, Tinta, Imaginação)
     const statusGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    const hpLbl = UIBuilder.createText(this, 28, 34, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
-    const hpVal = UIBuilder.createText(this, 146, 34, '', { color: PALETTE.WHITE, depth: d + 3 });
-    const tnLbl = UIBuilder.createText(this, 28, 46, 'TN', { color: PALETTE.CYAN, depth: d + 3 });
-    const tnVal = UIBuilder.createText(this, 146, 46, '', { color: PALETTE.CYAN, depth: d + 3 });
-    const imLbl = UIBuilder.createText(this, 28, 58, 'IM', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
-    const imVal = UIBuilder.createText(this, 146, 58, '', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const hpLbl = UIBuilder.createText(this, 28 + ox, 34, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
+    const hpVal = UIBuilder.createText(this, 146 + ox, 34, '', { color: PALETTE.WHITE, depth: d + 3 });
+    const tnLbl = UIBuilder.createText(this, 28 + ox, 46, 'TN', { color: PALETTE.CYAN, depth: d + 3 });
+    const tnVal = UIBuilder.createText(this, 146 + ox, 46, '', { color: PALETTE.CYAN, depth: d + 3 });
+    const imLbl = UIBuilder.createText(this, 28 + ox, 58, 'IM', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const imVal = UIBuilder.createText(this, 146 + ox, 58, '', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
 
     const eq = this.saveState?.equipment || {};
     const badges = [];
@@ -1566,14 +1567,14 @@ export class SescExploreScene extends Phaser.Scene {
     if (eq.contraAtaqueTinta) badges.push('Par');
     const eqTxt = UIBuilder.createText(
       this,
-      292,
+      292 + ox,
       34,
       badges.length ? `EQ: ${badges.join(' ')}` : 'EQ: Nenhum',
       { color: PALETTE.LIME, originX: 1, depth: d + 3 }
     );
     const coinsTxt = UIBuilder.createText(
       this,
-      292,
+      292 + ox,
       48,
       `MOEDAS: ${this.saveState.coins ?? 25}`,
       { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 }
@@ -1581,9 +1582,9 @@ export class SescExploreScene extends Phaser.Scene {
 
     const drawStatusBars = () => {
       statusGfx.clear();
-      UIBuilder.drawBar(statusGfx, 46, 35, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
-      UIBuilder.drawBar(statusGfx, 46, 47, 94, 5, this.player.ink / Math.max(1, this.player.maxInk), PALETTE.CYAN);
-      UIBuilder.drawBar(statusGfx, 46, 59, 94, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
+      UIBuilder.drawBar(statusGfx, 46 + ox, 35, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+      UIBuilder.drawBar(statusGfx, 46 + ox, 47, 94, 5, this.player.ink / Math.max(1, this.player.maxInk), PALETTE.CYAN);
+      UIBuilder.drawBar(statusGfx, 46 + ox, 59, 94, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
       hpVal.setText(`${this.player.hp}/${this.player.maxHp}`);
       tnVal.setText(`${this.player.ink}/${this.player.maxInk}`);
       imVal.setText(`${Math.round(this.player.ultimate)}%`);
@@ -1603,7 +1604,7 @@ export class SescExploreScene extends Phaser.Scene {
     ];
 
     const menu = UIBuilder.createMenu(this, buildMenuItems(), {
-      startX: 40,
+      startX: 40 + ox,
       startY: 72,
       spacingY: 16,
       hitWidth: 248,
@@ -1626,7 +1627,7 @@ export class SescExploreScene extends Phaser.Scene {
       .setDepth(d)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this, 22, 34, 276, 172, {
+    const panel = UIBuilder.drawPanel(this, centerX() - 138, 34, 276, 172, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: d + 1,
     });
@@ -1652,7 +1653,7 @@ export class SescExploreScene extends Phaser.Scene {
     ];
 
     const menu = UIBuilder.createMenu(this, items, {
-      startX: 46,
+      startX: centerX() - 114,
       startY: 78,
       spacingY: 22,
       hitWidth: 234,

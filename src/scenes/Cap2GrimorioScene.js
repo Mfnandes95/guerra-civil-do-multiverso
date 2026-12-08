@@ -567,23 +567,24 @@ export class Cap2GrimorioScene extends Phaser.Scene {
     AudioSystem.playConfirm(this);
     const d = 11600;
     const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setInteractive();
-    const panel = UIBuilder.drawPanel(this, 16, 16, 288, 206, { borderColor: PALETTE.NEON_VIOLET, depth: d + 1 });
+    const ox = Math.round((GAME_WIDTH - 288) / 2) - 16;
+    const panel = UIBuilder.drawPanel(this, 16 + ox, 16, 288, 206, { borderColor: PALETTE.NEON_VIOLET, depth: d + 1 });
     const title = UIBuilder.createText(this, centerX(), 24, 'MENU — MARCELO VITOR', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 3 });
 
     const statusGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    const hpLbl = UIBuilder.createText(this, 28, 38, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
-    const hpVal = UIBuilder.createText(this, 146, 38, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
-    const abLbl = UIBuilder.createText(this, 28, 50, 'AB', { color: PALETTE.NEON_VIOLET, depth: d + 3 });
-    const abVal = UIBuilder.createText(this, 146, 50, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.NEON_VIOLET, depth: d + 3 });
+    const hpLbl = UIBuilder.createText(this, 28 + ox, 38, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
+    const hpVal = UIBuilder.createText(this, 146 + ox, 38, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
+    const abLbl = UIBuilder.createText(this, 28 + ox, 50, 'AB', { color: PALETTE.NEON_VIOLET, depth: d + 3 });
+    const abVal = UIBuilder.createText(this, 146 + ox, 50, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.NEON_VIOLET, depth: d + 3 });
 
     const fren = this.player.getFrenesiInfo();
-    const frenTxt = UIBuilder.createText(this, 292, 38, `FRENESI: ${fren.frenesiPct}%`, { color: PALETTE.BRIGHT_RED, originX: 1, depth: d + 3 });
+    const frenTxt = UIBuilder.createText(this, 292 + ox, 38, `FRENESI: ${fren.frenesiPct}%`, { color: PALETTE.BRIGHT_RED, originX: 1, depth: d + 3 });
     const c2 = this.saveState.cap2;
     const memTag = c2.c2_sacrificedMemory === 'memoria_1' ? '+15%ATK' : c2.c2_sacrificedMemory === 'memoria_2' ? '-20%CD' : c2.c2_sacrificedMemory === 'memoria_3' ? '+25%VID' : 'Sem Pacto';
-    const memTxt = UIBuilder.createText(this, 292, 50, `${memTag} | $${this.saveState.coins ?? 25}`, { color: PALETTE.LIME, originX: 1, depth: d + 3 });
+    const memTxt = UIBuilder.createText(this, 292 + ox, 50, `${memTag} | $${this.saveState.coins ?? 25}`, { color: PALETTE.LIME, originX: 1, depth: d + 3 });
 
-    UIBuilder.drawBar(statusGfx, 46, 39, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
-    UIBuilder.drawBar(statusGfx, 46, 51, 94, 5, this.player.ultimate / 100, PALETTE.NEON_VIOLET);
+    UIBuilder.drawBar(statusGfx, 46 + ox, 39, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+    UIBuilder.drawBar(statusGfx, 46 + ox, 51, 94, 5, this.player.ultimate / 100, PALETTE.NEON_VIOLET);
 
     const menu = UIBuilder.createMenu(
       this,
@@ -596,7 +597,7 @@ export class Cap2GrimorioScene extends Phaser.Scene {
         { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
       ],
       {
-        startX: 40,
+        startX: 40 + ox,
         startY: 72,
         spacingY: 20,
         hitWidth: 248,
@@ -646,7 +647,7 @@ export class Cap2GrimorioScene extends Phaser.Scene {
     AudioSystem.playCancel(this);
 
     const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.80).setOrigin(0, 0).setScrollFactor(0).setDepth(11600).setInteractive();
-    const panel = UIBuilder.drawPanel(this, 44, 62, 232, 114, { borderColor: PALETTE.BRIGHT_RED, depth: 11601 });
+    const panel = UIBuilder.drawPanel(this, centerX() - 116, 62, 232, 114, { borderColor: PALETTE.BRIGHT_RED, depth: 11601 });
     const t1 = UIBuilder.createText(this, centerX(), 74, 'MARCELO VITOR CAIU!', { color: PALETTE.BRIGHT_RED, originX: 0.5, depth: 11603 });
     const t2 = UIBuilder.createText(this, centerX(), 92, 'As sombras cobraram o preço...', { color: PALETTE.CREAM, originX: 0.5, depth: 11603 });
 
@@ -686,7 +687,7 @@ export class Cap2GrimorioScene extends Phaser.Scene {
     if (this.endOverlayObjects.length > 0) return;
 
     const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.78).setOrigin(0, 0).setScrollFactor(0).setDepth(11500).setInteractive();
-    const panel = UIBuilder.drawPanel(this, 30, 50, 260, 138, { borderColor: PALETTE.BRIGHT_GOLD, depth: 11501 });
+    const panel = UIBuilder.drawPanel(this, centerX() - 130, 50, 260, 138, { borderColor: PALETTE.BRIGHT_GOLD, depth: 11501 });
     const t1 = UIBuilder.createText(this, centerX(), 62, 'CAPÍTULO 2 CONCLUÍDO!', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11503 });
     const t2 = UIBuilder.createText(this, centerX(), 78, 'O Grimório — Poder e Sacrifício', { color: PALETTE.NEON_VIOLET, originX: 0.5, depth: 11503 });
     const t3 = UIBuilder.createText(this, centerX(), 94, 'O Arquiteto agora observa Marcelo Vitor...', { color: PALETTE.CREAM, originX: 0.5, depth: 11503 });

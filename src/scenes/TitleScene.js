@@ -303,7 +303,7 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(50)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this, 42, 74, 236, 94, {
+    const panel = UIBuilder.drawPanel(this, centerX() - 118, 74, 236, 94, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: 52,
     });
@@ -326,7 +326,7 @@ export class TitleScene extends Phaser.Scene {
         { id: 'quit', label: 'ENCERRAR SESSÃO', enabled: true },
       ],
       {
-        startX: 100,
+        startX: centerX() - 60,
         startY: 122,
         spacingY: 18,
         hitWidth: 140,

@@ -143,7 +143,7 @@ class CutsceneSystemClass {
       .setDepth(11200);
 
     // Painel 1: Sesc ao entardecer (quadrinho pixel art)
-    const panel1 = UIBuilder.drawPanel(scene, 24, 18, 272, 134, {
+    const panel1 = UIBuilder.drawPanel(scene, centerX() - 136, 18, 272, 134, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: 11210,
     });
@@ -157,7 +157,7 @@ class CutsceneSystemClass {
     comicMid.destroy();
     panel1.destroy();
 
-    const panel2 = UIBuilder.drawPanel(scene, 48, 22, 224, 128, {
+    const panel2 = UIBuilder.drawPanel(scene, centerX() - 112, 22, 224, 128, {
       borderColor: PALETTE.CYAN,
       depth: 11210,
     });
@@ -335,7 +335,7 @@ class CutsceneSystemClass {
     await DialogSystem.show(scene, CENA3_FRAGMENTO_SURGE);
 
     // Fim do Prólogo -> Capítulo 1: Ato I — O Despertar do Traço
-    const card = UIBuilder.drawPanel(scene, 48, 84, 224, 54, {
+    const card = UIBuilder.drawPanel(scene, centerX() - 112, 84, 224, 54, {
       borderColor: PALETTE.CYAN,
       depth: 11200,
     });
