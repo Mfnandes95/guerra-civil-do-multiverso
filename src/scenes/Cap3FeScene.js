@@ -643,14 +643,14 @@ export class Cap3FeScene extends Phaser.Scene {
     const title = UIBuilder.createText(this, centerX(), 26, `MENU — ${this.player.getActiveHero().name}`, { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 3 });
 
     const gfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    const hpLbl = UIBuilder.createText(this, 28 + ox, 44, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
-    const hpVal = UIBuilder.createText(this, 146 + ox, 44, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
-    const ulLbl = UIBuilder.createText(this, 28 + ox, 56, 'UL', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
-    const ulVal = UIBuilder.createText(this, 146 + ox, 56, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
-    const coinTxt = UIBuilder.createText(this, 292 + ox, 44, `MOEDAS: ${this.saveState.coins ?? 25}`, { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 });
+    const hpLbl = UIBuilder.createText(this, 28 + ox, 38, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
+    const hpVal = UIBuilder.createText(this, 146 + ox, 38, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
+    const ulLbl = UIBuilder.createText(this, 28 + ox, 58, 'UL', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const ulVal = UIBuilder.createText(this, 146 + ox, 58, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const coinTxt = UIBuilder.createText(this, 292 + ox, 38, `MOEDAS: ${this.saveState.coins ?? 25}`, { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 });
 
-    UIBuilder.drawBar(gfx, 46 + ox, 45, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
-    UIBuilder.drawBar(gfx, 46 + ox, 57, 94, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
+    UIBuilder.drawBar(gfx, 46 + ox, 41, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+    UIBuilder.drawBar(gfx, 46 + ox, 58, 94, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
 
     const menu = UIBuilder.createMenu(
       this,

@@ -575,19 +575,21 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
     const title = UIBuilder.createText(this, centerX(), 24, 'MENU — MARCELO VITOR', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 3 });
 
     const statusGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    const hpLbl = UIBuilder.createText(this, 28 + ox, 41, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
-    const hpVal = UIBuilder.createText(this, 146 + ox, 41, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
-    const abLbl = UIBuilder.createText(this, 28 + ox, 50, 'ULT', { color: PALETTE.NEON_VIOLET, depth: d + 3 });
-    const abVal = UIBuilder.createText(this, 146 + ox, 50, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.NEON_VIOLET, depth: d + 3 });
+    const hpLbl = UIBuilder.createText(this, 28 + ox, 38, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
+    const hpVal = UIBuilder.createText(this, 146 + ox, 38, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
 
     const fren = this.player.getFrenesiInfo();
-    const frenTxt = UIBuilder.createText(this, 292 + ox, 38, `FRENESI: ${fren.frenesiPct}%`, { color: PALETTE.BRIGHT_RED, originX: 1, depth: d + 3 });
+    const frenTxt = UIBuilder.createText(this, 292 + ox, 52, `FRENESI: ${fren.frenesiPct}%`, { color: PALETTE.BRIGHT_RED, originX: 1, depth: d + 3 });
+
+    const abLbl = UIBuilder.createText(this, 28 + ox, 64, 'ULT', { color: PALETTE.NEON_VIOLET, depth: d + 3 });
+    const abVal = UIBuilder.createText(this, 146 + ox, 64, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.NEON_VIOLET, depth: d + 3 });
+
     const c2 = this.saveState.cap2;
     const memTag = c2.c2_sacrificedMemory === 'memoria_1' ? '+15%ATK' : c2.c2_sacrificedMemory === 'memoria_2' ? '-20%CD' : c2.c2_sacrificedMemory === 'memoria_3' ? '+25%VID' : 'Sem Pacto';
-    const memTxt = UIBuilder.createText(this, 292 + ox, 50, `${memTag} | $${this.saveState.coins ?? 25}`, { color: PALETTE.LIME, originX: 1, depth: d + 3 });
+    const memTxt = UIBuilder.createText(this, 292 + ox, 76, `${memTag} | $${this.saveState.coins ?? 25}`, { color: PALETTE.LIME, originX: 1, depth: d + 3 });
 
-    UIBuilder.drawBar(statusGfx, 46 + ox, 42, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
-    UIBuilder.drawBar(statusGfx, 46 + ox, 53, 94, 5, this.player.ultimate / 100, PALETTE.NEON_VIOLET);
+    UIBuilder.drawBar(statusGfx, 46 + ox, 41, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+    UIBuilder.drawBar(statusGfx, 46 + ox, 65, 94, 5, this.player.ultimate / 100, PALETTE.NEON_VIOLET);
 
     const menu = UIBuilder.createMenu(
       this,
