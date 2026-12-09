@@ -83,11 +83,14 @@ class Cap3BaseEnemy {
     }
 
     const len = Math.max(1, Math.hypot(dirX || 0, dirY || 0));
-    if (knockback > 0 && this.sprite.body) {
-      this.sprite.body.setVelocity(((dirX || 0) / len) * knockback, ((dirY || 0) / len) * knockback);
+    const effectiveKb = this.isBoss ? knockback * 0.25 : knockback;
+    if (effectiveKb > 0 && this.sprite.body) {
+      this.sprite.body.setVelocity(((dirX || 0) / len) * effectiveKb, ((dirY || 0) / len) * effectiveKb);
     }
-    this.state = 'hurt';
-    this.stateUntil = this.scene.time.now + 180;
+    if (!this.isBoss) {
+      this.state = 'hurt';
+      this.stateUntil = this.scene.time.now + 180;
+    }
     return dmg;
   }
 
@@ -300,17 +303,26 @@ export class SoldadoSantinaEnemy extends Cap3BaseEnemy {
 export class GeneralAurisdeteBoss extends Cap3BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'boss_fragmento', 'boss_fragmento', {
-      maxHp: 340,
-      damage: 16,
-      speed: 52,
+      maxHp: 680,
+      damage: 20,
+      speed: 60,
       isBoss: true,
       tint: PALETTE.ORANGE,
       size: 48,
-      scale: 1.25,
+      scale: 1.28,
     });
     this.isAurisdeteBoss = true;
     this.phase = 1;
-    this.nextActionAt = scene.time.now + 1500;
+    this.nextActionAt = scene.time.now + 1350;
+  }
+
+  rollBossDamage(baseDmg) {
+    const critChance = this.phase === 3 ? 0.35 : this.phase === 2 ? 0.28 : 0.20;
+    const isCrit = Math.random() < critChance;
+    return {
+      dmg: isCrit ? Math.round(baseDmg * 1.5) : baseDmg,
+      isCrit,
+    };
   }
 
   update(time, player) {
@@ -321,6 +333,7 @@ export class GeneralAurisdeteBoss extends Cap3BaseEnemy {
     if (this.phase === 1 && this.hp <= this.maxHp * 0.65) {
       this.phase = 2;
       this.shieldedByAurisdete = true;
+      this.speed = 64;
       this.sprite.setTint(PALETTE.BRIGHT_RED);
       this.scene.triggerAurisdetePhase2?.(this);
       return;
@@ -328,7 +341,8 @@ export class GeneralAurisdeteBoss extends Cap3BaseEnemy {
     if (this.phase === 2 && this.hp <= this.maxHp * 0.30) {
       this.phase = 3;
       this.shieldedByAurisdete = false;
-      this.sprite.setScale(1.42).setTint(PALETTE.BRIGHT_GOLD);
+      this.speed = 70;
+      this.sprite.setScale(1.45).setTint(PALETTE.BRIGHT_GOLD);
       this.scene.triggerAurisdetePhase3?.(this);
       return;
     }
@@ -343,33 +357,48 @@ export class GeneralAurisdeteBoss extends Cap3BaseEnemy {
     const dist = Math.hypot(dx, dy);
 
     if (time >= this.nextActionAt) {
-      this.nextActionAt = time + (this.phase === 3 ? 1350 : 1750);
-      if (dist < 62) {
-        // Martelo de Guerra em área!
-        const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 12, PALETTE.ORANGE, 0.35).setDepth(4);
+      this.nextActionAt = time + (this.phase === 3 ? 1200 : this.phase === 2 ? 1450 : 1600);
+      if (dist < 68) {
+        // Martelo de Guerra em área (com chance de golpe crítico!)
+        const { dmg, isCrit } = this.rollBossDamage(this.damage);
+        const ringColor = isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.ORANGE;
+        const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 12, ringColor, 0.4).setDepth(4);
+        if (isCrit) {
+          this.spawnPopup('GOLPE CRÍTICO!', PALETTE.BRIGHT_GOLD);
+        }
         this.scene.tweens.add({
           targets: ring,
-          scale: 4.0,
+          scale: isCrit ? 4.4 : 4.0,
           alpha: 0,
-          duration: 360,
+          duration: 380,
           onComplete: () => {
             ring.destroy();
             if (!this.alive || !player?.sprite?.active) return;
-            if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y) <= 56) {
-              player.takeDamage(this.damage, this);
+            if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y) <= 60) {
+              if (isCrit) {
+                AudioSystem.playHeavy(this.scene);
+                this.scene.cameras.main.shake(180, 0.01);
+              }
+              player.takeDamage(dmg, this);
             }
           },
         });
       } else {
         const ang = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 10, player.sprite.x, player.sprite.y - 6);
-        [-0.25, 0, 0.25].forEach((off) => {
+        const { dmg, isCrit } = this.rollBossDamage(16);
+        const spread = this.phase === 3 ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.25, 0, 0.25];
+        const projSpeed = this.phase === 3 ? 158 : 145;
+        if (isCrit) {
+          this.spawnPopup('DISPARO CRÍTICO!', PALETTE.BRIGHT_GOLD);
+        }
+        spread.forEach((off) => {
           this.scene.spawnCap3Projectile(
             this.sprite.x,
             this.sprite.y - 10,
-            Math.cos(ang + off) * 140,
-            Math.sin(ang + off) * 140,
-            13,
-            PALETTE.BRIGHT_RED
+            Math.cos(ang + off) * projSpeed,
+            Math.sin(ang + off) * projSpeed,
+            dmg,
+            isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.BRIGHT_RED
           );
         });
       }

@@ -663,6 +663,7 @@ export class Cap2QuestController {
     c2.c2_guardiaoDefeated = true;
     c2.c2_chapter2Complete = true;
     this.scene.syncSaveFromPlayer();
+    SaveSystem.unlockFreeRoam(2);
 
     await Cap2CutsceneSystem.playPactoSupremoFinisher(this.scene, this.scene.player, boss);
     await Cap2CutsceneSystem.playCena5EndingCutscene(this.scene, this.scene.player, c2.c2_sacrificedMemory);

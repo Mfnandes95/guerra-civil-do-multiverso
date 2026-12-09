@@ -103,6 +103,7 @@ export class Cap3FeScene extends Phaser.Scene {
     });
 
     this.physics.add.collider(this.player.sprite, this.wallBodies);
+    this.cameras.main.fadeIn(500, 0, 0, 0);
     this.cameras.main.setRoundPixels(true);
     this.cameras.main.startFollow(this.player.sprite, true, 0.16, 0.16);
 
@@ -523,15 +524,50 @@ export class Cap3FeScene extends Phaser.Scene {
 
     this.c3.c3_complete = true;
     SaveSystem.persist(this.saveState);
+    SaveSystem.unlockFreeRoam(3);
     this.inCutscene = false;
 
-    const panel = UIBuilder.drawPanel(this, centerX() - 128, 54, 256, 132, { borderColor: PALETTE.BRIGHT_GOLD, depth: 11501 });
-    const f1 = UIBuilder.createText(this, centerX(), 68, 'FIM DA PARTE 1!', { size: 16, color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11503 });
-    const f2 = UIBuilder.createText(this, centerX(), 92, 'O Último Dia no Sesc — Concluído', { color: PALETTE.CYAN, originX: 0.5, depth: 11503 });
-    const menu = UIBuilder.createMenu(this, [{ id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true }], {
-      startX: centerX() - 62, startY: 126, spacingY: 22, hitWidth: 140, depth: 11505,
-      onSelect: () => this.scene.start('TitleScene'),
-    });
+    const panel = UIBuilder.drawPanel(this, centerX() - 134, 42, 268, 152, { borderColor: PALETTE.BRIGHT_GOLD, depth: 11501 });
+    const f1 = UIBuilder.createText(this, centerX(), 54, 'FIM DO EPISÓDIO 1!', { size: 16, color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11503 });
+    const f2 = UIBuilder.createText(this, centerX(), 76, 'O Último Dia no Sesc — Modo Livre Liberado!', { color: PALETTE.CYAN, originX: 0.5, depth: 11503 });
+    const menu = UIBuilder.createMenu(
+      this,
+      [
+        { id: 'ep2', label: 'CONTINUAR PARA EPISÓDIO 2', enabled: true },
+        { id: 'freeroam', label: 'MODO LIVRE — SESC ABERTO', enabled: true },
+        { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
+      ],
+      {
+        startX: centerX() - 88,
+        startY: 102,
+        spacingY: 22,
+        hitWidth: 190,
+        depth: 11505,
+        onSelect: (opt) => {
+          this.cameras.main.fadeOut(400, 0, 0, 0);
+          this.cameras.main.once('camerafadeoutcomplete', () => {
+            if (opt.id === 'ep2') {
+              SaveSystem.startEpisode2FromCurrent();
+              this.scene.start('Ep2AcrelandiaScene');
+            } else if (opt.id === 'freeroam') {
+              const st = SaveSystem.load() || SaveSystem.createNewSave('marcelo_lima');
+              st.activeChapter = 1;
+              st.areaId = 'sesc_patio_central';
+              st.position = { x: 240, y: 210 };
+              st.facing = 'down';
+              st.flags.prologueCompleted = true;
+              st.flags.ato1SkirmishDone = true;
+              st.flags.ponteDesenhada = true;
+              st.flags.chapter1Complete = true;
+              SaveSystem.setActiveState(st);
+              this.scene.start('SescExploreScene', { fromContinue: true, freeRoam: true });
+            } else {
+              this.scene.start('TitleScene');
+            }
+          });
+        },
+      }
+    );
     this.endOverlayObjects = [bg, panel, f1, f2, menu];
   }
 

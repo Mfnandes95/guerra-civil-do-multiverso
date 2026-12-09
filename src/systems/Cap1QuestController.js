@@ -854,6 +854,7 @@ export const Cap1QuestController = {
       equipment: scene.saveState.equipment,
       flags: scene.saveState.flags,
     });
+    SaveSystem.unlockFreeRoam(1);
 
     await CutsceneSystem.playChapter1EndingCutscene(scene, scene.player);
     await CutsceneSystem.playChapter1ToChapter2Transition(scene);

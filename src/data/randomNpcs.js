@@ -57,6 +57,61 @@ export const RANDOM_NPCS_BY_MAP = {
         },
       ],
     },
+    {
+      id: 'aluno_patio_3',
+      name: 'Estudante Gabriel',
+      variant: 3,
+      x: 118,
+      y: 158,
+      patrol: [
+        { x: 118, y: 158 },
+        { x: 118, y: 214 },
+      ],
+      onlyInPrologue: true,
+      lines: [
+        {
+          speaker: 'Estudante Gabriel',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.CYAN,
+          text: 'A escola principal tá aberta hoje! Se quiser dar uma passada nas salas do Bloco A ou na Biblioteca antes do jogo, tá liberado.',
+        },
+      ],
+    },
+    {
+      id: 'aluna_patio_4',
+      name: 'Aluna Letícia',
+      variant: 0,
+      x: 428,
+      y: 146,
+      patrol: [
+        { x: 428, y: 146 },
+        { x: 468, y: 146 },
+      ],
+      lines: [
+        {
+          speaker: 'Aluna Letícia',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.LIME,
+          text: 'Você viu a galera reunida na quadra? Dizem que o jogo de hoje vai ser relâmpago, 30 segundos de pura adrenalina!',
+        },
+      ],
+    },
+    {
+      id: 'seguranca_patio',
+      name: 'Seu Roberto (Porteiro)',
+      variant: 2,
+      x: 272,
+      y: 136,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Seu Roberto (Porteiro)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.CREAM,
+          text: 'Boa tarde, campeão! O Bloco A tá destrancado hoje. Só não vai correr no corredor que o chão tá encerado!',
+        },
+      ],
+    },
   ],
 
   sesc_norte_jardim: [
@@ -117,6 +172,25 @@ export const RANDOM_NPCS_BY_MAP = {
         },
       ],
     },
+    {
+      id: 'aluna_sofia_coberta',
+      name: 'Aluna Sofia',
+      variant: 0,
+      x: 232,
+      y: 168,
+      patrol: [
+        { x: 210, y: 168 },
+        { x: 268, y: 168 },
+      ],
+      lines: [
+        {
+          speaker: 'Aluna Sofia',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'O cheiro do salgado da Tia Sandra tá atravessando a área coberta inteira! Impossível estudar assim.',
+        },
+      ],
+    },
   ],
 
   quadra_sesc: [
@@ -137,6 +211,23 @@ export const RANDOM_NPCS_BY_MAP = {
           portrait: PORTRAITS.NPC,
           color: PALETTE.ORANGE,
           text: 'Aí, Lima, se o Felipe tomar mais um frango hoje a gente aposenta ele e bota um cone no gol.',
+        },
+      ],
+    },
+    {
+      id: 'torcedora_julia',
+      name: 'Aluna Júlia',
+      variant: 0,
+      x: 112,
+      y: 222,
+      patrol: [],
+      onlyInPrologue: true,
+      lines: [
+        {
+          speaker: 'Aluna Júlia',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.LIME,
+          text: 'Vai lá, Lima! Mete um golaço no canto com o chute carregado que o goleiro deles não pega nem reza braba!',
         },
       ],
     },
@@ -233,6 +324,43 @@ export const RANDOM_NPCS_BY_MAP = {
       ],
     },
     {
+      id: 'aluno_corredor_2',
+      name: 'Aluno Matheus',
+      variant: 1,
+      x: 300,
+      y: 120,
+      patrol: [
+        { x: 270, y: 120 },
+        { x: 356, y: 120 },
+      ],
+      onlyInPrologue: true,
+      lines: [
+        {
+          speaker: 'Aluno Matheus',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.SKY_HORIZON,
+          text: 'Tô tentando terminar o resumo de história antes de ir pra quadra, mas a Profa. Helena passou 40 páginas!',
+        },
+      ],
+    },
+    {
+      id: 'zelador_bloco_a',
+      name: 'Seu Marcos (Zelador)',
+      variant: 2,
+      x: 84,
+      y: 80,
+      patrol: [],
+      onlyInPrologue: true,
+      lines: [
+        {
+          speaker: 'Seu Marcos (Zelador)',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Ô moleque, se vir alguém rabiscando os armários do Bloco A, me avisa! Acabei de limpar tudo.',
+        },
+      ],
+    },
+    {
       id: 'aluno_refugiado_1',
       name: 'Aluno Protegido',
       variant: 1,
@@ -271,6 +399,22 @@ export const RANDOM_NPCS_BY_MAP = {
           portrait: PORTRAITS.NPC,
           color: PALETTE.BRIGHT_GOLD,
           text: 'Peguei um salgado extra ali do lado, leva na mochila e come pelo Menu [Esc] quando tiver apanhando!',
+        },
+      ],
+    },
+    {
+      id: 'aluno_cantina_fome',
+      name: 'Aluno Cauã',
+      variant: 1,
+      x: 96,
+      y: 136,
+      patrol: [],
+      lines: [
+        {
+          speaker: 'Aluno Cauã',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.ORANGE,
+          text: 'Coxinha de frango com catupiry da Tia Sandra devia ser patrimônio da humanidade, na moral.',
         },
       ],
     },

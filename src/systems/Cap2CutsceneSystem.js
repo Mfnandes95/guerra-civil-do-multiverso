@@ -496,12 +496,18 @@ class Cap2CutsceneSystemClass {
       depth: 11220,
     });
     AudioSystem.playConfirm(scene);
-    await this.wait(scene, 2100);
+    await this.wait(scene, 1900);
+
+    // Fade suave do cartão para preto sólido antes da troca de cena (sem corte brusco)
+    scene.tweens.add({
+      targets: [t1.main, t1.shadow, t2.main, t2.shadow].filter(Boolean),
+      alpha: 0,
+      duration: 500,
+    });
+    await this.wait(scene, 550);
 
     t1.destroy();
     t2.destroy();
-    bg.destroy();
-    await bars.close();
     this.isPlaying = false;
   }
 }

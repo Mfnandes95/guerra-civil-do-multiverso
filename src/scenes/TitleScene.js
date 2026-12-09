@@ -112,11 +112,13 @@ export class TitleScene extends Phaser.Scene {
       this,
       centerX(),
       51,
-      existingSave?.activeChapter === 3
+      existingSave?.activeChapter === 4
+        ? 'EPISÓDIO 2 — ACRELÂNDIA'
+        : existingSave?.activeChapter === 3
         ? 'CAPÍTULO 3 — A FÉ DO SEMINARISTA'
         : existingSave?.activeChapter === 2
         ? 'CAPÍTULO 2 — O GRIMÓRIO'
-        : 'ATO 1 — SESC (CAPS. 1, 2 & 3)',
+        : 'EPISÓDIOS 1 & 2 — SESC / ACRELÂNDIA',
       {
         color: PALETTE.CYAN,
         originX: 0.5,
@@ -137,7 +139,8 @@ export class TitleScene extends Phaser.Scene {
     this.mainMenu = UIBuilder.createMenu(
       this,
       [
-        { id: 'new_game', label: 'NOVO JOGO', enabled: true },
+        { id: 'new_game', label: 'NOVO JOGO (EP. 1)', enabled: true },
+        { id: 'episode_2', label: 'EPISÓDIO 2: ACRELÂNDIA', tag: 'NOVO', enabled: true },
         { id: 'continue', label: 'CONTINUAR', tag: hasSave ? 'SALVO' : 'VAZIO', enabled: hasSave },
         { id: 'free_roam', label: 'MODO LIVRE', tag: hasFreeRoam ? 'ABERTO' : 'BLOQ.', enabled: hasFreeRoam },
         { id: 'difficulty', label: 'DIFICULDADE', tag: SaveSystem.getDifficultyLabel(), enabled: true },
@@ -147,8 +150,8 @@ export class TitleScene extends Phaser.Scene {
       ],
       {
         startX: menuPanelX + 24,
-        startY: 73,
-        spacingY: 14,
+        startY: 70,
+        spacingY: 13,
         hitWidth: menuPanelW - 34,
         depth: 12,
         initialIndex: hasSave ? 1 : 0,
@@ -238,6 +241,10 @@ export class TitleScene extends Phaser.Scene {
       case 'new_game':
         this.scene.start('CharacterSelectScene', { mode: 'new' });
         break;
+      case 'episode_2':
+        SaveSystem.startEpisode2FromCurrent();
+        this.scene.start('Ep2AcrelandiaScene');
+        break;
       case 'continue': {
         const loaded = SaveSystem.load();
         if (!loaded) {
@@ -246,7 +253,9 @@ export class TitleScene extends Phaser.Scene {
           return;
         }
         SaveSystem.setActiveState(loaded);
-        if (loaded.activeChapter === 3 || loaded.selectedCharacterId === 'marcelo_alves') {
+        if (loaded.activeChapter === 4) {
+          this.scene.start('Ep2AcrelandiaScene', { fromContinue: true });
+        } else if (loaded.activeChapter === 3 || loaded.selectedCharacterId === 'marcelo_alves') {
           this.scene.start('Cap3FeScene', { fromContinue: true });
         } else if (loaded.activeChapter === 2 || loaded.selectedCharacterId === 'marcelo_vitor') {
           this.scene.start('Cap2GrimorioScene', { fromContinue: true });
@@ -256,17 +265,7 @@ export class TitleScene extends Phaser.Scene {
         break;
       }
       case 'free_roam': {
-        const st = SaveSystem.load() || SaveSystem.createNewSave('marcelo_lima');
-        st.activeChapter = 1;
-        st.areaId = 'sesc_patio_central';
-        st.position = { x: 240, y: 210 };
-        st.facing = 'down';
-        st.flags.prologueCompleted = true;
-        st.flags.ato1SkirmishDone = true;
-        st.flags.ponteDesenhada = true;
-        st.flags.chapter1Complete = true;
-        SaveSystem.setActiveState(st);
-        this.scene.start('SescExploreScene', { fromContinue: true, freeRoam: true });
+        this.openFreeRoamModal();
         break;
       }
       case 'difficulty': {
@@ -396,5 +395,96 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard.once('keydown-Z', onPowerKey);
     this.input.keyboard.once('keydown-SPACE', onPowerKey);
     cover.setInteractive().once('pointerdown', restartTitle);
+  }
+
+  openFreeRoamModal() {
+    if (this.isExitModalOpen) return;
+    this.isExitModalOpen = true;
+    this.mainMenu.setEnabled(false);
+
+    const st = SaveSystem.load() || SaveSystem.createNewSave('marcelo_lima');
+    const freeList = Array.isArray(st.freeRoamChapters) ? st.freeRoamChapters : [];
+    const cap1Open = freeList.includes(1) || Boolean(st.flags?.chapter1Complete);
+    const cap2Open = freeList.includes(2) || Boolean(st.cap2?.c2_chapter2Complete);
+    const cap3Open = freeList.includes(3) || Boolean(st.cap3?.c3_complete);
+
+    const backdrop = this.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.72)
+      .setOrigin(0, 0)
+      .setDepth(50);
+
+    const mw = 252;
+    const mx = Math.round(centerX() - mw / 2);
+    const panel = UIBuilder.drawPanel(this, mx, 54, mw, 126, {
+      borderColor: PALETTE.CYAN,
+      depth: 52,
+    });
+
+    const title = UIBuilder.createText(this, centerX(), 64, 'MUNDO ABERTO — CAPÍTULOS', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: 54,
+    });
+
+    const modalMenu = UIBuilder.createMenu(
+      this,
+      [
+        { id: 'cap1', label: 'CAP. 1 — SESC COMPLETO', tag: cap1Open ? 'LIVRE' : 'BLOQ.', enabled: cap1Open },
+        { id: 'cap2', label: 'CAP. 2 — BLOCO B', tag: cap2Open ? 'LIVRE' : 'BLOQ.', enabled: cap2Open },
+        { id: 'cap3', label: 'CAP. 3 — INCURSÃO SESC', tag: cap3Open ? 'LIVRE' : 'BLOQ.', enabled: cap3Open },
+        { id: 'back', label: 'VOLTAR', enabled: true },
+      ],
+      {
+        startX: mx + 22,
+        startY: 84,
+        spacingY: 20,
+        hitWidth: mw - 36,
+        depth: 56,
+        onSelect: (opt, _idx, allowed) => {
+          if (!allowed) {
+            UIBuilder.showToast(this, 'Conclua este capítulo para liberar!', PALETTE.BRIGHT_RED, 198);
+            return;
+          }
+          if (opt.id === 'back') {
+            this.closeExitModal();
+            return;
+          }
+          this.cameras.main.fadeOut(350, 0, 0, 0);
+          this.cameras.main.once('camerafadeoutcomplete', () => {
+            if (opt.id === 'cap1') {
+              st.activeChapter = 1;
+              st.areaId = 'sesc_patio_central';
+              st.position = { x: 240, y: 210 };
+              st.facing = 'down';
+              st.flags.prologueCompleted = true;
+              st.flags.ato1SkirmishDone = true;
+              st.flags.ponteDesenhada = true;
+              st.flags.chapter1Complete = true;
+              SaveSystem.setActiveState(st);
+              this.scene.start('SescExploreScene', { fromContinue: true, freeRoam: true });
+            } else if (opt.id === 'cap2') {
+              st.activeChapter = 2;
+              st.areaId = 'bloco_b_corredor';
+              st.position = { x: 48, y: 112 };
+              st.facing = 'right';
+              st.selectedCharacterId = 'marcelo_vitor';
+              SaveSystem.setActiveState(st);
+              this.scene.start('Cap2GrimorioScene', { fromContinue: true, freeRoam: true });
+            } else if (opt.id === 'cap3') {
+              st.activeChapter = 3;
+              st.areaId = 'patio_incursao';
+              st.position = { x: 224, y: 224 };
+              st.facing = 'up';
+              st.selectedCharacterId = 'marcelo_alves';
+              st.cap3.c3_part2Started = true;
+              SaveSystem.setActiveState(st);
+              this.scene.start('Cap3FeScene', { fromContinue: true, freeRoam: true, part: 2 });
+            }
+          });
+        },
+      }
+    );
+
+    this.exitOverlayObjects = [backdrop, panel, title, modalMenu];
   }
 }

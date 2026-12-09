@@ -389,7 +389,10 @@ export class SescExploreScene extends Phaser.Scene {
         const isBridgePos = Boolean(mapData.bridgeTiles?.some((b) => b.rx === c && b.ry === r));
 
         let tileIdx = rawTile === -39 ? 12 : rawTile;
-        if (isBridgePos && flags.ponteDesenhada) {
+        if (tileIdx === 36 && !flags.prologueCompleted) {
+          // Durante o Prólogo, o piso do Bloco A está intacto (sem fenda ainda)
+          tileIdx = 34;
+        } else if (isBridgePos && flags.ponteDesenhada) {
           tileIdx = 37;
         }
 

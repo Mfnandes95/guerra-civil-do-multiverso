@@ -580,12 +580,18 @@ class CutsceneSystemClass {
       depth: 11220,
     });
     AudioSystem.playPact(scene);
-    await this.wait(scene, 2100);
+    await this.wait(scene, 1900);
+
+    // Fade suave do cartão para preto sólido antes da troca de cena (sem corte brusco)
+    scene.tweens.add({
+      targets: [capTitle.main, capTitle.shadow, capSub.main, capSub.shadow].filter(Boolean),
+      alpha: 0,
+      duration: 500,
+    });
+    await this.wait(scene, 550);
 
     capTitle.destroy();
     capSub.destroy();
-    bg.destroy();
-    await bars.close();
     this.isPlaying = false;
   }
 }

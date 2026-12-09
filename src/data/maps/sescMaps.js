@@ -126,7 +126,6 @@ export const SESC_MAPS = {
         x: 252, y: 78, w: 40, h: 28,
         targetMap: 'corredores_bloco_a', targetX: 138, targetY: 192, targetFacing: 'up',
         label: 'Corredores Bloco A',
-        requiresChapter1: true,
       },
       {
         x: 0, y: 172, w: 26, h: 38,

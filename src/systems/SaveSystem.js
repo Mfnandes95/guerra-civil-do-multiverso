@@ -99,6 +99,40 @@ function defaultCap3Flags() {
   };
 }
 
+function defaultEp2Flags() {
+  return {
+    prologoCena1Seen: false,
+    entradaSescSeen: false,
+    portalAberto: false,
+    pracaIntroSeen: false,
+    pracaBotsDone: false,
+    donaMartaFreed: false,
+    pocoIntroSeen: false,
+    pocoDone: false,
+    mercadoIntroSeen: false,
+    mercadoDone: false,
+    casaLimaPortaoSeen: false,
+    casaLimaDone: false,
+    estacaoArconteDone: false,
+    hospitalPotionsTaken: false,
+    avenidaProfessoraDone: false,
+    prefeituraSaguaoSeen: false,
+    prefeituraBotsDone: false,
+    boletoFreed: false,
+    galeriaDone: false,
+    prefeitoDefeated: false,
+    cofreDone: false,
+    cap3Started: false,
+    escudoAtivado: false,
+    transmissoresDone: false,
+    vexDefeated: false,
+    ep2Complete: false,
+    civisResgatados: [],
+    cristais: [],
+    documentos: [],
+  };
+}
+
 class SaveSystemClass {
   constructor() {
     this.activeState = null;
@@ -143,6 +177,7 @@ class SaveSystemClass {
       flags: defaultFlags(),
       cap2: defaultCap2Flags(),
       cap3: defaultCap3Flags(),
+      ep2: defaultEp2Flags(),
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -206,6 +241,33 @@ class SaveSystemClass {
     return nextState;
   }
 
+  startEpisode2FromCurrent() {
+    const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const unlocked = Array.from(new Set([...(base.unlockedCharacters || []), 'marcelo_lima', 'marcelo_vitor', 'marcelo_alves', 'marcos']));
+    const nextState = {
+      ...base,
+      version: 4,
+      part: 5,
+      activeChapter: 4,
+      chapter: 4,
+      chapterName: 'Ep. 2 — Acrelândia',
+      areaId: 'ep2_sesc_patio',
+      facing: 'up',
+      selectedCharacterId: 'marcos',
+      unlockedCharacters: unlocked,
+      hp: 160,
+      maxHp: 160,
+      potions: 4,
+      ultimate: 0,
+      position: { x: 184, y: 140 },
+      ep2: defaultEp2Flags(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.activeState = nextState;
+    this.persist(nextState);
+    return nextState;
+  }
+
   load() {
     try {
       const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
@@ -242,6 +304,8 @@ class SaveSystemClass {
         parsed.equipment = { ...defaultEquipment(), ...(parsed.equipment || {}) };
         parsed.flags = { ...defaultFlags(), ...(parsed.flags || {}) };
         parsed.cap2 = { ...defaultCap2Flags(), ...(parsed.cap2 || {}) };
+        parsed.cap3 = { ...defaultCap3Flags(), ...(parsed.cap3 || {}) };
+        parsed.ep2 = { ...defaultEp2Flags(), ...(parsed.ep2 || {}) };
       }
 
       this.activeState = parsed;

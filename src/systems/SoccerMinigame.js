@@ -21,9 +21,10 @@ export const SoccerMinigame = {
 
       let scoreHome = 1;
       let scoreAway = 1;
-      let remainingMs = 90000;
+      let remainingMs = 30000;
       let halfSwitched = false;
       let resetLockUntil = scene.time.now + 700;
+      let oppKickCooldownUntil = 0;
 
       // Placar estilo SNES no topo
       const hudPanel = UIBuilder.drawPanel(scene, centerX() - 118, 4, 236, 30, {
@@ -82,9 +83,8 @@ export const SoccerMinigame = {
 
       const refreshScore = () => {
         const secs = Math.max(0, Math.ceil(remainingMs / 1000));
-        const half = remainingMs > 45000 ? '1ºT' : '2ºT';
-        scoreTxt.setText(`SESC ${scoreHome} x ${scoreAway} RIVAl`.replace('RIVAl', 'OUTROS'));
-        clockTxt.setText(`${half}  ${secs}s`);
+        scoreTxt.setText(`SESC ${scoreHome} x ${scoreAway} OUTROS`);
+        clockTxt.setText(`TEMPO  ${secs}s`);
       };
       refreshScore();
 
@@ -122,10 +122,10 @@ export const SoccerMinigame = {
       const onUpdate = (time, delta) => {
         if (scene.isPaused) return;
         remainingMs -= delta;
-        if (!halfSwitched && remainingMs <= 45000) {
+        if (!halfSwitched && remainingMs <= 15000) {
           halfSwitched = true;
           AudioSystem.playWhistle(scene);
-          UIBuilder.showToast(scene, '2º TEMPO! Vai pra cima!', PALETTE.BRIGHT_GOLD, 44);
+          UIBuilder.showToast(scene, '15s RESTANTES! Vai pra cima!', PALETTE.BRIGHT_GOLD, 44);
         }
 
         if (remainingMs <= 0) {
@@ -148,10 +148,10 @@ export const SoccerMinigame = {
         }
 
         if (time < dashUntil) {
-          player.sprite.body.setVelocity(dashDir.x * 215, dashDir.y * 215);
+          player.sprite.body.setVelocity(dashDir.x * 230, dashDir.y * 230);
         } else if (vx !== 0 || vy !== 0) {
           const len = Math.hypot(vx, vy);
-          player.sprite.body.setVelocity((vx / len) * 124, (vy / len) * 124);
+          player.sprite.body.setVelocity((vx / len) * 140, (vy / len) * 140);
           if (Math.abs(vx) > Math.abs(vy)) player.setDirection(vx < 0 ? 'left' : 'right');
           else player.setDirection(vy < 0 ? 'up' : 'down');
           player.playAction('walk');
@@ -198,36 +198,38 @@ export const SoccerMinigame = {
           }
         }
 
-        // Condução natural ao encostar na bola
+        // Condução natural ao encostar na bola (controle suave e preciso)
         const distPlayerBall = Phaser.Math.Distance.Between(player.sprite.x, player.sprite.y - 4, ball.x, ball.y);
-        if (distPlayerBall < 15 && time > resetLockUntil) {
-          const pushX = (ball.x - player.sprite.x) * 6 + player.sprite.body.velocity.x * 0.9;
-          const pushY = (ball.y - (player.sprite.y - 4)) * 6 + player.sprite.body.velocity.y * 0.9;
+        if (distPlayerBall < 19 && time > resetLockUntil) {
+          const pushX = (ball.x - player.sprite.x) * 5.2 + player.sprite.body.velocity.x * 1.05;
+          const pushY = (ball.y - (player.sprite.y - 4)) * 5.2 + player.sprite.body.velocity.y * 1.05;
           ball.body.setVelocity(pushX, pushY);
         }
 
         // Botões do futebol: Z Passe, X Chute Carregado, C Desarme
         if (Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('light')) {
-          if (distPlayerBall < 28) {
+          if (distPlayerBall < 32) {
             const target = vitor.x > marcos.x ? vitor : marcos;
             const ang = Phaser.Math.Angle.Between(ball.x, ball.y, target.x, target.y);
-            kickBall(Math.cos(ang) * 195, Math.sin(ang) * 195);
+            kickBall(Math.cos(ang) * 215, Math.sin(ang) * 215);
           }
         } else if (Phaser.Input.Keyboard.JustDown(keys.x) || GamepadSystem.justPressed('heavy')) {
-          if (distPlayerBall < 30) {
-            const ang = Phaser.Math.Angle.Between(ball.x, ball.y, 376, 136);
-            kickBall(Math.cos(ang) * 265, Math.sin(ang) * 265);
+          if (distPlayerBall < 36) {
+            // Mira inteligente no canto oposto ao goleiro adversário!
+            const aimY = oppGk.y > 136 ? 108 : 164;
+            const ang = Phaser.Math.Angle.Between(ball.x, ball.y, 378, aimY);
+            kickBall(Math.cos(ang) * 310, Math.sin(ang) * 310);
             GamepadSystem.rumble(0.4, 80);
           }
         } else if (Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('cancel')) {
-          if (time > dashUntil + 220) {
+          if (time > dashUntil + 200) {
             dashUntil = time + 170;
             const len = Math.hypot(vx, vy);
             if (len > 0) dashDir = { x: vx / len, y: vy / len };
             else dashDir = player.getFacingVector();
             AudioSystem.playDodge(scene);
-            if (distPlayerBall < 26) {
-              kickBall(dashDir.x * 165, dashDir.y * 165);
+            if (distPlayerBall < 30) {
+              kickBall(dashDir.x * 195, dashDir.y * 195);
             }
           }
         }
@@ -244,32 +246,38 @@ export const SoccerMinigame = {
           sp.setDepth(sp.y);
         };
 
-        // Goleiros acompanham Y da bola
-        moveToward(felipe, 52, Phaser.Math.Clamp(ball.y, COURT.goalTop + 8, COURT.goalBot - 8), 88);
-        moveToward(oppGk, 362, Phaser.Math.Clamp(ball.y, COURT.goalTop + 8, COURT.goalBot - 8), 72);
+        // Goleiros acompanham Y da bola (Felipe muito mais seguro; goleiro rival mais vulnerável)
+        moveToward(felipe, 54, Phaser.Math.Clamp(ball.y, COURT.goalTop + 6, COURT.goalBot - 6), 128);
+        moveToward(oppGk, 362, Phaser.Math.Clamp(ball.y, COURT.goalTop + 10, COURT.goalBot - 10), 50);
 
-        if (Phaser.Math.Distance.Between(felipe.x, felipe.y, ball.x, ball.y) < 16) {
-          kickBall(195, Phaser.Math.Between(-75, 75));
+        if (Phaser.Math.Distance.Between(felipe.x, felipe.y, ball.x, ball.y) < 22) {
+          kickBall(230, Phaser.Math.Between(-65, 65));
         }
-        if (Phaser.Math.Distance.Between(oppGk.x, oppGk.y, ball.x, ball.y) < 15) {
-          kickBall(-170, Phaser.Math.Between(-70, 70));
+        if (Phaser.Math.Distance.Between(oppGk.x, oppGk.y, ball.x, ball.y) < 12) {
+          kickBall(-145, Phaser.Math.Between(-60, 60));
         }
 
         // Vitor e Marcos apoiam ataque
-        moveToward(vitor, Math.min(340, Math.max(160, ball.x + 28)), Math.max(85, ball.y - 24), 76);
-        moveToward(marcos, Math.min(320, Math.max(120, ball.x - 10)), Math.min(200, ball.y + 26), 72);
-        if (Phaser.Math.Distance.Between(vitor.x, vitor.y, ball.x, ball.y) < 15 && time > resetLockUntil) {
-          const ang = Phaser.Math.Angle.Between(ball.x, ball.y, 376, 136);
-          kickBall(Math.cos(ang) * 215, Math.sin(ang) * 215);
+        moveToward(vitor, Math.min(344, Math.max(175, ball.x + 32)), Math.max(85, ball.y - 22), 86);
+        moveToward(marcos, Math.min(320, Math.max(130, ball.x - 10)), Math.min(200, ball.y + 24), 80);
+        if (Phaser.Math.Distance.Between(vitor.x, vitor.y, ball.x, ball.y) < 17 && time > resetLockUntil) {
+          const aimY = oppGk.y > 136 ? 108 : 164;
+          const ang = Phaser.Math.Angle.Between(ball.x, ball.y, 378, aimY);
+          kickBall(Math.cos(ang) * 255, Math.sin(ang) * 255);
         }
 
-        // Adversários perseguem a bola e chutam para a esquerda
-        moveToward(opp1, ball.x + 8, ball.y, 64);
-        moveToward(opp2, Math.max(200, ball.x + 36), Phaser.Math.Clamp(ball.y + 18, 84, 200), 60);
+        // Adversários perseguem a bola com menos pressão e chutes mais fracos
+        moveToward(opp1, ball.x + 12, ball.y, 48);
+        moveToward(opp2, Math.max(210, ball.x + 42), Phaser.Math.Clamp(ball.y + 18, 84, 200), 44);
         [opp1, opp2].forEach((opp) => {
-          if (Phaser.Math.Distance.Between(opp.x, opp.y, ball.x, ball.y) < 14 && time > resetLockUntil) {
+          if (
+            Phaser.Math.Distance.Between(opp.x, opp.y, ball.x, ball.y) < 13 &&
+            time > resetLockUntil &&
+            time > oppKickCooldownUntil
+          ) {
+            oppKickCooldownUntil = time + 650;
             const ang = Phaser.Math.Angle.Between(ball.x, ball.y, 40, Phaser.Math.Between(104, 168));
-            kickBall(Math.cos(ang) * 165, Math.sin(ang) * 165);
+            kickBall(Math.cos(ang) * 125, Math.sin(ang) * 125);
           }
         });
 

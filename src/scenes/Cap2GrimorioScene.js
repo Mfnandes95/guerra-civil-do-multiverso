@@ -91,6 +91,7 @@ export class Cap2GrimorioScene extends Phaser.Scene {
 
     this.cameras.main.setRoundPixels(true);
     this.cameras.main.startFollow(this.player.sprite, true, 0.16, 0.16);
+    this.cameras.main.fadeIn(500, 0, 0, 0);
 
     this.setupKeys();
     this.createHud();
