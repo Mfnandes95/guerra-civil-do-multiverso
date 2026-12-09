@@ -440,12 +440,17 @@ export class SescExploreScene extends Phaser.Scene {
         if (SOLID_TILES.has(tileIdx)) {
           const wallZone = this.add.zone(px, py, TILE_SIZE, TILE_SIZE);
           this.wallBodies.add(wallZone);
+          if (wallZone.body) {
+            wallZone.body.setSize(TILE_SIZE, TILE_SIZE);
+            wallZone.body.updateFromGameObject();
+          }
           if (isBridgePos) {
             this.bridgeEntries.push({ zone: wallZone, tileSprite });
           }
         }
       }
     }
+    this.wallBodies.refresh();
 
     // Fenda roxa decorativa no centro do Pátio após início do Cap. 1
     if (mapData.id === 'sesc_patio_central' && flags.prologueCompleted && !flags.chapter1Complete) {
@@ -790,7 +795,44 @@ export class SescExploreScene extends Phaser.Scene {
     this.interactables.push({ ...item, sprite, glow });
   }
 
+  /**
+   * Garante que nenhum NPC spawne em cima de telhados, paredes, mesas, bancos ou estantes.
+   */
+  findSafeWalkablePos(x, y) {
+    const grid = this.currentMap?.grid;
+    if (!grid) return { x, y };
+    const rows = grid.length;
+    const cols = grid[0].length;
+    const isWalkable = (c, r) => {
+      if (r < 0 || r >= rows || c < 0 || c >= cols) return false;
+      const raw = grid[r][c];
+      const tid = raw === -39 ? 12 : raw;
+      return !SOLID_TILES.has(tid);
+    };
+
+    const startCol = Math.max(0, Math.min(cols - 1, Math.floor(x / TILE_SIZE)));
+    const startRow = Math.max(0, Math.min(rows - 1, Math.floor(y / TILE_SIZE)));
+    if (isWalkable(startCol, startRow)) return { x, y };
+
+    for (let radius = 1; radius <= 12; radius += 1) {
+      for (let dr = -radius; dr <= radius; dr += 1) {
+        for (let dc = -radius; dc <= radius; dc += 1) {
+          if (Math.abs(dr) !== radius && Math.abs(dc) !== radius) continue;
+          const nc = startCol + dc;
+          const nr = startRow + dr;
+          if (isWalkable(nc, nr)) {
+            return { x: nc * TILE_SIZE + TILE_SIZE / 2, y: nr * TILE_SIZE + TILE_SIZE / 2 };
+          }
+        }
+      }
+    }
+    return { x, y };
+  }
+
   spawnStoryNpc(id, name, spriteKey, x, y, showBadge = false) {
+    const safe = this.findSafeWalkablePos(x, y);
+    x = safe.x;
+    y = safe.y;
     const sprite = this.add.sprite(x, y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(y);
     if (this.anims.exists(`${spriteKey}_down_idle`)) {
       sprite.play(`${spriteKey}_down_idle`);
@@ -812,6 +854,9 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   spawnDecorativeNpc(spriteKey, x, y) {
+    const safe = this.findSafeWalkablePos(x, y);
+    x = safe.x;
+    y = safe.y;
     const sprite = this.add.sprite(x, y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(y);
     if (this.anims.exists(`${spriteKey}_down_idle`)) {
       sprite.play(`${spriteKey}_down_idle`);
@@ -820,10 +865,13 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   spawnRandomNpc(cfg) {
+    const safe = this.findSafeWalkablePos(cfg.x, cfg.y);
     const startFrame = (cfg.variant || 0) * 4;
-    const sprite = this.add.sprite(cfg.x, cfg.y, 'npc_random', startFrame).setOrigin(0.5, 0.85).setDepth(cfg.y);
+    const sprite = this.add.sprite(safe.x, safe.y, 'npc_random', startFrame).setOrigin(0.5, 0.85).setDepth(safe.y);
     const idleAnim = `npc_random_${cfg.variant || 0}_down`;
     if (this.anims.exists(idleAnim)) sprite.play(idleAnim);
+
+    const safePatrol = (cfg.patrol || []).map((pt) => this.findSafeWalkablePos(pt.x, pt.y));
 
     this.npcs.push({
       id: cfg.id,
@@ -832,7 +880,7 @@ export class SescExploreScene extends Phaser.Scene {
       variant: cfg.variant || 0,
       sprite,
       lines: cfg.lines,
-      patrol: cfg.patrol || [],
+      patrol: safePatrol,
       patrolIdx: 0,
       waitUntil: 0,
     });
