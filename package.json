@@ -10,7 +10,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "electron": "electron ."
+    "electron": "electron .",
+    "deploy": "npx gh-pages -d _site"
   },
   "build": {
     "appId": "com.guerracivil.multiverso",
