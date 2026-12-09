@@ -121,6 +121,11 @@ export const UIBuilder = {
         if (shadowObj) shadowObj.setPosition(nx + scaleOffset, ny + scaleOffset);
         return this;
       },
+      setScrollFactor(sx, sy = sx) {
+        mainObj.setScrollFactor(sx, sy);
+        if (shadowObj) shadowObj.setScrollFactor(sx, sy);
+        return this;
+      },
       destroy() {
         mainObj.destroy();
         if (shadowObj) shadowObj.destroy();
