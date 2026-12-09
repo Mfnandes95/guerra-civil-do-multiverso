@@ -411,29 +411,29 @@ export class SescExploreScene extends Phaser.Scene {
           tileSprite = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
           this.mapGroup.add(tileSprite);
 
-          // Água com física e ondas animadas na Piscina!
-          if (mapData.id === 'piscina_sesc' && tileIdx === 24) {
-            this.waterTiles.push({ x: px, y: py });
-            if ((r + c) % 3 === 0) {
-              const wave = this.add.rectangle(px, py, 8, 2, PALETTE.WHITE, 0.32).setDepth(1);
-              this.tweens.add({
-                targets: wave,
-                x: px + 4,
-                alpha: 0.08,
-                yoyo: true,
-                repeat: -1,
-                duration: 950 + ((r * 7 + c * 13) % 400),
-                ease: 'Sine.easeInOut',
-              });
-              this.mapGroup.add(wave);
-            }
-          }
-
           // Copas de árvores comuns (13) e Ipês Amarelos (39)
           if (rawTile === -39 || tileIdx === 12) {
             const canopyFrame = rawTile === -39 ? 39 : 13;
             const canopy = this.add.image(px, py - 16, 'sesc_topdown', canopyFrame).setDepth(py + 22);
             this.mapGroup.add(canopy);
+          }
+        }
+
+        // Água com física e ondas animadas na Piscina (funciona com ou sem arte dedicada!)
+        if (mapData.id === 'piscina_sesc' && tileIdx === 24) {
+          this.waterTiles.push({ x: px, y: py });
+          if ((r + c) % 3 === 0) {
+            const wave = this.add.rectangle(px, py, 8, 2, PALETTE.WHITE, 0.28).setDepth(1);
+            this.tweens.add({
+              targets: wave,
+              x: px + 4,
+              alpha: 0.06,
+              yoyo: true,
+              repeat: -1,
+              duration: 950 + ((r * 7 + c * 13) % 400),
+              ease: 'Sine.easeInOut',
+            });
+            this.mapGroup.add(wave);
           }
         }
 
