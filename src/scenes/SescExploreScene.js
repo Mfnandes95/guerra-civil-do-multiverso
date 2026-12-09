@@ -1559,7 +1559,7 @@ export class SescExploreScene extends Phaser.Scene {
     const ultTxt = UIBuilder.createText(
       this,
       topX + 50,
-      topY + 36,
+      topY + 48,
       `ULTIMATE [R]: ${Math.round(this.player.ultimate)}%  MOEDAS: ${this.saveState.coins ?? 25}`,
       { color: PALETTE.BRIGHT_GOLD, depth: d + 3 }
     );
