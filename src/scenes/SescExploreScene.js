@@ -225,27 +225,12 @@ export class SescExploreScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(d + 2);
 
-    this.hudHeroName = UIBuilder.createText(this, 24, 2, 'M. Lima', {
-      color: PALETTE.CYAN,
-      depth: d + 2,
-    });
-
-    this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-
-    this.hudHpTxt = UIBuilder.createText(this, 24, 13, 'HP 120/120', {
+    this.hudHpTxt = UIBuilder.createText(this, 28, 12, '', {
       color: PALETTE.WHITE,
       depth: d + 2,
     });
 
-    this.hudSquadTxt = UIBuilder.createText(this, 166, 2, '', {
-      color: PALETTE.LIGHT_SILVER,
-      depth: d + 2,
-    });
-
-    this.hudBadgeTxt = UIBuilder.createText(this, 166, 13, '', {
-      color: PALETTE.BRIGHT_GOLD,
-      depth: d + 2,
-    });
+    this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
 
     this.areaTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 2, 'Sesc', {
       color: PALETTE.BRIGHT_GOLD,
@@ -276,11 +261,7 @@ export class SescExploreScene extends Phaser.Scene {
       this.hudBg,
       this.hudLine,
       this.hudPortrait,
-      this.hudHeroName,
-      this.hudBarsGfx,
       this.hudHpTxt,
-      this.hudSquadTxt,
-      this.hudBadgeTxt,
       this.areaTxt,
       this.objectiveTxt,
       this.promptBg,
@@ -324,30 +305,11 @@ export class SescExploreScene extends Phaser.Scene {
 
     const def = this.player.getActiveDef();
     this.hudPortrait.setTexture('portraits_ep1', def.portraitFrame ?? 0);
-    this.hudHeroName.setText(`[${def.numId}] ${def.shortName}`).setTint(def.accentColor);
-    this.hudHpTxt.setText(`HP ${this.player.hp}/${this.player.maxHp}  ULT ${Math.floor(this.player.ultimate)}%`);
+    this.hudHpTxt.setText(`${this.player.hp}`);
 
     this.hudBarsGfx.clear();
     UIBuilder.drawBar(this.hudBarsGfx, 92, 4, 58, 5, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
     UIBuilder.drawBar(this.hudBarsGfx, 92, 10, 58, 4, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
-
-    // Pílula dos slots de troca rápida [1 a 7] (+ [8] no NG+)
-    if (this.player.combatUnlocked) {
-      const maxSlots = this.player.party[8]?.unlocked ? 8 : 7;
-      const slotsStr = [];
-      for (let i = 1; i <= maxSlots; i += 1) {
-        const s = this.player.party[i];
-        if (i === this.player.activeCharNum) slotsStr.push(`<${i}>`);
-        else if (s?.unlocked) slotsStr.push(`${i}`);
-        else slotsStr.push('-');
-      }
-      this.hudSquadTxt.setText(`TIME: ${slotsStr.join(' ')}`).setTint(PALETTE.CREAM);
-    } else {
-      this.hudSquadTxt.setText('MODO PACÍFICO').setTint(PALETTE.LIGHT_SILVER);
-    }
-
-    const badge = this.player.getStatusBadgeText();
-    this.hudBadgeTxt.setText(badge || (this.player.combatUnlocked ? def.shortWeapon : 'Caderno & Lápis'));
 
     this.areaTxt.setText(this.currentMap?.title || 'Sesc');
     const bossReady = this.enemies.some((e) => e.alive && e.isFinalBoss && e.awaitingUltimateFinish);
