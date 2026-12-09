@@ -37,6 +37,122 @@ export const SescRoomRenderer = {
     return ROOM_IDS.has(mapId);
   },
 
+  /**
+   * Renderiza a Galeria Bloco C (928x192) em pixel art 1:1 nativo (ZERO esticamento),
+   * no mesmo padrão visual nítido do Bloco A, com cada móvel alinhado ao grid físico.
+   */
+  ensureBlocoCGaleriaTexture(scene, mapData) {
+    const key = 'room_bg_bloco_c_galeria_16bit';
+    if (scene.textures.exists(key)) return key;
+
+    const rows = mapData.grid.length;
+    const cols = mapData.grid[0].length;
+    const w = cols * 16;
+    const h = rows * 16;
+    const tex = scene.textures.createCanvas(key, w, h);
+    const ctx = tex.getContext();
+    ctx.imageSmoothingEnabled = false;
+
+    // 1. Fundo externo escuro (moldura igual ao Bloco A)
+    ctx.fillStyle = '#1b1f26';
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Paredes creme-bege com faixa azul Sesc e sombra
+    this.box(ctx, 12, 12, w - 24, h - 24, '#e5dcc8', '#261e18');
+    ctx.fillStyle = '#c9baa0';
+    ctx.fillRect(13, 13, w - 26, 20);
+    ctx.fillStyle = '#6b8ead';
+    ctx.fillRect(13, 27, w - 26, 5);
+    ctx.fillStyle = '#6b8ead';
+    ctx.fillRect(13, h - 22, w - 26, 6);
+
+    // 3. Piso cerâmico creme quadriculado 16x16 nítido (1:1 igual Bloco A)
+    for (let r = 2; r < rows - 2; r += 1) {
+      for (let c = 1; c < cols - 1; c += 1) {
+        const px = c * 16;
+        const py = r * 16;
+        const alt = (r + c) % 2 === 0;
+        ctx.fillStyle = alt ? '#e8dfc9' : '#dfd4bc';
+        ctx.fillRect(px, py, 16, 16);
+        ctx.strokeStyle = 'rgba(110, 95, 75, 0.18)';
+        ctx.strokeRect(px + 0.5, py + 0.5, 15, 15);
+      }
+    }
+
+    // 4. Vestíbulo azul de entrada à esquerda (alinhado com a passagem P)
+    ctx.fillStyle = '#9ec0d9';
+    ctx.fillRect(0, 80, 48, 32);
+    ctx.strokeStyle = '#3c5a73';
+    ctx.strokeRect(0.5, 80.5, 47, 31);
+
+    // 5. Feixes de luz solar suaves vindo das janelas superiores
+    for (let gx = 48; gx < w - 48; gx += 64) {
+      this.box(ctx, gx + 4, 13, 24, 6, '#bfe6f5', '#4a3d30');
+      ctx.fillStyle = 'rgba(255, 248, 210, 0.13)';
+      ctx.fillRect(gx, 32, 32, 26);
+    }
+
+    // 6. Portas duplas de madeira com vidro alinhadas 1:1 às entradas reais
+    let roomNum = 1;
+    (mapData.entrances || []).forEach((ent) => {
+      if (ent.targetMap === 'sesc_patio_central') return;
+      const isTop = ent.y < 60;
+      const dx = ent.x + 6;
+      const dy = isTop ? 16 : h - 32;
+      this.box(ctx, dx, dy, 28, 16, '#6b4728', '#2b180e');
+      ctx.fillStyle = '#a87645';
+      ctx.fillRect(dx + 2, dy + 2, 11, 12);
+      ctx.fillRect(dx + 15, dy + 2, 11, 12);
+      ctx.fillStyle = '#b9d8e8';
+      ctx.fillRect(dx + 4, dy + 4, 7, 5);
+      ctx.fillRect(dx + 17, dy + 4, 7, 5);
+
+      // Plaquinha numérica 01..25 limpa
+      const numStr = String(roomNum).padStart(2, '0');
+      const py = isTop ? 34 : h - 42;
+      this.box(ctx, dx + 6, py, 16, 9, '#f5ecd4', '#5e4226');
+      ctx.fillStyle = '#2b180e';
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(numStr, dx + 14, py + 7);
+      roomNum += 1;
+    });
+
+    // 7. Mobília central 1:1 exatamente onde estão os tiles sólidos (B, L, M, b)
+    for (let r = 3; r < rows - 3; r += 1) {
+      for (let c = 1; c < cols - 1; c += 1) {
+        const tid = mapData.grid[r][c];
+        const px = c * 16;
+        const py = r * 16;
+        if (tid === 14) {
+          // Banco de madeira (B)
+          this.shadow(ctx, px + 1, py + 4, 14, 11, 0.22);
+          this.box(ctx, px, py + 2, 16, 11, '#a87240', '#3b2412');
+          ctx.fillStyle = '#c48d56';
+          ctx.fillRect(px + 1, py + 3, 14, 4);
+        } else if (tid === 35) {
+          // Armário escolar metálico (L)
+          this.shadow(ctx, px + 1, py + 2, 15, 14, 0.22);
+          this.box(ctx, px, py, 16, 15, '#7f93a8', '#2c3947');
+          ctx.fillStyle = '#52657a';
+          ctx.fillRect(px + 3, py + 3, 10, 2);
+          ctx.fillRect(px + 12, py + 8, 2, 3);
+        } else if (tid === 29) {
+          // Vitrine / mural / bebedouro (M)
+          this.shadow(ctx, px + 1, py + 3, 14, 12, 0.22);
+          this.box(ctx, px, py + 1, 16, 13, '#8c6038', '#2b180e');
+          this.box(ctx, px + 2, py + 2, 12, 7, '#bce3f2', '#4a6b7a');
+        } else if (tid === 4) {
+          // Vaso de planta / lixeira reciclável (b)
+          this.drawPlant(ctx, px + 1, py + 1);
+        }
+      }
+    }
+
+    tex.refresh();
+    return key;
+  },
+
   ensureRoomTexture(scene, mapId) {
     const key = `room_bg_${mapId}`;
     if (scene.textures.exists(key)) return key;

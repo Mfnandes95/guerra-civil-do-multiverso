@@ -938,8 +938,6 @@ const EXTRA_SESC_ROOMS = [
     id: 'bloco_c_galeria',
     title: 'Galeria Bloco C (25 Salas)',
     isExterior: false,
-    customBgKey: 'bg_bloco_c_galeria',
-    customBgCrop: { top: 0.06, bottom: 0.045 },
     grid: parseGrid([
       blank,
       topWall.join(''),
