@@ -935,6 +935,8 @@ const EXTRA_SESC_ROOMS = [
     id: 'bloco_c_galeria',
     title: 'Galeria Bloco C (25 Salas)',
     isExterior: false,
+    customBgKey: 'bg_bloco_c_galeria',
+    customBgCrop: { top: 0.055, bottom: 0.045 },
     grid: parseGrid([
       blank,
       topWall.join(''),
@@ -956,6 +958,19 @@ const EXTRA_SESC_ROOMS = [
     ],
   };
 
+  const ROOM_BG_MAP = {
+    sala_professores: { key: 'bg_sala_professores', crop: { top: 0.055, bottom: 0.045 } },
+    sala_danca: { key: 'bg_sala_danca', crop: { top: 0.055, bottom: 0.045 } },
+    diretoria_sesc: { key: 'bg_diretoria_sesc', crop: { top: 0.055, bottom: 0.045 } },
+    sala_musica: { key: 'bg_sala_musica', crop: { top: 0.055, bottom: 0.045 } },
+    academia_sesc: { key: 'bg_academia_sesc', crop: { top: 0.055, bottom: 0.045 } },
+    sala_estudos_1: { key: 'bg_sala_estudos', crop: { top: 0.055, bottom: 0.045 } },
+    sala_estudos_2: { key: 'bg_sala_estudos', crop: { top: 0.055, bottom: 0.045 } },
+    sala_aula_103: { key: 'bg_sala_aula', crop: null },
+    sala_aula_104: { key: 'bg_sala_aula', crop: null },
+    sala_aula_105: { key: 'bg_sala_aula', crop: null },
+  };
+
   // Cria cada uma das 25 salas com interior próprio e saída de volta exatamente para sua porta na Galeria!
   EXTRA_SESC_ROOMS.forEach((rm, idx) => {
     const isNorth = idx < 13;
@@ -963,11 +978,13 @@ const EXTRA_SESC_ROOMS = [
     const returnX = colStart * 16 + 16;
     const returnY = isNorth ? 64 : 130;
     const itemPrompt = rm.item === 'cafe' ? '[E] Pegar Café' : rm.item === 'salgado' ? '[E] Pegar Salgado' : '[E] Pegar Poção';
+    const bgInfo = ROOM_BG_MAP[rm.id];
 
     SESC_MAPS[rm.id] = {
       id: rm.id,
       title: rm.title,
       isExterior: false,
+      ...(bgInfo ? { customBgKey: bgInfo.key, ...(bgInfo.crop ? { customBgCrop: bgInfo.crop } : {}) } : {}),
       grid: parseGrid([
         '                    ',
         ' ###QQQ######SSS### ',

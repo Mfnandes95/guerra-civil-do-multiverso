@@ -383,11 +383,26 @@ export class SescExploreScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, worldW, worldH);
 
     const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey));
-    const isBlocoCGaleria = mapData.id === 'bloco_c_galeria';
+    const isBlocoCGaleria = !hasCustomBg && mapData.id === 'bloco_c_galeria';
     const isCustomBlocoCRoom = !hasCustomBg && SescRoomRenderer.isCustomRoom(mapData.id);
     if (hasCustomBg) {
+      let renderKey = mapData.customBgKey;
+      if (mapData.customBgCrop) {
+        const croppedKey = `${mapData.customBgKey}_cropped`;
+        if (!this.textures.exists(croppedKey)) {
+          const srcImg = this.textures.get(mapData.customBgKey).getSourceImage();
+          const sw = srcImg.width;
+          const sh = srcImg.height;
+          const sy = Math.round(sh * (mapData.customBgCrop.top || 0));
+          const ch = Math.round(sh * (1 - (mapData.customBgCrop.top || 0) - (mapData.customBgCrop.bottom || 0)));
+          const cTex = this.textures.createCanvas(croppedKey, sw, ch);
+          cTex.getContext().drawImage(srcImg, 0, sy, sw, ch, 0, 0, sw, ch);
+          cTex.refresh();
+        }
+        renderKey = croppedKey;
+      }
       const customBg = this.add
-        .image(0, 0, mapData.customBgKey)
+        .image(0, 0, renderKey)
         .setOrigin(0, 0)
         .setDisplaySize(worldW, worldH)
         .setDepth(0);
