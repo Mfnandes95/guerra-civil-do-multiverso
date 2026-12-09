@@ -142,68 +142,129 @@ class CutsceneSystemClass {
       .setScrollFactor(0)
       .setDepth(11200);
 
-    // Painel 1: Sesc ao entardecer com atmosfera sinistra (100% centralizado em 16:9!)
-    const p1w = 340;
-    const p1x = Math.round(centerX() - p1w / 2);
-    const panel1 = UIBuilder.drawPanel(scene, p1x, 16, p1w, 138, {
-      borderColor: PALETTE.NEON_VIOLET,
-      depth: 11210,
-    });
-    const comicSky = scene.add
-      .tileSprite(p1x + 4, 20, p1w - 8, 130, 'bg_sky')
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(11211)
-      .setTint(0x9a4b7c);
-    const comicMid = scene.add
-      .tileSprite(p1x + 4, 58, p1w - 8, 92, 'bg_sesc_mid')
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(11212)
-      .setTint(0x523468);
-
-    // Fenda sinistra pulsando no céu + olhos do Arquiteto espreitando nas sombras
-    const sinisterGfx = scene.add.graphics().setScrollFactor(0).setDepth(11213);
-    sinisterGfx.fillStyle(PALETTE.DARK_PURPLE, 0.35);
-    sinisterGfx.fillRect(p1x + 4, 20, p1w - 8, 130);
-    sinisterGfx.lineStyle(2, PALETTE.NEON_VIOLET, 0.85);
-    sinisterGfx.lineBetween(centerX() - 48, 34, centerX() - 12, 48);
-    sinisterGfx.lineBetween(centerX() - 12, 48, centerX() + 18, 38);
-    sinisterGfx.lineBetween(centerX() + 18, 38, centerX() + 56, 54);
-
-    const eyeL = scene.add.rectangle(centerX() - 10, 42, 4, 2, PALETTE.BRIGHT_RED, 0.2).setScrollFactor(0).setDepth(11214);
-    const eyeR = scene.add.rectangle(centerX() + 10, 42, 4, 2, PALETTE.BRIGHT_RED, 0.2).setScrollFactor(0).setDepth(11214);
-    scene.tweens.add({ targets: [eyeL, eyeR], alpha: 0.95, yoyo: true, repeat: -1, duration: 900 });
-
-    // Cinzas/faíscas violeta flutuando dentro do quadro
-    const embers = [];
-    for (let i = 0; i < 12; i += 1) {
-      const ex = Phaser.Math.Between(p1x + 12, p1x + p1w - 12);
-      const ey = Phaser.Math.Between(28, 142);
-      const em = scene.add.rectangle(ex, ey, 2, 2, i % 2 === 0 ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_RED, 0.65).setScrollFactor(0).setDepth(11214);
-      scene.tweens.add({ targets: em, y: ey - 16, alpha: 0.1, yoyo: true, repeat: -1, duration: 1100 + i * 120 });
-      embers.push(em);
+    // Painel 1: Cena cinematográfica 16-bit da fenda se abrindo sobre o Sesc à noite
+    let introKey = 'bg_cutscene_intro';
+    if (scene.textures.exists('bg_cutscene_intro')) {
+      const croppedKey = 'bg_cutscene_intro_16bit';
+      if (!scene.textures.exists(croppedKey)) {
+        const srcImg = scene.textures.get('bg_cutscene_intro').getSourceImage();
+        const sw = srcImg.width;
+        const sh = Math.round(srcImg.height * 0.74); // Remove a caixa de diálogo da imagem base
+        const cTex = scene.textures.createCanvas(croppedKey, sw, sh);
+        const ctx = cTex.getContext();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(srcImg, 0, 0, sw, sh, 0, 0, sw, sh);
+        cTex.refresh();
+      }
+      introKey = croppedKey;
     }
 
-    const skyScrollEv = scene.time.addEvent({
-      delay: 30,
+    const introImg = scene.add
+      .image(0, 0, introKey)
+      .setOrigin(0, 0)
+      .setDisplaySize(GAME_WIDTH, 180)
+      .setScrollFactor(0)
+      .setDepth(11210);
+
+    // Aura pulsante da fenda no céu (alinhada ao centro da fenda)
+    const riftX = centerX();
+    const riftY = 70;
+    const riftGlowOuter = scene.add
+      .circle(riftX, riftY, 44, PALETTE.NEON_VIOLET, 0.24)
+      .setScrollFactor(0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(11212);
+    const riftGlowCore = scene.add
+      .circle(riftX, riftY, 18, 0xffb8ff, 0.34)
+      .setScrollFactor(0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(11213);
+
+    scene.tweens.add({
+      targets: riftGlowOuter,
+      scale: { from: 0.9, to: 1.25 },
+      alpha: { from: 0.16, to: 0.36 },
+      duration: 720,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    scene.tweens.add({
+      targets: riftGlowCore,
+      scale: { from: 0.85, to: 1.3 },
+      alpha: { from: 0.22, to: 0.5 },
+      duration: 420,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // Raios animados saindo da fenda dimensional em 16-bit
+    const riftBoltsGfx = scene.add
+      .graphics()
+      .setScrollFactor(0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(11214);
+
+    const drawRiftBolts = () => {
+      riftBoltsGfx.clear();
+      const boltCount = 5;
+      for (let b = 0; b < boltCount; b += 1) {
+        const angle = (Math.PI * 2 * b) / boltCount + Phaser.Math.FloatBetween(-0.35, 0.35);
+        let px = riftX + Phaser.Math.Between(-6, 6);
+        let py = riftY + Phaser.Math.Between(-10, 10);
+        riftBoltsGfx.lineStyle(b % 2 === 0 ? 1.5 : 1, b % 2 === 0 ? 0xf5c4ff : PALETTE.NEON_VIOLET, Phaser.Math.FloatBetween(0.55, 0.95));
+        riftBoltsGfx.beginPath();
+        riftBoltsGfx.moveTo(px, py);
+        for (let seg = 0; seg < 4; seg += 1) {
+          const dist = Phaser.Math.Between(9, 16);
+          px += Math.cos(angle) * dist + Phaser.Math.Between(-5, 5);
+          py += Math.sin(angle) * dist + Phaser.Math.Between(-5, 5);
+          riftBoltsGfx.lineTo(px, py);
+        }
+        riftBoltsGfx.strokePath();
+      }
+    };
+    drawRiftBolts();
+
+    const boltEv = scene.time.addEvent({
+      delay: 110,
       loop: true,
       callback: () => {
-        if (comicSky?.active) comicSky.tilePositionX += 0.35;
+        if (riftBoltsGfx?.active) drawRiftBolts();
       },
     });
 
+    // Partículas/faíscas violeta e brancas emanando da fenda
+    const embers = [];
+    for (let i = 0; i < 16; i += 1) {
+      const ex = riftX + Phaser.Math.Between(-68, 68);
+      const ey = riftY + Phaser.Math.Between(-42, 48);
+      const em = scene.add
+        .rectangle(ex, ey, 2, 2, i % 3 === 0 ? PALETTE.WHITE : PALETTE.NEON_VIOLET, 0.75)
+        .setScrollFactor(0)
+        .setDepth(11215);
+      scene.tweens.add({
+        targets: em,
+        y: ey - Phaser.Math.Between(12, 26),
+        alpha: 0.08,
+        yoyo: true,
+        repeat: -1,
+        duration: 900 + i * 95,
+      });
+      embers.push(em);
+    }
+
+    // Diálogo usando a fonte padrão 16-bit SNES do jogo (DialogSystem)
     await DialogSystem.show(scene, CENA1_PROLOGUE_INTRO);
 
     // Corta para Painel 2: Close nas mãos rabiscando no caderno sob aura sombria
-    skyScrollEv.remove();
-    comicSky.destroy();
-    comicMid.destroy();
-    sinisterGfx.destroy();
-    eyeL.destroy();
-    eyeR.destroy();
+    boltEv.remove();
+    introImg.destroy();
+    riftGlowOuter.destroy();
+    riftGlowCore.destroy();
+    riftBoltsGfx.destroy();
     embers.forEach((e) => e.destroy());
-    panel1.destroy();
 
     const p2w = 280;
     const p2x = Math.round(centerX() - p2w / 2);
