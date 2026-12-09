@@ -49,6 +49,7 @@ export class PlayerEp2 {
 
     const active = this.getActiveHero();
     this.sprite = scene.physics.add.sprite(x, y, active.spriteKey, 0);
+    this.sprite.setScale(0.85);
     this.sprite.setCollideWorldBounds(true);
     this.sprite.setOrigin(0.5, 0.85);
     this.sprite.body.setSize(10, 10);
