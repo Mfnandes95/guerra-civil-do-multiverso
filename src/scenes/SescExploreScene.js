@@ -382,6 +382,7 @@ export class SescExploreScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, worldW, worldH);
 
     const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey));
+    const isBlocoCGaleria = mapData.id === 'bloco_c_galeria';
     if (hasCustomBg) {
       const customBg = this.add
         .image(0, 0, mapData.customBgKey)
@@ -389,6 +390,48 @@ export class SescExploreScene extends Phaser.Scene {
         .setDisplaySize(worldW, worldH)
         .setDepth(0);
       this.mapGroup.add(customBg);
+    } else if (isBlocoCGaleria) {
+      // Visual remodelado do Corredor das 25 Salas no mesmo padrão estético do Bloco A
+      const galGfx = this.add.graphics().setDepth(0);
+      // Fundo escuro externo
+      galGfx.fillStyle(0x1f242c, 1);
+      galGfx.fillRect(0, 0, worldW, worldH);
+      // Paredes creme-bege superior e inferior
+      galGfx.fillStyle(0xd8ccb4, 1);
+      galGfx.fillRect(16, 16, worldW - 32, worldH - 32);
+      // Piso cerâmico creme quadriculado sutil
+      for (let gx = 16; gx < worldW - 16; gx += 16) {
+        for (let gy = 32; gy < worldH - 32; gy += 16) {
+          const alt = ((gx / 16 + gy / 16) % 2) === 0;
+          galGfx.fillStyle(alt ? 0xe5dcc8 : 0xdad0ba, 1);
+          galGfx.fillRect(gx, gy, 16, 16);
+          galGfx.lineStyle(1, 0xc9beaa, 0.45);
+          galGfx.strokeRect(gx, gy, 16, 16);
+        }
+      }
+      // Rodapé de madeira ao longo das paredes norte e sul
+      galGfx.fillStyle(0x9b7a56, 1);
+      galGfx.fillRect(16, 30, worldW - 32, 3);
+      galGfx.fillRect(16, worldH - 33, worldW - 32, 3);
+      // Portas de madeira com moldura alinhadas às entradas
+      (mapData.entrances || []).forEach((ent) => {
+        if (ent.targetMap === 'sesc_patio_central') {
+          galGfx.fillStyle(0x63a6c8, 1);
+          galGfx.fillRect(12, ent.y + 4, 8, ent.h - 8);
+          return;
+        }
+        const dx = ent.x + 6;
+        const dy = ent.y < 60 ? 16 : worldH - 32;
+        galGfx.fillStyle(0x6b4728, 1);
+        galGfx.fillRect(dx, dy, 28, 16);
+        galGfx.fillStyle(0x9e6c3f, 1);
+        galGfx.fillRect(dx + 2, dy + 2, 11, 12);
+        galGfx.fillRect(dx + 15, dy + 2, 11, 12);
+        galGfx.fillStyle(0xb9d8e8, 0.85);
+        galGfx.fillRect(dx + 4, dy + 4, 7, 5);
+        galGfx.fillRect(dx + 17, dy + 4, 7, 5);
+      });
+      this.mapGroup.add(galGfx);
     }
 
     for (let r = 0; r < rows; r += 1) {
@@ -399,15 +442,15 @@ export class SescExploreScene extends Phaser.Scene {
         const isBridgePos = Boolean(mapData.bridgeTiles?.some((b) => b.rx === c && b.ry === r));
 
         let tileIdx = rawTile === -39 ? 12 : rawTile;
-        if (tileIdx === 36 && !flags.prologueCompleted) {
-          // Durante o Prólogo, o piso do Bloco A está intacto (sem fenda ainda)
+        if (tileIdx === 36 && (!flags.prologueCompleted || flags.ponteDesenhada || flags.chapter1Complete)) {
+          // Sem fenda durante o Prólogo ou após desenhar a Ponte / concluir Cap. 1
           tileIdx = 34;
         } else if (isBridgePos && flags.ponteDesenhada) {
           tileIdx = 37;
         }
 
         let tileSprite = null;
-        if (!hasCustomBg) {
+        if (!hasCustomBg && !isBlocoCGaleria) {
           tileSprite = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
           this.mapGroup.add(tileSprite);
 
