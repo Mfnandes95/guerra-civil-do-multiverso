@@ -152,18 +152,34 @@ export const SescRoomRenderer = {
     this.box(ctx, 16, 200, 128, 8, wallShade, '#261e18');
     this.box(ctx, 176, 200, 128, 8, wallShade, '#261e18');
 
-    // Saída sul (x = 144..176, y = 198..218)
+    // Saída sul com portas duplas de madeira + tapete (estilo Bloco A)
     ctx.fillStyle = '#d4c6ab';
-    ctx.fillRect(144, 196, 32, 24);
-    ctx.strokeStyle = '#5e442c';
-    ctx.strokeRect(144.5, 196.5, 31, 23);
+    ctx.fillRect(142, 196, 36, 24);
+    this.box(ctx, 142, 198, 17, 10, '#9e6c3f', '#3b2412');
+    this.box(ctx, 161, 198, 17, 10, '#9e6c3f', '#3b2412');
+    ctx.fillStyle = '#b9d8e8';
+    ctx.fillRect(145, 200, 11, 4);
+    ctx.fillRect(164, 200, 11, 4);
+    this.box(ctx, 146, 186, 28, 10, '#7d4a2d', '#3b2412');
 
-    // Janelas iluminadas na parede esquerda
+    // Relógio de parede 16-bit no canto superior direito (padrão Bloco A)
+    this.box(ctx, 274, 22, 12, 12, '#f5f2e8', '#3b2d22');
+    ctx.fillStyle = '#2b2018';
+    ctx.fillRect(279, 25, 2, 4);
+    ctx.fillRect(279, 28, 4, 1);
+
+    // Janelas iluminadas na parede esquerda + feixes diagonais de luz solar (estilo Bloco A)
     if (hasWindows) {
       [74, 122].forEach((wy) => {
         this.box(ctx, 17, wy, 6, 32, '#9fd8f0', '#4a3d30');
-        ctx.fillStyle = 'rgba(255, 248, 210, 0.13)';
-        ctx.fillRect(24, wy + 2, 26, 28);
+        ctx.fillStyle = 'rgba(255, 248, 210, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(24, wy + 2);
+        ctx.lineTo(66, wy + 12);
+        ctx.lineTo(66, wy + 40);
+        ctx.lineTo(24, wy + 30);
+        ctx.closePath();
+        ctx.fill();
       });
     }
   },
