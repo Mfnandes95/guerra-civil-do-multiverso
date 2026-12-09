@@ -244,19 +244,6 @@ export class SescExploreScene extends Phaser.Scene {
       depth: d + 2,
     });
 
-    this.promptBg = this.add
-      .rectangle(0, GAME_HEIGHT - 14, GAME_WIDTH, 14, PALETTE.BLACK, 0.8)
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(d)
-      .setVisible(false);
-    this.promptTxt = UIBuilder.createText(this, centerX(), GAME_HEIGHT - 11, '', {
-      color: PALETTE.WHITE,
-      originX: 0.5,
-      depth: d + 2,
-    });
-    this.promptTxt.setVisible(false);
-
     this.hudObjects = [
       this.hudBg,
       this.hudLine,
@@ -264,8 +251,6 @@ export class SescExploreScene extends Phaser.Scene {
       this.hudHpTxt,
       this.areaTxt,
       this.objectiveTxt,
-      this.promptBg,
-      this.promptTxt,
     ];
   }
 
@@ -308,8 +293,8 @@ export class SescExploreScene extends Phaser.Scene {
     this.hudHpTxt.setText(`${this.player.hp}`);
 
     this.hudBarsGfx.clear();
-    UIBuilder.drawBar(this.hudBarsGfx, 92, 4, 58, 5, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
-    UIBuilder.drawBar(this.hudBarsGfx, 92, 10, 58, 4, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
+    UIBuilder.drawBar(this.hudBarsGfx, 28, 4, 58, 5, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+    UIBuilder.drawBar(this.hudBarsGfx, 28, 10, 58, 4, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
 
     this.areaTxt.setText(this.currentMap?.title || 'Sesc');
     const bossReady = this.enemies.some((e) => e.alive && e.isFinalBoss && e.awaitingUltimateFinish);
@@ -321,30 +306,7 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   updateBottomPrompt() {
-    if (this.inBattle) {
-      this.promptBg.setVisible(true);
-      this.promptTxt.setVisible(true);
-      if (GamepadSystem.isConnected()) {
-        this.promptTxt.setText('[X]Leve [Y]Pes [B]Esq [RB]Hab [RT]Ult [LT]Trocar [Start]Menu');
-      } else {
-        this.promptTxt.setText('[Z]Leve [X]Pes [C]Esq [V]Hab/Parry [R]Ult [1-7]Trocar [ESC/TAB]Menu');
-      }
-      this.promptTxt.setTint(PALETTE.BRIGHT_GOLD);
-      return;
-    }
-
-    const nearest = this.findNearestInteractTarget();
-    if (nearest) {
-      this.promptBg.setVisible(true);
-      this.promptTxt.setVisible(true);
-      const btn = GamepadSystem.isConnected() ? '[A]' : '[E]';
-      const label = nearest.kind === 'npc' ? `Falar com ${nearest.ref.name}` : nearest.ref.prompt.replace('[E]', '').trim();
-      this.promptTxt.setText(`${btn} ${label}`);
-      this.promptTxt.setTint(PALETTE.CYAN);
-    } else {
-      this.promptBg.setVisible(false);
-      this.promptTxt.setVisible(false);
-    }
+    // Instruções de missão removidas da HUD principal - somente no pause menu
   }
 
   // ===========================================================================
