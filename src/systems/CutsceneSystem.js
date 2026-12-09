@@ -266,32 +266,107 @@ class CutsceneSystemClass {
     riftBoltsGfx.destroy();
     embers.forEach((e) => e.destroy());
 
-    const p2w = 280;
-    const p2x = Math.round(centerX() - p2w / 2);
-    const panel2 = UIBuilder.drawPanel(scene, p2x, 20, p2w, 130, {
-      borderColor: PALETTE.CYAN,
-      depth: 11210,
-    });
-    const bookBg = scene.add.rectangle(centerX(), 85, 164, 94, PALETTE.CREAM).setScrollFactor(0).setDepth(11211);
-    const shadowAura = scene.add.rectangle(centerX(), 85, 174, 102, PALETTE.NEON_VIOLET, 0.18).setScrollFactor(0).setDepth(11210.5);
-    scene.tweens.add({ targets: shadowAura, alpha: 0.42, yoyo: true, repeat: -1, duration: 650 });
+    // Painel 2: Pergaminho 16-bit com Marcelo Lima segurando seu caderno de desenhos
+    let parchmentKey = 'bg_cutscene_caderno';
+    if (scene.textures.exists('bg_cutscene_caderno')) {
+      const cleanKey = 'bg_cutscene_caderno_16bit';
+      if (!scene.textures.exists(cleanKey)) {
+        const srcImg = scene.textures.get('bg_cutscene_caderno').getSourceImage();
+        const sw = srcImg.width;
+        const sh = Math.round(srcImg.height * 0.62); // Remove a caixa de diálogo estática da imagem base
+        const cTex = scene.textures.createCanvas(cleanKey, sw, sh);
+        const ctx = cTex.getContext();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(srcImg, 0, 0, sw, sh, 0, 0, sw, sh);
+        cTex.refresh();
+      }
+      parchmentKey = cleanKey;
+    }
 
-    const sketchGfx = scene.add.graphics().setScrollFactor(0).setDepth(11212);
-    sketchGfx.lineStyle(2, PALETTE.HERO_BLUE_DARK, 1);
-    sketchGfx.strokeRect(centerX() - 62, 49, 124, 72);
-    const penHero = scene.add.sprite(centerX(), 85, 'marcelo_lima', 48).setScale(1.8).setScrollFactor(0).setDepth(11213);
-    const pencil = scene.add.sprite(centerX() + 26, 77, 'props_objects', 15).setScale(1.6).setScrollFactor(0).setDepth(11214);
-    scene.tweens.add({ targets: pencil, x: '+=8', y: '+=6', duration: 220, yoyo: true, repeat: -1 });
+    const parchmentFill = scene.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xeee1c4, 1)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(11209);
+    const parchmentImg = scene.add
+      .image(0, 0, parchmentKey)
+      .setOrigin(0, 0)
+      .setDisplaySize(GAME_WIDTH, 168)
+      .setScrollFactor(0)
+      .setDepth(11210);
 
+    // Moldura 16-bit azul-marinho e dourada fechando o pergaminho
+    const frameGfx = scene.add.graphics().setScrollFactor(0).setDepth(11211);
+    frameGfx.lineStyle(3, 0x1b2c4d, 1);
+    frameGfx.strokeRect(2, 2, GAME_WIDTH - 4, GAME_HEIGHT - 4);
+    frameGfx.lineStyle(1, 0xe8b238, 1);
+    frameGfx.strokeRect(5, 5, GAME_WIDTH - 10, GAME_HEIGHT - 10);
+
+    // Aura mágica suave atrás de Marcelo Lima
+    const aura = scene.add
+      .circle(centerX(), 88, 44, PALETTE.CYAN, 0.16)
+      .setScrollFactor(0)
+      .setDepth(11211.5);
+    scene.tweens.add({ targets: aura, alpha: 0.34, scale: 1.12, yoyo: true, repeat: -1, duration: 900 });
+
+    // Caderno de desenhos 16-bit aberto nas mãos de Marcelo Lima
+    const bookGfx = scene.add.graphics().setScrollFactor(0).setDepth(11213);
+    const bx = centerX() - 28;
+    const by = 92;
+    bookGfx.fillStyle(0x3a2515, 1);
+    bookGfx.fillRect(bx - 2, by - 2, 60, 34);
+    bookGfx.fillStyle(0xfff7df, 1);
+    bookGfx.fillRect(bx, by, 27, 30);
+    bookGfx.fillRect(bx + 29, by, 27, 30);
+    bookGfx.fillStyle(0xc9b999, 1);
+    bookGfx.fillRect(bx + 27, by, 2, 30);
+    // Rabiscos mágicos azuis nas páginas
+    bookGfx.lineStyle(1, PALETTE.HERO_BLUE, 0.9);
+    bookGfx.strokeRect(bx + 4, by + 5, 18, 18);
+    bookGfx.lineBetween(bx + 34, by + 7, bx + 50, by + 22);
+    bookGfx.lineBetween(bx + 50, by + 7, bx + 34, by + 22);
+
+    // Marcelo Lima em 16-bit segurando o caderno e desenhando
+    const penHero = scene.add
+      .sprite(centerX(), 84, 'marcelo_lima', 0)
+      .setOrigin(0.5, 0.8)
+      .setScale(2.5)
+      .setScrollFactor(0)
+      .setDepth(11212);
+    if (scene.anims.exists('marcelo_lima_idle')) penHero.play('marcelo_lima_idle');
+
+    const pencil = scene.add
+      .sprite(centerX() + 18, 102, 'props_objects', 15)
+      .setScale(1.4)
+      .setScrollFactor(0)
+      .setDepth(11214);
+    scene.tweens.add({ targets: pencil, x: '+=6', y: '+=4', duration: 240, yoyo: true, repeat: -1 });
+
+    // Faíscas mágicas saindo do desenho
+    const sketchSparks = [];
+    for (let i = 0; i < 10; i += 1) {
+      const sx = centerX() + Phaser.Math.Between(-36, 36);
+      const sy = 96 + Phaser.Math.Between(-18, 14);
+      const sp = scene.add
+        .rectangle(sx, sy, 2, 2, i % 2 === 0 ? PALETTE.CYAN : PALETTE.BRIGHT_GOLD, 0.8)
+        .setScrollFactor(0)
+        .setDepth(11215);
+      scene.tweens.add({ targets: sp, y: sy - 18, alpha: 0.1, yoyo: true, repeat: -1, duration: 850 + i * 90 });
+      sketchSparks.push(sp);
+    }
+
+    // Diálogo com retrato do Marcelo Lima no canto e fonte padrão 16-bit do jogo
     await DialogSystem.show(scene, CENA1_CLOSE_CADERNO);
 
     // Corta para preto + som de página virada bruscamente
-    panel2.destroy();
-    bookBg.destroy();
-    shadowAura.destroy();
-    sketchGfx.destroy();
+    parchmentFill.destroy();
+    parchmentImg.destroy();
+    frameGfx.destroy();
+    aura.destroy();
+    bookGfx.destroy();
     penHero.destroy();
     pencil.destroy();
+    sketchSparks.forEach((s) => s.destroy());
 
     AudioSystem.playPage(scene);
     await this.wait(scene, 400);
