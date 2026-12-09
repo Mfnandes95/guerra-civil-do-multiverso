@@ -114,7 +114,7 @@ export const AcrelandiaRenderer = {
 
     // --- HOSPITAL & ESTAÇÃO (Leste) ---
     this.drawHospitalAndStation(b, 316, 14);
-    this.drawAmbulance(b, 304, 52);
+    this.drawVehicle(b, 294, 52, 'samu');
 
     // --- IGREJA VELHA (Sudeste) ---
     this.drawIgrejaVelha(b, 316, 132);
@@ -139,10 +139,11 @@ export const AcrelandiaRenderer = {
     this.drawBench(b, 132, 136);
     this.drawBench(b, 214, 136);
 
-    // Carros abandonados
-    this.drawAbandonedCar(b, 224, 62, 0x8c7a6b);
-    this.drawAbandonedCar(b, 100, 138, 0x6b7c8c);
-    this.drawAbandonedCar(b, 226, 138, 0x8c5c42);
+    // Veículos detalhados inspirados na folha de referência
+    this.drawVehicle(b, 218, 60, 'queimado');
+    this.drawVehicle(b, 94, 136, 'viatura_pm');
+    this.drawVehicle(b, 224, 134, 'picape_destruida');
+    this.drawVehicle(b, 186, 178, 'abandonado');
 
     // Barreiras de trânsito na Avenida Sul
     this.drawRoadBarrier(b, 152, 170);
@@ -271,18 +272,228 @@ export const AcrelandiaRenderer = {
     g.fillRect(x + 56, y + 86, 3, 12);
   },
 
-  drawAmbulance(g, x, y) {
-    g.fillStyle(0xf2f4f5, 1);
-    g.fillRect(x, y, 24, 13);
-    g.fillStyle(0xd93829, 1);
-    g.fillRect(x + 2, y + 6, 18, 2);
-    g.fillRect(x + 7, y + 3, 2, 6);
-    g.fillRect(x + 5, y + 5, 6, 2);
-    g.fillStyle(0x3b82b8, 1);
-    g.fillRect(x + 18, y + 2, 5, 6);
-    g.fillStyle(0x222222, 1);
-    g.fillCircle(x + 5, y + 13, 2.5);
-    g.fillCircle(x + 19, y + 13, 2.5);
+  /**
+   * Desenha veículos top-down detalhados baseados na folha de referência:
+   * 'popular', 'abandonado', 'queimado', 'fortificado', 'picape_trabalho',
+   * 'picape_militar', 'picape_destruida', 'viatura_pm', 'samu',
+   * 'jipe_tatico', 'micro_onibus', 'caminhao_bau', 'capotado'.
+   */
+  drawVehicle(g, x, y, type = 'abandonado') {
+    const isLong = type === 'micro_onibus' || type === 'caminhao_bau';
+    const w = isLong ? 40 : 28;
+    const h = isLong ? 16 : 14;
+
+    // Sombra projetada no asfalto
+    g.fillStyle(0x16181c, 0.42);
+    g.fillRoundedRect(x + 1, y + 2, w, h, 3);
+
+    // Rodas (exceto capotado que desenha chassi próprio)
+    if (type !== 'capotado') {
+      g.fillStyle(0x1b1d20, 1);
+      g.fillRect(x + 4, y - 1, 5, 2);
+      g.fillRect(x + w - 9, y - 1, 5, 2);
+      g.fillRect(x + 4, y + h - 1, 5, 2);
+      g.fillRect(x + w - 9, y + h - 1, 5, 2);
+    }
+
+    if (type === 'samu') {
+      // Ambulância SAMU 192 (branca com faixa laranja/vermelha e giroflex)
+      g.fillStyle(0xeef1f4, 1);
+      g.fillRoundedRect(x, y, w, h, 3);
+      g.fillStyle(0xe85a2a, 1);
+      g.fillRect(x + 2, y + 1, w - 4, 2);
+      g.fillRect(x + 2, y + h - 3, w - 4, 2);
+      // Para-brisa dianteiro (esquerda)
+      g.fillStyle(0x3a4a58, 1);
+      g.fillRect(x + 4, y + 3, 5, h - 6);
+      // Teto branco com detalhes vermelhos e giroflex
+      g.fillStyle(0xffffff, 1);
+      g.fillRect(x + 10, y + 3, 15, h - 6);
+      g.fillStyle(0xd93829, 1);
+      g.fillRect(x + 12, y + 5, 2, 4);
+      g.fillRect(x + 19, y + 4, 4, 2);
+      g.fillRect(x + 20, y + 3, 2, 4);
+      // Giroflex vermelho/azul
+      g.fillStyle(0xff3b30, 1);
+      g.fillRect(x + 9, y + 4, 2, 3);
+      g.fillStyle(0x2e86de, 1);
+      g.fillRect(x + 9, y + 7, 2, 3);
+      return;
+    }
+
+    if (type === 'viatura_pm') {
+      // Viatura PM (preta/prata/azul com giroflex e vidro trincado)
+      g.fillStyle(0x2c3440, 1);
+      g.fillRoundedRect(x, y, w, h, 3);
+      // Teto branco PM1
+      g.fillStyle(0xd8dde3, 1);
+      g.fillRect(x + 9, y + 2, 12, h - 4);
+      // Para-brisa trincado
+      g.fillStyle(0x4b5c6b, 1);
+      g.fillRect(x + 5, y + 3, 4, h - 6);
+      g.fillStyle(0xa8c6db, 0.7);
+      g.fillRect(x + 6, y + 5, 2, 2);
+      // Giroflex azul/branco/azul
+      g.fillStyle(0x2e86de, 1);
+      g.fillRect(x + 12, y + 3, 2, 3);
+      g.fillStyle(0xff3b30, 1);
+      g.fillRect(x + 12, y + 8, 2, 3);
+      // Faróis
+      g.fillStyle(0xf5e6a8, 1);
+      g.fillRect(x, y + 2, 1, 3);
+      g.fillRect(x, y + h - 5, 1, 3);
+      return;
+    }
+
+    if (type === 'picape_trabalho' || type === 'picape_militar' || type === 'picape_destruida') {
+      const bodyCol = type === 'picape_trabalho' ? 0xe6e1d5 : type === 'picape_militar' ? 0x5c6b43 : 0x7c4b32;
+      const bedCol = type === 'picape_trabalho' ? 0x45494e : type === 'picape_militar' ? 0x3b442d : 0x2b1e18;
+      g.fillStyle(bodyCol, 1);
+      g.fillRoundedRect(x, y, w, h, 2);
+      // Cabine (metade esquerda)
+      g.fillStyle(0x2f3840, 1);
+      g.fillRect(x + 6, y + 2, 4, h - 4);
+      // Caçamba (metade direita)
+      g.fillStyle(bedCol, 1);
+      g.fillRect(x + 14, y + 2, 12, h - 4);
+      if (type === 'picape_trabalho') {
+        g.fillStyle(0xb8864b, 1);
+        g.fillRect(x + 15, y + 3, 4, 4); // Caixote
+        g.fillStyle(0xd93829, 1);
+        g.fillRect(x + 21, y + 3, 3, 3); // Galão vermelho
+      } else if (type === 'picape_militar') {
+        // Manchas camufladas + metralhadora
+        g.fillStyle(0x3a4729, 1);
+        g.fillRect(x + 2, y + 2, 4, 4);
+        g.fillRect(x + 9, y + 7, 4, 4);
+        g.fillStyle(0xb89f72, 1);
+        g.fillRect(x + 20, y + 3, 5, 3); // Sacos de areia
+        g.fillStyle(0x222528, 1);
+        g.fillRect(x + 14, y + 6, 8, 2); // Metralhadora montada
+      } else {
+        // Ferrugem e buracos
+        g.fillStyle(0x1a120f, 1);
+        g.fillRect(x + 17, y + 4, 5, 4);
+      }
+      return;
+    }
+
+    if (type === 'jipe_tatico') {
+      g.fillStyle(0x5a6345, 1);
+      g.fillRoundedRect(x, y, w, h, 2);
+      g.fillStyle(0x464f36, 1);
+      g.fillRect(x + 8, y + 2, 13, h - 4);
+      // Estepe no teto
+      g.fillStyle(0x222524, 1);
+      g.fillCircle(x + 15, y + 7, 3.5);
+      // Sacos de areia atrás
+      g.fillStyle(0xb89f72, 1);
+      g.fillRect(x + 22, y + 3, 4, h - 6);
+      return;
+    }
+
+    if (type === 'fortificado') {
+      g.fillStyle(0x7c766c, 1);
+      g.fillRoundedRect(x, y, w, h, 2);
+      // Espinhos dianteiros
+      g.fillStyle(0xb8bec4, 1);
+      g.fillTriangle(x, y + 2, x - 3, y + 3, x, y + 5);
+      g.fillTriangle(x, y + 8, x - 3, y + 10, x, y + 12);
+      // Sacos de areia no teto + grade
+      g.fillStyle(0xb89f72, 1);
+      g.fillRect(x + 12, y + 3, 8, h - 6);
+      g.lineStyle(1, 0x2e3136, 1);
+      g.strokeRect(x + 8, y + 2, 14, h - 4);
+      return;
+    }
+
+    if (type === 'micro_onibus') {
+      g.fillStyle(0xdad8d0, 1);
+      g.fillRoundedRect(x, y, w, h, 3);
+      // Faixa azul e amarela lateral
+      g.fillStyle(0x2f6fa3, 1);
+      g.fillRect(x + 10, y + h - 3, 24, 2);
+      g.fillStyle(0xe8b938, 1);
+      g.fillRect(x + 2, y + h - 3, 8, 2);
+      // Para-brisa e ar-condicionado no teto
+      g.fillStyle(0x3a4a58, 1);
+      g.fillRect(x + 2, y + 2, 5, h - 4);
+      g.fillStyle(0xb8b5ac, 1);
+      g.fillRect(x + 14, y + 4, 8, h - 8);
+      // Tábuas de barricada no teto
+      g.fillStyle(0x8c5e34, 1);
+      g.fillRect(x + 8, y + 3, 5, 2);
+      g.fillRect(x + 26, y + 10, 6, 2);
+      return;
+    }
+
+    if (type === 'caminhao_bau') {
+      // Cabine bege
+      g.fillStyle(0xd4ccb8, 1);
+      g.fillRoundedRect(x, y + 1, 11, h - 2, 2);
+      g.fillStyle(0x3a4a58, 1);
+      g.fillRect(x + 2, y + 3, 3, h - 6);
+      // Baú metálico enferrujado
+      g.fillStyle(0xa8a49c, 1);
+      g.fillRect(x + 11, y, 25, h);
+      g.fillStyle(0x7c4b32, 0.55);
+      g.fillRect(x + 16, y + 2, 8, 5);
+      g.fillRect(x + 26, y + 9, 7, 5);
+      // Portas traseiras abertas
+      g.fillStyle(0x8a867e, 1);
+      g.fillRect(x + 36, y - 2, 4, 6);
+      g.fillRect(x + 36, y + h - 4, 4, 6);
+      return;
+    }
+
+    if (type === 'capotado') {
+      // Carcaça virada de cabeça para baixo mostrando chassi e rodas
+      g.fillStyle(0x6b4734, 1);
+      g.fillRoundedRect(x, y, w, h, 3);
+      g.fillStyle(0x362b26, 1);
+      g.fillRect(x + 4, y + 3, w - 8, h - 6);
+      g.lineStyle(1, 0x1c1816, 1);
+      g.lineBetween(x + 4, y + 7, x + w - 4, y + 7);
+      g.fillStyle(0x1b1d20, 1);
+      g.fillCircle(x + 6, y + 2, 2.5);
+      g.fillCircle(x + w - 6, y + 2, 2.5);
+      g.fillCircle(x + 6, y + h - 2, 2.5);
+      g.fillCircle(x + w - 6, y + h - 2, 2.5);
+      return;
+    }
+
+    // Padrão: 'popular', 'abandonado', 'queimado'
+    const baseCol = type === 'popular' ? 0xdce2e8 : type === 'abandonado' ? 0xb5443a : 0x5c4234;
+    const roofCol = type === 'popular' ? 0xeef2f5 : type === 'abandonado' ? 0x9c362e : 0x3a2b24;
+    g.fillStyle(baseCol, 1);
+    g.fillRoundedRect(x, y, w, h, 3);
+    // Para-brisa e vidro traseiro
+    g.fillStyle(type === 'queimado' ? 0x1e1916 : 0x344452, 1);
+    g.fillRect(x + 6, y + 2, 4, h - 4);
+    g.fillRect(x + 19, y + 3, 3, h - 6);
+    // Teto
+    g.fillStyle(roofCol, 1);
+    g.fillRect(x + 10, y + 2, 9, h - 4);
+    if (type === 'popular') {
+      g.fillStyle(0x3b6e9c, 1);
+      g.fillRect(x + 2, y + h - 2, w - 4, 1);
+    } else if (type === 'abandonado') {
+      // Porta entreaberta
+      g.fillStyle(0x8c2e26, 1);
+      g.fillRect(x + 11, y + h, 7, 2);
+    } else if (type === 'queimado') {
+      // Manchas carbonizadas
+      g.fillStyle(0x1f1916, 0.8);
+      g.fillCircle(x + 7, y + 5, 3);
+      g.fillCircle(x + 16, y + 8, 4);
+    }
+    // Lanternas
+    g.fillStyle(0xf5e6a8, 0.9);
+    g.fillRect(x, y + 2, 1, 3);
+    g.fillRect(x, y + h - 5, 1, 3);
+    g.fillStyle(0xd93829, 0.9);
+    g.fillRect(x + w - 1, y + 2, 1, 3);
+    g.fillRect(x + w - 1, y + h - 5, 1, 3);
   },
 
   drawIgrejaVelha(g, x, y) {
@@ -333,16 +544,6 @@ export const AcrelandiaRenderer = {
     g.fillRect(x + 18, y + 6, 2, 3);
   },
 
-  drawAbandonedCar(g, x, y, color) {
-    g.fillStyle(color, 1);
-    g.fillRect(x, y, 24, 12);
-    g.fillStyle(0x2e353d, 1);
-    g.fillRect(x + 5, y + 2, 12, 5);
-    g.fillStyle(0x1c1c1c, 1);
-    g.fillCircle(x + 5, y + 12, 2.5);
-    g.fillCircle(x + 19, y + 12, 2.5);
-  },
-
   drawRoadBarrier(g, x, y) {
     g.fillStyle(0xe86c2c, 1);
     g.fillRect(x, y, 14, 5);
@@ -377,22 +578,27 @@ export const AcrelandiaRenderer = {
     for (let x = 40; x < W - 40; x += 28) {
       g.fillRect(x, 98, 14, 3);
     }
-    // Detalhes temáticos por bairro
+    // Detalhes temáticos por bairro (com os novos modelos de veículos!)
     if (mapId === 'ep2_mercado') {
       this.drawMarketStall(g, 56, 48, 0xc93b2b, 0xf2c94c);
       this.drawMarketStall(g, 112, 48, 0xd96b27, 0xf5e6c8);
       this.drawMarketStall(g, 240, 48, 0x3b8c5c, 0xf2c94c);
+      this.drawVehicle(g, 168, 118, 'picape_trabalho');
+      this.drawVehicle(g, 276, 112, 'caminhao_bau');
     } else if (mapId === 'ep2_hospital') {
-      this.drawAmbulance(g, 76, 62);
+      this.drawVehicle(g, 72, 60, 'samu');
+      this.drawVehicle(g, 146, 116, 'jipe_tatico');
       this.drawSandbags(g, 244, 72, 24);
     } else if (mapId === 'ep2_avenida_sul') {
-      this.drawAbandonedCar(g, 82, 76, 0x6b7c8c);
-      this.drawAbandonedCar(g, 256, 118, 0x8c5c42);
+      this.drawVehicle(g, 74, 72, 'micro_onibus');
+      this.drawVehicle(g, 248, 114, 'capotado');
+      this.drawVehicle(g, 164, 116, 'fortificado');
       this.drawRoadBarrier(g, 168, 74);
     } else if (mapId === 'ep2_bairro_norte') {
       this.drawPalmTree(g, 64, 58);
       this.drawPalmTree(g, 312, 58);
-      this.drawAbandonedCar(g, 260, 128, 0x8c7a6b);
+      this.drawVehicle(g, 256, 122, 'picape_militar');
+      this.drawVehicle(g, 92, 124, 'popular');
     }
   },
 };
