@@ -494,14 +494,14 @@ export const Cap1QuestController = {
         id: 'cena10_capela',
         label: 'Cena 10: Proteja os Calouros na Capela!',
         enemies: [
-          new EcoTintaEnemy(scene, 96, 118),
-          new EcoTintaEnemy(scene, 224, 118),
-          new EcoTintaEnemy(scene, 160, 126),
-          new RascunhoInstavelEnemy(scene, 126, 142),
+          new EcoTintaEnemy(scene, 140, 102),
+          new EcoTintaEnemy(scene, 180, 102),
+          new EcoTintaEnemy(scene, 160, 128),
+          new RascunhoInstavelEnemy(scene, 160, 152),
         ],
         allies: [
-          new AlliedFighter(scene, 138, 152, 'acerola'),
-          new AlliedFighter(scene, 182, 152, 'marya'),
+          new AlliedFighter(scene, 140, 174, 'acerola'),
+          new AlliedFighter(scene, 180, 174, 'marya'),
         ],
         onVictory: async () => {
           AudioSystem.playMusic(scene, 'corrupted');

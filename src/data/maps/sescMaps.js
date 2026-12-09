@@ -59,7 +59,7 @@ const CHAR_TO_TILE = {
 };
 
 export const SOLID_TILES = new Set([
-  4, 5, 6, 7, 8, 9, 12, 14, 17, 18, 19, 21, 22, 23, 25, 26, 29, 30, 31, 35, 36, 38, 40, 41,
+  4, 5, 6, 7, 8, 9, 12, 14, 17, 18, 19, 22, 23, 26, 29, 30, 31, 35, 36, 38, 40, 41,
 ]);
 
 function parseGrid(rows) {
@@ -130,12 +130,12 @@ export const SESC_MAPS = {
       },
       {
         x: 64, y: 316, w: 36, h: 36,
-        targetMap: 'area_coberta', targetX: 316, targetY: 136, targetFacing: 'left',
+        targetMap: 'area_coberta', targetX: 176, targetY: 196, targetFacing: 'up',
         label: 'Área Coberta',
       },
       {
         x: 396, y: 154, w: 40, h: 28,
-        targetMap: 'quadra_sesc', targetX: 38, targetY: 144, targetFacing: 'right',
+        targetMap: 'quadra_sesc', targetX: 208, targetY: 240, targetFacing: 'up',
         label: 'Quadra Poliesportiva',
       },
       {
@@ -203,7 +203,7 @@ export const SESC_MAPS = {
       },
       {
         x: 224, y: 0, w: 48, h: 24,
-        targetMap: 'capela_patio', targetX: 160, targetY: 198, targetFacing: 'up',
+        targetMap: 'capela_patio', targetX: 160, targetY: 180, targetFacing: 'up',
         label: 'Capela do Sesc',
       },
     ],
@@ -247,12 +247,12 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 42, y: 128, w: 36, h: 36,
-        targetMap: 'cantina', targetX: 144, targetY: 186, targetFacing: 'up',
+        targetMap: 'cantina', targetX: 144, targetY: 164, targetFacing: 'up',
         label: 'Cantina do Sesc',
       },
       {
         x: 274, y: 128, w: 36, h: 36,
-        targetMap: 'atelie_artes', targetX: 160, targetY: 202, targetFacing: 'up',
+        targetMap: 'atelie_artes', targetX: 160, targetY: 176, targetFacing: 'up',
         label: 'Ateliê de Artes',
       },
       {
@@ -294,8 +294,8 @@ export const SESC_MAPS = {
     signs: [],
     entrances: [
       {
-        x: 112, y: 192, w: 32, h: 24,
-        targetMap: 'area_coberta', targetX: 88, targetY: 74, targetFacing: 'down',
+        x: 124, y: 176, w: 40, h: 24,
+        targetMap: 'area_coberta', targetX: 88, targetY: 148, targetFacing: 'right',
         label: 'Área Coberta',
       },
     ],
@@ -348,7 +348,7 @@ export const SESC_MAPS = {
       },
       {
         x: 320, y: 212, w: 36, h: 36,
-        targetMap: 'vestiario', targetX: 144, targetY: 186, targetFacing: 'up',
+        targetMap: 'vestiario', targetX: 144, targetY: 174, targetFacing: 'up',
         label: 'Vestiário',
       },
     ],
@@ -385,7 +385,7 @@ export const SESC_MAPS = {
     signs: [],
     entrances: [
       {
-        x: 112, y: 192, w: 32, h: 24,
+        x: 124, y: 190, w: 40, h: 22,
         targetMap: 'quadra_sesc', targetX: 216, targetY: 74, targetFacing: 'down',
         label: 'Quadra Poliesportiva',
       },
@@ -435,27 +435,27 @@ export const SESC_MAPS = {
       },
       {
         x: 168, y: 44, w: 40, h: 32,
-        targetMap: 'deposito_materiais', targetX: 160, targetY: 184, targetFacing: 'up',
+        targetMap: 'deposito_materiais', targetX: 160, targetY: 172, targetFacing: 'up',
         label: 'Depósito de Materiais',
       },
       {
         x: 276, y: 44, w: 40, h: 32,
-        targetMap: 'biblioteca', targetX: 192, targetY: 204, targetFacing: 'up',
+        targetMap: 'biblioteca', targetX: 192, targetY: 210, targetFacing: 'up',
         label: 'Biblioteca Distorcida',
       },
       {
         x: 356, y: 44, w: 40, h: 32,
-        targetMap: 'lab_bloco_a', targetX: 160, targetY: 184, targetFacing: 'up',
+        targetMap: 'lab_bloco_a', targetX: 160, targetY: 172, targetFacing: 'up',
         label: 'Laboratório de Informática',
       },
       {
         x: 412, y: 92, w: 36, h: 40,
-        targetMap: 'terraco_sesc', targetX: 192, targetY: 198, targetFacing: 'up',
+        targetMap: 'terraco_sesc', targetX: 192, targetY: 174, targetFacing: 'up',
         label: 'Mirante / Terraço',
       },
     ],
     interactables: [
-      { id: 'mural_bloco_a', type: 'humor', frame: 11, x: 108, y: 66, dialogKey: 'mural_avisos', prompt: '[E] Mural' },
+      { id: 'mural_bloco_a', type: 'humor', frame: 11, x: 144, y: 66, dialogKey: 'mural_avisos', prompt: '[E] Mural' },
       { id: 'ponte_rascunho', type: 'bridge', frame: 15, x: 206, y: 112, prompt: '[E] Desenhar Ponte' },
     ],
     bridgeTiles: [
@@ -494,13 +494,13 @@ export const SESC_MAPS = {
     signs: [],
     entrances: [
       {
-        x: 168, y: 230, w: 48, h: 32,
-        targetMap: 'corredores_bloco_a', targetX: 294, targetY: 70, targetFacing: 'down',
+        x: 172, y: 232, w: 40, h: 24,
+        targetMap: 'corredores_bloco_a', targetX: 294, targetY: 88, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
       {
         x: 174, y: 74, w: 36, h: 24,
-        targetMap: 'terraco_sesc', targetX: 192, targetY: 198, targetFacing: 'up',
+        targetMap: 'terraco_sesc', targetX: 192, targetY: 174, targetFacing: 'up',
         label: 'Terraço Panorâmico',
       },
     ],
@@ -586,8 +586,8 @@ export const SESC_MAPS = {
     signs: [],
     entrances: [
       {
-        x: 128, y: 192, w: 36, h: 24,
-        targetMap: 'area_coberta', targetX: 264, targetY: 74, targetFacing: 'down',
+        x: 140, y: 190, w: 40, h: 22,
+        targetMap: 'area_coberta', targetX: 252, targetY: 148, targetFacing: 'left',
         label: 'Área Coberta',
       },
     ],
@@ -671,7 +671,7 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 128, y: 192, w: 36, h: 24,
-        targetMap: 'corredores_bloco_a', targetX: 144, targetY: 70, targetFacing: 'down',
+        targetMap: 'corredores_bloco_a', targetX: 176, targetY: 88, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
     ],
@@ -711,7 +711,7 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 128, y: 192, w: 36, h: 24,
-        targetMap: 'corredores_bloco_a', targetX: 386, targetY: 70, targetFacing: 'down',
+        targetMap: 'corredores_bloco_a', targetX: 344, targetY: 88, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
     ],
@@ -874,7 +874,7 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 128, y: 188, w: 44, h: 28,
-        targetMap: 'corredores_bloco_a', targetX: 184, targetY: 74, targetFacing: 'down',
+        targetMap: 'corredores_bloco_a', targetX: 184, targetY: 88, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
     ],
@@ -914,7 +914,7 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 128, y: 188, w: 44, h: 28,
-        targetMap: 'corredores_bloco_a', targetX: 376, targetY: 74, targetFacing: 'down',
+        targetMap: 'corredores_bloco_a', targetX: 376, targetY: 88, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
     ],
@@ -979,8 +979,8 @@ const EXTRA_SESC_ROOMS = [
     topFloor.push('m', 'm', 'c', 'c');
     signs.push({ x: colStart * 16 + 16, y: 38, text: rm.title.slice(0, 6) });
     entrances.push({
-      x: colStart * 16 - 4, y: 16, w: 40, h: 40,
-      targetMap: rm.id, targetX: 160, targetY: 192, targetFacing: 'up',
+      x: colStart * 16 - 4, y: 16, w: 40, h: 30,
+      targetMap: rm.id, targetX: 160, targetY: 176, targetFacing: 'up',
       label: rm.title,
     });
   }
@@ -997,8 +997,8 @@ const EXTRA_SESC_ROOMS = [
     botFloor.push('m', 'm', 'c', 'c');
     signs.push({ x: colStart * 16 + 16, y: 156, text: rm.title.slice(0, 6) });
     entrances.push({
-      x: colStart * 16 - 4, y: 140, w: 40, h: 40,
-      targetMap: rm.id, targetX: 160, targetY: 192, targetFacing: 'up',
+      x: colStart * 16 - 4, y: 152, w: 40, h: 30,
+      targetMap: rm.id, targetX: 160, targetY: 176, targetFacing: 'up',
       label: rm.title,
     });
   }
@@ -1050,7 +1050,7 @@ const EXTRA_SESC_ROOMS = [
     const isNorth = idx < 13;
     const colStart = 3 + (isNorth ? idx : idx - 13) * 4;
     const returnX = colStart * 16 + 16;
-    const returnY = isNorth ? 64 : 130;
+    const returnY = isNorth ? 54 : 138;
     const itemPrompt = rm.item === 'cafe' ? '[E] Pegar Café' : rm.item === 'salgado' ? '[E] Pegar Salgado' : '[E] Pegar Poção';
     const bgInfo = ROOM_BG_MAP[rm.id];
 

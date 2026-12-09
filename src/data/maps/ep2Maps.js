@@ -145,7 +145,7 @@ export const EP2_MAPS = {
       { x: 324, y: 130, text: 'IGREJA VELHA' },
     ],
     entrances: [
-      { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 176, targetFacing: 'up', label: 'Bairro Norte & Prefeitura' },
+      { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 162, targetFacing: 'up', label: 'Bairro Norte & Prefeitura' },
       { x: 0, y: 76, w: 18, h: 40, targetMap: 'ep2_mercado', targetX: 344, targetY: 104, targetFacing: 'left', label: 'Mercado Municipal' },
       { x: 366, y: 76, w: 18, h: 40, targetMap: 'ep2_hospital', targetX: 32, targetY: 104, targetFacing: 'right', label: 'Hospital & Estação' },
       { x: 144, y: 190, w: 68, h: 18, targetMap: 'ep2_avenida_sul', targetX: 184, targetY: 32, targetFacing: 'down', label: 'Avenida Comercial Sul' },
@@ -273,7 +273,7 @@ export const EP2_MAPS = {
     entrances: [
       { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 176, targetFacing: 'up', label: 'Prefeitura Municipal' },
       { x: 144, y: 174, w: 68, h: 18, targetMap: 'ep2_praca_central', targetX: 184, targetY: 32, targetFacing: 'down', label: 'Praça Central' },
-      { x: 44, y: 60, w: 36, h: 24, targetMap: 'ep2_casa_lima', targetX: 184, targetY: 144, targetFacing: 'up', label: 'Casa de Marcelo Lima' },
+      { x: 44, y: 60, w: 36, h: 24, targetMap: 'ep2_casa_lima', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Casa de Marcelo Lima' },
     ],
     interactables: [
       { id: 'civil_bairro_1', type: 'civil', x: 292, y: 112, prompt: '[E] Pulso Libertador (Vizinho)' },
