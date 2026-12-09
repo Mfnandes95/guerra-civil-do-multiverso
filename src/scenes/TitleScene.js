@@ -127,11 +127,11 @@ export class TitleScene extends Phaser.Scene {
     );
 
     // Menu principal centralizado em 16:9 (com Dificuldade e Modo Livre)
-    const menuPanelW = 186;
+    const menuPanelW = 226;
     const menuPanelX = Math.round(centerX() - menuPanelW / 2);
     const hasFreeRoam = Boolean(existingSave?.freeRoamChapters?.length || existingSave?.flags?.chapter1Complete || existingSave?.cap2?.c2_chapter2Complete || existingSave?.cap3?.c3_complete);
 
-    UIBuilder.drawPanel(this, menuPanelX, 66, menuPanelW, 114, {
+    UIBuilder.drawPanel(this, menuPanelX, 68, menuPanelW, 112, {
       borderColor: PALETTE.WHITE,
       depth: 10,
     });
@@ -150,7 +150,7 @@ export class TitleScene extends Phaser.Scene {
       ],
       {
         startX: menuPanelX + 24,
-        startY: 70,
+        startY: 72,
         spacingY: 13,
         hitWidth: menuPanelW - 34,
         depth: 12,
