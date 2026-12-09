@@ -1,22 +1,34 @@
 /**
- * CutsceneSystem: Motor de cutscenes cinematográficas estilo História em Quadrinhos / Chrono Trigger.
- * Implementa todas as cenas do Prólogo ("O Último Dia no Sesc") e Capítulo 1 ("O Fragmento").
+ * CutsceneSystem: Motor cinematográfico 16-bit SNES do Episódio 1 ("O Último Dia no Sesc").
+ * Dirige:
+ * - Cena 1: Abertura Cósmica de O Vigia (Olho prateado, fios das linhas do tempo, descida ao Sesc)
+ * - Cena 2: Marcelo Lima desenhando no banco do pátio
+ * - Cena 3 (Quadra): Cutscene de resenha na quadra ("Só Conversar")
+ * - Cenas 4, 5 e 6: O Crepúsculo Roxo, O Céu Se Parte (O Arquiteto & O Fragmento) e O Caderno Ganha Vida
+ * - Cena 13: O Alvorecer de uma Nova Guerra + Olho Prateado de O Vigia
+ * - Cena Pós-Créditos: O Olhar do Arquiteto (Losangos Dimensionais, Fio Vermelho de Acrelândia e Colapso do Sesc)
  */
 
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
 import {
-  CENA1_PROLOGUE_INTRO,
-  CENA1_CLOSE_CADERNO,
-  DIALOGO4_REUNIAO_PATIO,
-  CENA3_CEU_SE_PARTE,
-  CENA3_ARQUITETO,
-  CENA3_FRAGMENTO_SURGE,
-  CAP1_ATO1_DESPERTAR,
-  CENA5_ENCERRAMENTO,
+  CENA1_VIGIA_COSMIC_1,
+  CENA1_VIGIA_COSMIC_2,
+  CENA2_LIMA_BANCO,
+  CENA4_CREPUSCULO_ROXO,
+  CENA5_ARQUITETO,
+  CENA5_FRAGMENTO_QUEDA,
+  CENA6_CADERNO_VIVO,
+  CENA13_ENCERRAMENTO,
+  CENA13_VIGIA_VO,
+  POS_CREDITOS_ARQUITETO_1,
+  POS_CREDITOS_ARQUITETO_2,
+  POS_CREDITOS_ARQUITETO_3,
+  POS_CREDITOS_VIGIA_FINAL,
 } from '../data/scriptCap1.js';
 import { AudioSystem } from './AudioSystem.js';
 import { DialogSystem } from './DialogSystem.js';
 import { UIBuilder, centerX } from './UIBuilder.js';
+import { Ep1SpriteGenerator } from './Ep1SpriteGenerator.js';
 
 class CutsceneSystemClass {
   constructor() {
@@ -31,27 +43,27 @@ class CutsceneSystemClass {
     scene.setHudVisible?.(false);
 
     const topBar = scene.add
-      .rectangle(0, -24, GAME_WIDTH, 24, PALETTE.BLACK, 1)
+      .rectangle(0, -22, GAME_WIDTH, 22, PALETTE.BLACK, 1)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(11000);
     const botBar = scene.add
-      .rectangle(0, GAME_HEIGHT, GAME_WIDTH, 24, PALETTE.BLACK, 1)
+      .rectangle(0, GAME_HEIGHT, GAME_WIDTH, 22, PALETTE.BLACK, 1)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(11000);
 
-    scene.tweens.add({ targets: topBar, y: 0, duration: 260, ease: 'Sine.easeOut' });
-    scene.tweens.add({ targets: botBar, y: GAME_HEIGHT - 24, duration: 260, ease: 'Sine.easeOut' });
+    scene.tweens.add({ targets: topBar, y: 0, duration: 240, ease: 'Sine.easeOut' });
+    scene.tweens.add({ targets: botBar, y: GAME_HEIGHT - 22, duration: 240, ease: 'Sine.easeOut' });
 
     return {
       close: () =>
         new Promise((resolve) => {
-          scene.tweens.add({ targets: topBar, y: -24, duration: 240 });
+          scene.tweens.add({ targets: topBar, y: -22, duration: 220 });
           scene.tweens.add({
             targets: botBar,
             y: GAME_HEIGHT,
-            duration: 240,
+            duration: 220,
             onComplete: () => {
               topBar.destroy();
               botBar.destroy();
@@ -61,33 +73,6 @@ class CutsceneSystemClass {
           });
         }),
     };
-  }
-
-  showEmote(scene, sprite, symbol = '!', color = PALETTE.BRIGHT_GOLD, duration = 600) {
-    const bx = sprite.x;
-    const by = sprite.y - 34;
-
-    const bg = scene.add.graphics().setDepth(9000);
-    bg.fillStyle(PALETTE.WHITE, 1);
-    bg.fillRect(bx - 7, by - 6, 14, 12);
-    bg.lineStyle(1, PALETTE.BLACK, 1);
-    bg.strokeRect(bx - 7, by - 6, 14, 12);
-
-    const txt = UIBuilder.createText(scene, bx, by - 4, symbol, {
-      color: symbol === '!' ? PALETTE.RED : color,
-      originX: 0.5,
-      depth: 9001,
-      scrollFactor: 1,
-      shadow: false,
-    });
-
-    return new Promise((resolve) => {
-      scene.time.delayedCall(duration, () => {
-        bg.destroy();
-        txt.destroy();
-        resolve();
-      });
-    });
   }
 
   moveActor(scene, sprite, targetX, targetY, speed = 85, prefix = 'marcelo_lima') {
@@ -130,272 +115,137 @@ class CutsceneSystemClass {
   }
 
   /**
-   * CENA 1 — Prólogo em estilo história em quadrinhos animada + Narrador V.O.
+   * Desenha o Olho Cósmico Prateado de O Vigia em pixel art vetorial/16-bit.
+   */
+  drawCosmicSilverEye(scene, cx, cy, depth = 11220) {
+    const gfx = scene.add.graphics().setScrollFactor(0).setDepth(depth);
+    gfx.fillStyle(0xdbeeff, 0.16);
+    gfx.fillEllipse(cx, cy, 88, 38);
+    gfx.lineStyle(2, 0xe8f4ff, 0.95);
+    gfx.strokeEllipse(cx, cy, 62, 24);
+    gfx.fillStyle(0x75c4f0, 0.85);
+    gfx.fillCircle(cx, cy, 10);
+    gfx.fillStyle(0xffffff, 1);
+    gfx.fillCircle(cx, cy, 5);
+    return gfx;
+  }
+
+  /**
+   * CENA 1 & CENA 2 — Abertura Cósmica de O Vigia + Marcelo Lima desenhando no banco do Sesc.
    */
   async playPrologueComicIntro(scene, hero) {
+    Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
+    hero?.setCutsceneLock?.(true);
     scene.setHudVisible?.(false);
 
     const bg = scene.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 1)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x050712, 1)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(11200);
 
-    // Painel 1: Cena cinematográfica 16-bit da fenda se abrindo sobre o Sesc à noite
-    let introKey = 'bg_cutscene_intro';
-    if (scene.textures.exists('bg_cutscene_intro')) {
-      const croppedKey = 'bg_cutscene_intro_16bit';
-      if (!scene.textures.exists(croppedKey)) {
-        const srcImg = scene.textures.get('bg_cutscene_intro').getSourceImage();
-        const sw = srcImg.width;
-        const sh = Math.round(srcImg.height * 0.74); // Remove a caixa de diálogo da imagem base
-        const cTex = scene.textures.createCanvas(croppedKey, sw, sh);
-        const ctx = cTex.getContext();
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(srcImg, 0, 0, sw, sh, 0, 0, sw, sh);
-        cTex.refresh();
-      }
-      introKey = croppedKey;
-    }
-
-    const introImg = scene.add
-      .image(0, 0, introKey)
-      .setOrigin(0, 0)
-      .setDisplaySize(GAME_WIDTH, 180)
-      .setScrollFactor(0)
-      .setDepth(11210);
-
-    // Aura pulsante da fenda no céu (alinhada ao centro da fenda)
-    const riftX = centerX();
-    const riftY = 70;
-    const riftGlowOuter = scene.add
-      .circle(riftX, riftY, 44, PALETTE.NEON_VIOLET, 0.24)
-      .setScrollFactor(0)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(11212);
-    const riftGlowCore = scene.add
-      .circle(riftX, riftY, 18, 0xffb8ff, 0.34)
-      .setScrollFactor(0)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(11213);
-
-    scene.tweens.add({
-      targets: riftGlowOuter,
-      scale: { from: 0.9, to: 1.25 },
-      alpha: { from: 0.16, to: 0.36 },
-      duration: 720,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-    scene.tweens.add({
-      targets: riftGlowCore,
-      scale: { from: 0.85, to: 1.3 },
-      alpha: { from: 0.22, to: 0.5 },
-      duration: 420,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    // Raios animados saindo da fenda dimensional em 16-bit
-    const riftBoltsGfx = scene.add
-      .graphics()
-      .setScrollFactor(0)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(11214);
-
-    const drawRiftBolts = () => {
-      riftBoltsGfx.clear();
-      const boltCount = 5;
-      for (let b = 0; b < boltCount; b += 1) {
-        const angle = (Math.PI * 2 * b) / boltCount + Phaser.Math.FloatBetween(-0.35, 0.35);
-        let px = riftX + Phaser.Math.Between(-6, 6);
-        let py = riftY + Phaser.Math.Between(-10, 10);
-        riftBoltsGfx.lineStyle(b % 2 === 0 ? 1.5 : 1, b % 2 === 0 ? 0xf5c4ff : PALETTE.NEON_VIOLET, Phaser.Math.FloatBetween(0.55, 0.95));
-        riftBoltsGfx.beginPath();
-        riftBoltsGfx.moveTo(px, py);
-        for (let seg = 0; seg < 4; seg += 1) {
-          const dist = Phaser.Math.Between(9, 16);
-          px += Math.cos(angle) * dist + Phaser.Math.Between(-5, 5);
-          py += Math.sin(angle) * dist + Phaser.Math.Between(-5, 5);
-          riftBoltsGfx.lineTo(px, py);
-        }
-        riftBoltsGfx.strokePath();
+    // Fios de luz representando infinitas linhas do tempo
+    const threadsGfx = scene.add.graphics().setScrollFactor(0).setDepth(11210);
+    const drawTimelineThreads = (phase = 0) => {
+      threadsGfx.clear();
+      for (let i = 0; i < 11; i += 1) {
+        const yOff = 18 + i * 15;
+        const color = i % 3 === 0 ? 0xe8f4ff : i % 2 === 0 ? PALETTE.CYAN : PALETTE.NEON_VIOLET;
+        threadsGfx.lineStyle(i === 5 ? 2 : 1, color, i === 5 ? 0.85 : 0.35);
+        threadsGfx.beginPath();
+        threadsGfx.moveTo(0, yOff + Math.sin(phase + i) * 8);
+        threadsGfx.lineTo(centerX() - 60, 78 + (i - 5) * 7);
+        threadsGfx.lineTo(centerX(), 78);
+        threadsGfx.lineTo(centerX() + 60, 78 + (5 - i) * 7);
+        threadsGfx.lineTo(GAME_WIDTH, yOff + Math.cos(phase + i) * 8);
+        threadsGfx.strokePath();
       }
     };
-    drawRiftBolts();
-
-    const boltEv = scene.time.addEvent({
-      delay: 110,
+    let threadPhase = 0;
+    drawTimelineThreads(0);
+    const threadTimer = scene.time.addEvent({
+      delay: 90,
       loop: true,
       callback: () => {
-        if (riftBoltsGfx?.active) drawRiftBolts();
+        threadPhase += 0.18;
+        if (threadsGfx?.active) drawTimelineThreads(threadPhase);
       },
     });
 
-    // Partículas/faíscas violeta e brancas emanando da fenda
-    const embers = [];
-    for (let i = 0; i < 16; i += 1) {
-      const ex = riftX + Phaser.Math.Between(-68, 68);
-      const ey = riftY + Phaser.Math.Between(-42, 48);
-      const em = scene.add
-        .rectangle(ex, ey, 2, 2, i % 3 === 0 ? PALETTE.WHITE : PALETTE.NEON_VIOLET, 0.75)
-        .setScrollFactor(0)
-        .setDepth(11215);
-      scene.tweens.add({
-        targets: em,
-        y: ey - Phaser.Math.Between(12, 26),
-        alpha: 0.08,
-        yoyo: true,
-        repeat: -1,
-        duration: 900 + i * 95,
-      });
-      embers.push(em);
-    }
+    // Olho cósmico prateado se abre no centro + silhueta encapuzada de O Vigia
+    const eyeGlow = this.drawCosmicSilverEye(scene, centerX(), 46, 11214);
+    eyeGlow.setScale(1, 0.05);
+    scene.tweens.add({ targets: eyeGlow, scaleY: 1, duration: 850, ease: 'Sine.easeOut' });
+    AudioSystem.playSave(scene);
 
-    // Diálogo usando a fonte padrão 16-bit SNES do jogo (DialogSystem)
-    await DialogSystem.show(scene, CENA1_PROLOGUE_INTRO);
+    const vigiaSilhouette = scene.add
+      .sprite(centerX(), 126, 'hero_vigia', 0)
+      .setScale(2.8)
+      .setScrollFactor(0)
+      .setAlpha(0)
+      .setDepth(11215);
+    scene.tweens.add({ targets: vigiaSilhouette, alpha: 1, duration: 750, delay: 300 });
+    await this.wait(scene, 950);
 
-    // Corta para Painel 2: Close nas mãos rabiscando no caderno sob aura sombria
-    boltEv.remove();
-    introImg.destroy();
-    riftGlowOuter.destroy();
-    riftGlowCore.destroy();
-    riftBoltsGfx.destroy();
-    embers.forEach((e) => e.destroy());
+    await DialogSystem.show(scene, CENA1_VIGIA_COSMIC_1);
 
-    // Painel 2: Pergaminho 16-bit com Marcelo Lima segurando seu caderno de desenhos
-    let parchmentKey = 'bg_cutscene_caderno';
-    if (scene.textures.exists('bg_cutscene_caderno')) {
-      const cleanKey = 'bg_cutscene_caderno_16bit';
-      if (!scene.textures.exists(cleanKey)) {
-        const srcImg = scene.textures.get('bg_cutscene_caderno').getSourceImage();
-        const sw = srcImg.width;
-        const sh = Math.round(srcImg.height * 0.62); // Remove a caixa de diálogo estática da imagem base
-        const cTex = scene.textures.createCanvas(cleanKey, sw, sh);
-        const ctx = cTex.getContext();
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(srcImg, 0, 0, sw, sh, 0, 0, sw, sh);
-        cTex.refresh();
-      }
-      parchmentKey = cleanKey;
-    }
+    // Câmera atravessa um dos fios de luz e desce das nuvens diretamente para o pátio do Sesc!
+    scene.cameras.main.flash(260, 210, 235, 255);
+    vigiaSilhouette.destroy();
+    eyeGlow.destroy();
+    threadTimer.remove();
+    threadsGfx.destroy();
 
-    const parchmentFill = scene.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xeee1c4, 1)
+    const sunsetSky = scene.add
+      .image(0, 0, 'bg_title_sesc')
       .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(11209);
-    const parchmentImg = scene.add
-      .image(0, 0, parchmentKey)
-      .setOrigin(0, 0)
-      .setDisplaySize(GAME_WIDTH, 168)
-      .setScrollFactor(0)
-      .setDepth(11210);
-
-    // Moldura 16-bit azul-marinho e dourada fechando o pergaminho
-    const frameGfx = scene.add.graphics().setScrollFactor(0).setDepth(11211);
-    frameGfx.lineStyle(3, 0x1b2c4d, 1);
-    frameGfx.strokeRect(2, 2, GAME_WIDTH - 4, GAME_HEIGHT - 4);
-    frameGfx.lineStyle(1, 0xe8b238, 1);
-    frameGfx.strokeRect(5, 5, GAME_WIDTH - 10, GAME_HEIGHT - 10);
-
-    // Aura mágica suave atrás de Marcelo Lima
-    const aura = scene.add
-      .circle(centerX(), 88, 44, PALETTE.CYAN, 0.16)
-      .setScrollFactor(0)
-      .setDepth(11211.5);
-    scene.tweens.add({ targets: aura, alpha: 0.34, scale: 1.12, yoyo: true, repeat: -1, duration: 900 });
-
-    // Marcelo Lima em 16-bit segurando o livro/caderno de desenhos
-    const penHero = scene.add
-      .sprite(centerX(), 108, 'marcelo_lima', 0)
-      .setOrigin(0.5, 0.85)
-      .setScale(2.5)
+      .setDisplaySize(GAME_WIDTH, 174)
       .setScrollFactor(0)
       .setDepth(11212);
-    if (scene.anims.exists('marcelo_lima_idle')) penHero.play('marcelo_lima_idle');
+    const cloudsParallax = scene.add
+      .tileSprite(0, 12, GAME_WIDTH, 56, 'ep1_clouds_sunset')
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setAlpha(0.75)
+      .setDepth(11213);
+    const cloudTween = scene.tweens.add({
+      targets: cloudsParallax,
+      tilePositionX: 90,
+      duration: 6000,
+      repeat: -1,
+    });
 
-    // Livro/caderno aberto posicionado nas mãos de Marcelo Lima (sem tablet!)
-    const bookGfx = scene.add.graphics().setScrollFactor(0).setDepth(11213);
-    const bx = centerX() - 22;
-    const by = 78;
-    // Capa de couro marrom
-    bookGfx.fillStyle(0x4a2c16, 1);
-    bookGfx.fillRect(bx - 2, by - 2, 48, 28);
-    // Páginas abertas
-    bookGfx.fillStyle(0xfff7df, 1);
-    bookGfx.fillRect(bx, by, 21, 24);
-    bookGfx.fillRect(bx + 23, by, 21, 24);
-    bookGfx.fillStyle(0xc9b999, 1);
-    bookGfx.fillRect(bx + 21, by, 2, 24);
-    // Traços mágicos azuis nas páginas
-    bookGfx.lineStyle(1, PALETTE.HERO_BLUE, 0.9);
-    bookGfx.strokeRect(bx + 4, by + 4, 13, 14);
-    bookGfx.lineBetween(bx + 27, by + 6, bx + 40, by + 18);
-    bookGfx.lineBetween(bx + 40, by + 6, bx + 27, by + 18);
-    // Mãozinhas segurando as bordas laterais do livro
-    bookGfx.fillStyle(0xf2c29b, 1);
-    bookGfx.fillRect(bx - 4, by + 8, 5, 7);
-    bookGfx.fillRect(bx + 43, by + 8, 5, 7);
-    bookGfx.lineStyle(1, 0x2b180e, 1);
-    bookGfx.strokeRect(bx - 4, by + 8, 5, 7);
-    bookGfx.strokeRect(bx + 43, by + 8, 5, 7);
+    await DialogSystem.show(scene, CENA1_VIGIA_COSMIC_2);
 
-    // Leve respiração no livro junto com o personagem
-    scene.tweens.add({ targets: bookGfx, y: -2, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-    // Faíscas mágicas saindo do livro
-    const sketchSparks = [];
-    for (let i = 0; i < 10; i += 1) {
-      const sx = centerX() + Phaser.Math.Between(-28, 28);
-      const sy = 84 + Phaser.Math.Between(-16, 10);
-      const sp = scene.add
-        .rectangle(sx, sy, 2, 2, i % 2 === 0 ? PALETTE.CYAN : PALETTE.BRIGHT_GOLD, 0.8)
-        .setScrollFactor(0)
-        .setDepth(11215);
-      scene.tweens.add({ targets: sp, y: sy - 18, alpha: 0.1, yoyo: true, repeat: -1, duration: 850 + i * 90 });
-      sketchSparks.push(sp);
-    }
-
-    // Diálogo com retrato do Marcelo Lima no canto e fonte padrão 16-bit do jogo
-    await DialogSystem.show(scene, CENA1_CLOSE_CADERNO);
-
-    // Corta para preto + som de página virada bruscamente
-    parchmentFill.destroy();
-    parchmentImg.destroy();
-    frameGfx.destroy();
-    aura.destroy();
-    bookGfx.destroy();
-    penHero.destroy();
-    sketchSparks.forEach((s) => s.destroy());
-
+    // Corta para preto + Som de página sendo virada bruscamente!
+    cloudTween.stop();
+    sunsetSky.destroy();
+    cloudsParallax.destroy();
     AudioSystem.playPage(scene);
-    await this.wait(scene, 400);
+    await this.wait(scene, 350);
 
-    const epLabel = UIBuilder.createText(scene, centerX(), 94, 'PRÓLOGO', {
+    const epSub = UIBuilder.createText(scene, centerX(), 92, 'EPISÓDIO 1', {
       color: PALETTE.CYAN,
       originX: 0.5,
-      depth: 11220,
+      depth: 11222,
     });
-    const epTitle = UIBuilder.createText(scene, centerX(), 112, 'O ÚLTIMO DIA NO SESC', {
+    const epTitle = UIBuilder.createText(scene, centerX(), 110, 'O ÚLTIMO DIA NO SESC', {
       size: 16,
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
-      depth: 11220,
+      depth: 11222,
     });
 
-    await this.wait(scene, 1850);
-    epLabel.destroy();
+    await this.wait(scene, 2000);
+    epSub.destroy();
     epTitle.destroy();
 
     await new Promise((res) => {
       scene.tweens.add({
         targets: bg,
         alpha: 0,
-        duration: 450,
+        duration: 420,
         onComplete: () => {
           bg.destroy();
           res();
@@ -403,115 +253,128 @@ class CutsceneSystemClass {
       });
     });
 
+    // CENA 2 — Marcelo Lima no banco de madeira rabiscando no caderno
+    await DialogSystem.show(scene, CENA2_LIMA_BANCO);
+
     scene.setHudVisible?.(true);
+    hero?.setCutsceneLock?.(false);
     scene.cameras.main.startFollow(hero.sprite, true, 0.16, 0.16);
     this.isPlaying = false;
   }
 
   /**
-   * Cutscene rápida caso o jogador escolha "Só assistir" na Quadra.
+   * Cutscene curta do grupo zoando na quadra quando escolhe "Só Conversar".
    */
   async playSoccerWatchCutscene(scene) {
+    Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
     const bars = this.createLetterbox(scene);
-    const felipe = scene.add.sprite(70, 140, 'npc_felipe', 8).setDepth(140);
-    const vitor = scene.add.sprite(240, 140, 'npc_vitor', 8).setDepth(140);
-    const ball = scene.add.sprite(130, 140, 'props_objects', 12).setDepth(145);
 
-    AudioSystem.playWhistle(scene);
-    scene.tweens.add({ targets: ball, x: 76, y: 126, duration: 360 });
-    await this.wait(scene, 380);
-    AudioSystem.playParry(scene);
-    await this.showEmote(scene, felipe, '!', PALETTE.CYAN, 420);
+    const acerola = scene.add.sprite(196, 134, 'hero_acerola', 0).setOrigin(0.5, 0.85).setDepth(134);
+    const jason = scene.add.sprite(242, 146, 'hero_jason', 0).setOrigin(0.5, 0.85).setDepth(146);
+    const marya = scene.add.sprite(208, 92, 'hero_marya', 0).setOrigin(0.5, 0.85).setDepth(92);
+    const ball = scene.add.sprite(206, 136, 'props_objects', 12).setDepth(148);
 
-    scene.tweens.add({ targets: ball, x: 244, y: 136, duration: 420 });
-    await this.wait(scene, 450);
     AudioSystem.playHeavy(scene);
-    scene.tweens.add({ targets: ball, x: 372, y: 138, duration: 320 });
-    await this.wait(scene, 400);
-    UIBuilder.showToast(scene, 'GOLAÇO DE VOLEIO DO VITOR!', PALETTE.BRIGHT_GOLD, 44);
-    await this.wait(scene, 900);
+    scene.tweens.add({ targets: ball, x: 356, y: 76, duration: 360 });
+    await this.wait(scene, 380);
+    AudioSystem.playHit(scene);
+    UIBuilder.showToast(scene, 'Acerola isolou a bola direto no placar! Jason riu alto!', PALETTE.ORANGE, 42);
+    await this.wait(scene, 1350);
 
-    felipe.destroy();
-    vitor.destroy();
+    acerola.destroy();
+    jason.destroy();
+    marya.destroy();
     ball.destroy();
     await bars.close();
     this.isPlaying = false;
   }
 
   /**
-   * CENA 3 & ATO I — Reunião dos 6 amigos no Pátio, O Céu Se Parte, O Arquiteto e O Fragmento!
+   * CENAS 4, 5 e 6 — O Crepúsculo Roxo, O Céu Se Parte (O Arquiteto & O Fragmento) e O Caderno Ganha Vida!
    */
   async playSkySplitsAndChapter1Start(scene, hero) {
+    Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
+    hero?.setCutsceneLock?.(true);
     const cam = scene.cameras.main;
     const bars = this.createLetterbox(scene);
 
     const cx = 272;
     const cy = 228;
     cam.stopFollow();
-    await this.moveActor(scene, hero.sprite, cx, cy + 28, 95, 'marcelo_lima');
+    await this.moveActor(scene, hero.sprite, cx, cy + 26, 95, 'marcelo_lima');
     hero.setDirection('up');
     hero.playAction('idle');
-    cam.pan(cx, cy, 550, 'Sine.easeInOut');
+    cam.pan(cx, cy, 500, 'Sine.easeInOut');
 
-    // Reúne os 6 amigos em semicírculo no Pátio Central
+    // Reúne os amigos (menos Mv, que sumiu pelos corredores!) no pátio externo
     const mates = [
-      { key: 'npc_marcelo_vitor', x: cx - 54, y: cy + 8 },
-      { key: 'npc_marcelo_alves', x: cx - 28, y: cy - 6 },
-      { key: 'npc_andrey', x: cx + 28, y: cy - 6 },
-      { key: 'npc_vitor', x: cx + 54, y: cy + 8 },
-      { key: 'npc_marcos', x: cx - 36, y: cy + 30 },
-      { key: 'npc_felipe', x: cx + 36, y: cy + 30 },
+      { key: 'hero_jason', x: cx - 48, y: cy + 8 },
+      { key: 'hero_marya', x: cx - 22, y: cy - 6 },
+      { key: 'hero_andrey', x: cx + 22, y: cy - 6 },
+      { key: 'hero_acerola', x: cx + 48, y: cy + 8 },
+      { key: 'hero_alves', x: cx, y: cy + 4 },
     ].map((m) => scene.add.sprite(m.x, m.y, m.key, 0).setOrigin(0.5, 0.85).setDepth(m.y));
 
-    await this.wait(scene, 550);
-    await DialogSystem.show(scene, DIALOGO4_REUNIAO_PATIO);
-
-    // O Céu Se Parte!
-    AudioSystem.playMusic(scene, 'corrupted');
-    const veil = scene.add
+    // CENA 4 — O Crepúsculo Roxo
+    const purpleVeil = scene.add
       .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.DARK_PURPLE, 0)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(10500);
-    scene.tweens.add({ targets: veil, fillAlpha: 0.48, duration: 550 });
-    cam.shake(380, 0.008);
-    await this.wait(scene, 500);
+    scene.tweens.add({ targets: purpleVeil, fillAlpha: 0.44, duration: 700 });
+    await this.wait(scene, 550);
 
-    await DialogSystem.show(scene, CENA3_CEU_SE_PARTE);
+    await DialogSystem.show(scene, CENA4_CREPUSCULO_ROXO);
 
-    // Fenda vertical abre e O Arquiteto flutua
-    cam.flash(320, 208, 128, 255);
-    cam.shake(480, 0.014);
-    AudioSystem.playUltimate(scene);
+    // CENA 5 — Som ensurdecedor de vidro quebrando! Uma fenda vertical rasga o céu!
+    AudioSystem.playMirrorBreak(scene);
+    AudioSystem.playMusic(scene, 'corrupted');
+    cam.flash(320, 220, 140, 255);
+    cam.shake(520, 0.016);
 
-    const rift = scene.add.rectangle(cx, cy - 34, 6, 48, PALETTE.NEON_VIOLET, 0.92).setDepth(10550);
-    scene.tweens.add({ targets: rift, width: 28, duration: 350 });
+    const rift = scene.add.rectangle(cx, cy - 36, 4, 56, PALETTE.NEON_VIOLET, 0.95).setDepth(10550);
+    scene.tweens.add({ targets: rift, width: 28, duration: 360 });
 
     const arquiteto = scene.add
-      .sprite(cx, cy - 36, 'arquiteto_vision', 0)
+      .sprite(cx, cy - 38, 'arquiteto_vision', 0)
       .setDepth(10600)
       .setAlpha(0);
-    arquiteto.play('arquiteto_vision_idle');
-    scene.tweens.add({ targets: arquiteto, alpha: 1, y: cy - 42, duration: 480 });
-    await this.wait(scene, 600);
+    if (scene.anims.exists('arquiteto_vision_idle')) arquiteto.play('arquiteto_vision_idle');
+    scene.tweens.add({ targets: arquiteto, alpha: 1, y: cy - 44, duration: 480 });
+    await this.wait(scene, 580);
 
-    await DialogSystem.show(scene, CENA3_ARQUITETO);
+    await DialogSystem.show(scene, CENA5_ARQUITETO);
 
-    // Onda de choque derruba os amigos e surge O FRAGMENTO
+    // O Arquiteto estala os dedos e deixa cair O FRAGMENTO -> Onda de choque espalha os amigos!
     AudioSystem.playExplosion(scene);
-    cam.shake(520, 0.018);
-    cam.flash(260, 255, 77, 90);
+    cam.shake(560, 0.02);
+    cam.flash(260, 255, 77, 110);
+
+    const scatterDirs = [
+      { dx: -140, dy: -60 },
+      { dx: 140, dy: -50 },
+      { dx: -130, dy: 60 },
+      { dx: 145, dy: 55 },
+      { dx: 0, dy: -115 },
+    ];
     mates.forEach((m, idx) => {
-      const pushX = idx % 2 === 0 ? -24 : 24;
-      scene.tweens.add({ targets: m, x: m.x + pushX, y: m.y + 18, duration: 280 });
+      const sc = scatterDirs[idx];
+      scene.tweens.add({
+        targets: m,
+        x: m.x + sc.dx,
+        y: m.y + sc.dy,
+        alpha: 0,
+        duration: 460,
+        onComplete: () => m.destroy(),
+      });
     });
 
     scene.tweens.add({
       targets: [arquiteto, rift],
       alpha: 0,
-      duration: 380,
+      duration: 360,
       onComplete: () => {
         arquiteto.destroy();
         rift.destroy();
@@ -522,52 +385,63 @@ class CutsceneSystemClass {
       .sprite(cx, cy - 18, 'boss_fragmento', 0)
       .setDepth(10600)
       .setAlpha(0);
-    bossPreview.play('boss_fragmento_idle');
+    if (scene.anims.exists('boss_fragmento_idle')) bossPreview.play('boss_fragmento_idle');
     scene.tweens.add({ targets: bossPreview, alpha: 1, duration: 420 });
+
+    // Caderno de Lima brilhando em azul ciano intenso no chão!
+    const notebookGlow = scene.add
+      .circle(hero.sprite.x + 12, hero.sprite.y - 4, 10, PALETTE.CYAN, 0.55)
+      .setDepth(10605);
+    scene.tweens.add({ targets: notebookGlow, scale: 1.5, alpha: 0.2, yoyo: true, repeat: -1, duration: 360 });
+
     await this.wait(scene, 500);
+    await DialogSystem.show(scene, CENA5_FRAGMENTO_QUEDA);
 
-    await DialogSystem.show(scene, CENA3_FRAGMENTO_SURGE);
-
-    // Fim do Prólogo -> Capítulo 1: Ato I — O Despertar do Traço
-    const card = UIBuilder.drawPanel(scene, centerX() - 112, 84, 224, 54, {
+    // Cartão FIM DO PRÓLOGO -> CAPÍTULO 1: O DESPERTAR DAS ARMAS
+    const card = UIBuilder.drawPanel(scene, centerX() - 126, 82, 252, 56, {
       borderColor: PALETTE.CYAN,
       depth: 11200,
     });
-    const c1 = UIBuilder.createText(scene, centerX(), 96, 'FIM DO PRÓLOGO', {
+    const c1 = UIBuilder.createText(scene, centerX(), 94, 'FIM DO PRÓLOGO', {
       color: PALETTE.LIGHT_SILVER,
       originX: 0.5,
       depth: 11202,
     });
-    const c2 = UIBuilder.createText(scene, centerX(), 112, 'CAPÍTULO 1 — O FRAGMENTO', {
+    const c2 = UIBuilder.createText(scene, centerX(), 112, 'CAP. 1 — O DESPERTAR DAS ARMAS', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: 11202,
     });
     AudioSystem.playConfirm(scene);
-    await this.wait(scene, 1700);
+    await this.wait(scene, 1800);
     card.destroy();
     c1.destroy();
     c2.destroy();
 
-    // Brilho ciano do caderno e despertar da Espada de Grafite e Luz
+    // CENA 6 — Lima agarra o caderno brilhante e materializa a Espada de Grafite!
+    await DialogSystem.show(scene, CENA6_CADERNO_VIVO);
     cam.flash(260, 92, 225, 230);
+    AudioSystem.playSlash(scene);
     hero.playAction('attack');
-    await DialogSystem.show(scene, CAP1_ATO1_DESPERTAR);
+    await this.wait(scene, 350);
 
-    veil.destroy();
+    notebookGlow.destroy();
+    purpleVeil.destroy();
     bossPreview.destroy();
-    mates.forEach((m) => m.destroy());
 
+    hero?.setCutsceneLock?.(false);
     cam.startFollow(hero.sprite, true, 0.16, 0.16);
     await bars.close();
     this.isPlaying = false;
   }
 
   /**
-   * CENA 5 — O Silêncio Após a Tempestade (Encerramento do Capítulo 1).
+   * CENA 13 — Transição Final: O Alvorecer de uma Nova Guerra + Olho Prateado de O Vigia.
    */
   async playChapter1EndingCutscene(scene, hero) {
+    Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
+    hero?.setCutsceneLock?.(true);
     const cam = scene.cameras.main;
     const bars = this.createLetterbox(scene);
     AudioSystem.playMusic(scene, 'calm');
@@ -575,163 +449,211 @@ class CutsceneSystemClass {
     const cx = 272;
     const cy = 228;
     cam.stopFollow();
-    await this.moveActor(scene, hero.sprite, cx, cy + 18, 85, 'marcelo_lima');
+    hero.applyCharacterSprite(1, false);
+    await this.moveActor(scene, hero.sprite, cx, cy + 16, 85, 'marcelo_lima');
     hero.setDirection('up');
     hero.playAction('idle');
-    cam.pan(cx, cy, 500, 'Sine.easeInOut');
+    cam.pan(cx, cy, 480, 'Sine.easeInOut');
 
-    const mates = [
-      scene.add.sprite(cx - 44, cy + 16, 'npc_felipe', 0).setOrigin(0.5, 0.85).setDepth(cy + 16),
-      scene.add.sprite(cx - 24, cy + 28, 'npc_marcos', 0).setOrigin(0.5, 0.85).setDepth(cy + 28),
-      scene.add.sprite(cx + 30, cy + 24, 'npc_vitor', 0).setOrigin(0.5, 0.85).setDepth(cy + 24),
-      scene.add.sprite(cx + 50, cy + 14, 'npc_marcelo_alves', 0).setOrigin(0.5, 0.85).setDepth(cy + 14),
-      scene.add.sprite(cx + 18, cy + 36, 'npc_andrey', 0).setOrigin(0.5, 0.85).setDepth(cy + 36),
+    const squadSprites = [
+      scene.add.sprite(cx - 52, cy + 12, 'hero_acerola', 0).setOrigin(0.5, 0.85).setDepth(cy + 12),
+      scene.add.sprite(cx - 28, cy + 26, 'hero_jason', 0).setOrigin(0.5, 0.85).setDepth(cy + 26),
+      scene.add.sprite(cx + 28, cy + 26, 'hero_marya', 0).setOrigin(0.5, 0.85).setDepth(cy + 26),
+      scene.add.sprite(cx + 52, cy + 12, 'hero_alves', 0).setOrigin(0.5, 0.85).setDepth(cy + 12),
+      scene.add.sprite(cx - 18, cy - 6, 'hero_andrey', 0).setOrigin(0.5, 0.85).setDepth(cy - 6),
+      scene.add.sprite(cx + 22, cy - 8, 'hero_mv', 0).setOrigin(0.5, 0.85).setDepth(cy - 8),
     ];
-    // Marcelo Vitor desce as escadas do prédio
-    const mVitor = scene.add.sprite(cx, 114, 'npc_marcelo_vitor', 0).setOrigin(0.5, 0.85).setDepth(114);
-    await this.moveActor(scene, mVitor, cx - 8, cy - 12, 65, 'npc_marcelo_vitor');
 
-    await DialogSystem.show(scene, CENA5_ENCERRAMENTO);
+    await DialogSystem.show(scene, CENA13_ENCERRAMENTO);
 
-    // Câmera sobe para o céu estrelado revelando 3 colunas sutis de luz violeta no horizonte!
+    // Câmera sobe para o céu estrelado, onde o olho prateado de O Vigia observa silenciosamente
     const nightSky = scene.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.DARK_NAVY, 0)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x070c1f, 0)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(10800);
-    scene.tweens.add({ targets: nightSky, fillAlpha: 0.92, duration: 900 });
+    scene.tweens.add({ targets: nightSky, fillAlpha: 0.96, duration: 900 });
     await this.wait(scene, 950);
 
-    // 3 Fendas cinematográficas simétricas em 16:9 com núcleo brilhante e aura pulsante!
-    const pillarXs = [centerX() - 124, centerX(), centerX() + 124];
-    const pillars = [];
-    pillarXs.forEach((px, idx) => {
-      const outer = scene.add.rectangle(px, 110, 14, 185, PALETTE.BRIGHT_PURPLE, 0).setScrollFactor(0).setDepth(10809);
-      const core = scene.add.rectangle(px, 110, 4, 185, PALETTE.WHITE, 0).setScrollFactor(0).setDepth(10810);
-      const halo = scene.add.circle(px, 34, 16, PALETTE.NEON_VIOLET, 0).setScrollFactor(0).setDepth(10810);
-      scene.tweens.add({ targets: outer, fillAlpha: 0.45, duration: 500, delay: idx * 220 });
-      scene.tweens.add({ targets: core, fillAlpha: 0.9, duration: 500, delay: idx * 220 });
-      scene.tweens.add({ targets: halo, fillAlpha: 0.5, scale: 1.35, yoyo: true, repeat: -1, duration: 700, delay: idx * 220 });
-      pillars.push(outer, core, halo);
-    });
-
     const stars = [];
-    for (let i = 0; i < 24; i += 1) {
-      const sx = Phaser.Math.Between(16, GAME_WIDTH - 16);
-      const sy = Phaser.Math.Between(14, 140);
-      const st = scene.add.rectangle(sx, sy, 2, 2, PALETTE.WHITE, 0.85).setScrollFactor(0).setDepth(10808);
-      scene.tweens.add({ targets: st, alpha: 0.2, yoyo: true, repeat: -1, duration: 600 + (i % 5) * 200 });
+    for (let i = 0; i < 28; i += 1) {
+      const st = scene.add
+        .rectangle(Phaser.Math.Between(14, GAME_WIDTH - 14), Phaser.Math.Between(12, 148), 2, 2, PALETTE.WHITE, 0.8)
+        .setScrollFactor(0)
+        .setDepth(10805);
+      scene.tweens.add({ targets: st, alpha: 0.2, yoyo: true, repeat: -1, duration: 650 + (i % 5) * 180 });
       stars.push(st);
     }
 
-    const hookTxt = UIBuilder.createText(scene, centerX(), 184, 'Três novas fendas surgem no horizonte...', {
-      color: PALETTE.NEON_VIOLET,
-      originX: 0.5,
-      depth: 10820,
-    });
-    AudioSystem.playPact(scene);
-    await this.wait(scene, 2600);
+    const watcherEye = this.drawCosmicSilverEye(scene, centerX(), 74, 10812);
+    watcherEye.setAlpha(0);
+    scene.tweens.add({ targets: watcherEye, alpha: 1, duration: 750 });
+    await this.wait(scene, 750);
 
-    nightSky.destroy();
-    pillars.forEach((p) => p.destroy());
+    await DialogSystem.show(scene, CENA13_VIGIA_VO);
+
+    watcherEye.destroy();
     stars.forEach((s) => s.destroy());
-    hookTxt.destroy();
-    mates.forEach((m) => m.destroy());
-    mVitor.destroy();
-
-    cam.startFollow(hero.sprite, true, 0.16, 0.16);
+    squadSprites.forEach((s) => s.destroy());
+    nightSky.destroy();
     await bars.close();
+    hero?.setCutsceneLock?.(false);
     this.isPlaying = false;
   }
 
   /**
-   * Cutscene fluida de ponte entre o fim do Capítulo 1 e o início do Capítulo 2,
-   * sem precisar voltar ao menu principal.
+   * CENA PÓS-CRÉDITOS — O OLHAR DO ARQUITETO (Gancho Oficial para o Episódio 2: Acrelândia).
    */
-  async playChapter1ToChapter2Transition(scene) {
+  async playPostCreditsArchitectCutscene(scene) {
+    Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
-    const bars = this.createLetterbox(scene);
-    AudioSystem.playMusic(scene, 'cap2_dark');
+    scene.setHudVisible?.(false);
+    AudioSystem.stopMusic();
 
-    const bg = scene.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0)
+    const blackScreen = scene.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 1)
       .setOrigin(0, 0)
       .setScrollFactor(0)
-      .setDepth(11200);
-    scene.tweens.add({ targets: bg, fillAlpha: 1, duration: 600 });
-    await this.wait(scene, 650);
+      .setDepth(11300);
 
-    // Silhueta de Marcelo Vitor caminhando sozinho sob o brilho violeta do Grimório
-    const aura = scene.add
-      .circle(centerX(), 108, 22, PALETTE.NEON_VIOLET, 0.25)
-      .setScrollFactor(0)
-      .setDepth(11205);
-    const vitorSpr = scene.add
-      .sprite(centerX() - 70, 118, 'npc_marcelo_vitor', 8)
-      .setOrigin(0.5, 0.85)
-      .setScrollFactor(0)
-      .setDepth(11206);
-    if (scene.anims.exists('npc_marcelo_vitor_side_walk')) {
-      vitorSpr.play('npc_marcelo_vitor_side_walk');
+    // 3 segundos de escuridão + tique-taque grave fora de compasso!
+    for (let t = 0; t < 5; t += 1) {
+      await this.wait(scene, t % 2 === 0 ? 680 : 480);
+      AudioSystem.playCursor(scene);
     }
-    scene.tweens.add({ targets: vitorSpr, x: centerX(), duration: 1100, ease: 'Sine.easeOut' });
-    scene.tweens.add({ targets: aura, scale: 1.35, alpha: 0.45, yoyo: true, repeat: -1, duration: 700 });
-    await this.wait(scene, 1150);
 
-    if (scene.anims.exists('npc_marcelo_vitor_down_idle')) {
-      vitorSpr.play('npc_marcelo_vitor_down_idle');
-    }
-    AudioSystem.playPage(scene);
+    AudioSystem.playMusic(scene, 'cap2_dark');
 
-    await DialogSystem.show(scene, [
-      {
-        speaker: 'NARRADOR (V.O.)',
-        portrait: 5,
-        color: PALETTE.CREAM,
-        text: 'Enquanto o pátio respirava aliviado, uma única sombra subia as escadas do Bloco B em silêncio...',
-      },
-      {
-        speaker: 'Marcelo Vitor',
-        portrait: 1,
-        color: PALETTE.BRIGHT_PURPLE,
-        text: 'Eles comemoram cedo demais. Se a porra do Multiverso tá quebrando, eu não vou ficar esperando na plateia.',
-      },
-      {
-        speaker: 'VOZ DO GRIMÓRIO',
-        portrait: 4,
-        color: PALETTE.NEON_VIOLET,
-        text: 'Sobe logo, Vitor... o segundo andar tá te esperando.',
-      },
-    ]);
+    // Vazio geométrico entre as dimensões + dezenas de telas translúcidas em forma de losangos!
+    const voidGfx = scene.add.graphics().setScrollFactor(0).setDepth(11305);
+    const drawDiamond = (g, x, y, w, h, fill, stroke, alpha = 0.35) => {
+      g.fillStyle(fill, alpha);
+      g.beginPath();
+      g.moveTo(x, y - h / 2);
+      g.lineTo(x + w / 2, y);
+      g.lineTo(x, y + h / 2);
+      g.lineTo(x - w / 2, y);
+      g.closePath();
+      g.fillPath();
+      g.lineStyle(1, stroke, 0.9);
+      g.strokePath();
+    };
 
-    aura.destroy();
-    vitorSpr.destroy();
+    const diamondCoords = [
+      { x: 64, y: 52, w: 38, h: 26, c: PALETTE.CYAN },
+      { x: 112, y: 84, w: 42, h: 28, c: PALETTE.CYAN },
+      { x: 68, y: 118, w: 36, h: 24, c: PALETTE.NEON_VIOLET },
+      { x: 144, y: 44, w: 34, h: 22, c: PALETTE.BRIGHT_GOLD },
+      { x: 282, y: 44, w: 34, h: 22, c: 0x66f0ff },
+      { x: 314, y: 84, w: 42, h: 28, c: PALETTE.NEON_VIOLET },
+      { x: 362, y: 54, w: 44, h: 30, c: PALETTE.BRIGHT_RED }, // Tela de Acrelândia!
+      { x: 356, y: 118, w: 38, h: 26, c: PALETTE.ORANGE },
+    ];
 
-    // Cartão cinematográfico do Capítulo 2
-    const capTitle = UIBuilder.createText(scene, centerX(), 96, 'CAPÍTULO 2', {
-      size: 16,
-      color: PALETTE.NEON_VIOLET,
+    const renderVoid = (highlightZoom = false, redThread = false, sescCracks = false) => {
+      voidGfx.clear();
+      // Grade geométrica dimensional
+      voidGfx.lineStyle(1, 0x2a1745, 0.45);
+      for (let gx = 0; gx < GAME_WIDTH; gx += 32) voidGfx.lineBetween(gx, 0, centerX(), 150);
+
+      diamondCoords.forEach((d, idx) => {
+        const isLima = idx === 1;
+        const isMv = idx === 5;
+        const isAcrelandia = idx === 6;
+        const scale = highlightZoom && (isLima || isMv) ? 1.38 : 1.0;
+        const fill = sescCracks && !isAcrelandia ? 0x590d22 : 0x16122e;
+        const stroke = sescCracks && !isAcrelandia ? PALETTE.BRIGHT_RED : d.c;
+        drawDiamond(voidGfx, d.x, d.y, d.w * scale, d.h * scale, fill, stroke, 0.55);
+
+        if (sescCracks && !isAcrelandia) {
+          voidGfx.lineStyle(1, PALETTE.BRIGHT_RED, 0.95);
+          voidGfx.lineBetween(d.x - 8, d.y - 6, d.x + 7, d.y + 7);
+          voidGfx.lineBetween(d.x + 5, d.y - 7, d.x - 4, d.y + 6);
+        }
+      });
+
+      if (redThread) {
+        // Fio de energia vermelha puxado da tela de Acrelândia (x: 362, y: 54) até a mão do Arquiteto!
+        voidGfx.lineStyle(2, PALETTE.BRIGHT_RED, 0.95);
+        voidGfx.beginPath();
+        voidGfx.moveTo(362, 54);
+        voidGfx.lineTo(280, 74);
+        voidGfx.lineTo(centerX() + 14, 86);
+        voidGfx.strokePath();
+      }
+    };
+    renderVoid(false, false, false);
+
+    // Retratos miniaturizados nos losangos de Lima, Mv e rótulo de Acrelândia
+    const limaMini = scene.add.sprite(112, 84, 'portraits_ep1', 0).setScale(0.55).setScrollFactor(0).setDepth(11306);
+    const mvMini = scene.add.sprite(314, 84, 'portraits_ep1', 6).setScale(0.55).setScrollFactor(0).setDepth(11306);
+    const acreLbl = UIBuilder.createText(scene, 362, 72, 'ACRELÂNDIA', {
+      color: PALETTE.BRIGHT_RED,
       originX: 0.5,
-      depth: 11220,
+      depth: 11307,
     });
-    const capSub = UIBuilder.createText(scene, centerX(), 120, 'O GRIMÓRIO — MARCELO VITOR', {
+
+    const arquiteto = scene.add
+      .sprite(centerX(), 88, 'arquiteto_vision', 0)
+      .setScale(1.75)
+      .setScrollFactor(0)
+      .setDepth(11308);
+    if (scene.anims.exists('arquiteto_vision_idle')) arquiteto.play('arquiteto_vision_idle');
+
+    await this.wait(scene, 650);
+    await DialogSystem.show(scene, POS_CREDITOS_ARQUITETO_1);
+
+    // Amplia a imagem de Marcelo Lima (caderno) e Mv (pistola laser)
+    AudioSystem.playPact(scene);
+    renderVoid(true, false, false);
+    limaMini.setScale(0.75);
+    mvMini.setScale(0.75);
+    await DialogSystem.show(scene, POS_CREDITOS_ARQUITETO_2);
+
+    // Puxa o fio de energia vermelha de Acrelândia
+    AudioSystem.playChains(scene);
+    renderVoid(true, true, false);
+    await DialogSystem.show(scene, POS_CREDITOS_ARQUITETO_3);
+
+    // Fecha o punho -> Rachaduras roxas e carmesim + Alarme dimensional!
+    AudioSystem.playMirrorBreak(scene);
+    scene.cameras.main.shake(480, 0.016);
+    scene.cameras.main.flash(240, 255, 50, 80);
+    renderVoid(true, true, true);
+
+    const alarmPulse = scene.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BRIGHT_RED, 0.14)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(11309);
+    const alarmTw = scene.tweens.add({ targets: alarmPulse, fillAlpha: 0.02, yoyo: true, repeat: -1, duration: 320 });
+
+    await DialogSystem.show(scene, POS_CREDITOS_VIGIA_FINAL);
+
+    // Corta bruscamente para preto com um estrondo ensurdecedor!
+    alarmTw.stop();
+    alarmPulse.destroy();
+    voidGfx.destroy();
+    limaMini.destroy();
+    mvMini.destroy();
+    acreLbl.destroy();
+    arquiteto.destroy();
+
+    AudioSystem.stopMusic();
+    AudioSystem.playExplosion(scene);
+    scene.cameras.main.shake(420, 0.022);
+
+    const endCard = UIBuilder.createText(scene, centerX(), 112, 'FIM DO EPISÓDIO 1', {
+      size: 16,
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
-      depth: 11220,
+      depth: 11320,
     });
-    AudioSystem.playPact(scene);
-    await this.wait(scene, 1900);
+    await this.wait(scene, 2200);
 
-    // Fade suave do cartão para preto sólido antes da troca de cena (sem corte brusco)
-    scene.tweens.add({
-      targets: [capTitle.main, capTitle.shadow, capSub.main, capSub.shadow].filter(Boolean),
-      alpha: 0,
-      duration: 500,
-    });
-    await this.wait(scene, 550);
-
-    capTitle.destroy();
-    capSub.destroy();
+    endCard.destroy();
+    blackScreen.destroy();
+    scene.setHudVisible?.(true);
     this.isPlaying = false;
   }
 }

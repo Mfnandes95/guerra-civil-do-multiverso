@@ -28,6 +28,8 @@ const ROOM_IDS = new Set([
   'sala_aula_104',
   'sala_aula_105',
   'deposito_esportes',
+  'deposito_materiais',
+  'lab_bloco_a',
   'estufa_horta',
   'praca_convivencia',
 ]);
@@ -484,10 +486,23 @@ export const SescRoomRenderer = {
         break;
       }
 
+      case 'lab_bloco_a':
       case 'lab_informatica': {
         this.drawBaseShell(ctx, { floorStyle: 'tile', wallColor: '#d8dee6' });
-        // Tela de projeção
+        // Rack de servidores & bancada de manutenção (Cena 9 — Marya)
+        this.box(ctx, 34, 54, 34, 24, '#232a36', '#11161f');
+        ctx.fillStyle = '#5ce1e6';
+        ctx.fillRect(40, 60, 6, 3);
+        ctx.fillRect(52, 60, 6, 3);
         this.box(ctx, 108, 20, 104, 24, '#f5f8fa', '#47525e');
+        // Cabos elétricos desencapados no piso
+        ctx.strokeStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(68, 74); ctx.lineTo(148, 104); ctx.lineTo(204, 98);
+        ctx.stroke();
+        ctx.fillStyle = '#66f0ff';
+        ctx.fillRect(147, 103, 4, 3);
+        ctx.fillRect(202, 97, 4, 3);
         // Fileiras de PCs
         [72, 122].forEach((rowY) => {
           [44, 108, 174, 238].forEach((x) => {
@@ -688,6 +703,28 @@ export const SescRoomRenderer = {
             this.drawChair(ctx, x + 13, ry + 18, '#7a5230');
           });
         });
+        break;
+      }
+
+      case 'deposito_materiais': {
+        this.drawBaseShell(ctx, { floorStyle: 'rubber', wallColor: '#cfd6de' });
+        // Prateleiras de Educação Física & Artes
+        this.box(ctx, 36, 54, 96, 22, '#7b8794');
+        this.box(ctx, 188, 54, 96, 22, '#7b8794');
+        // Pilhas de caixas de papelão grosso + fita adesiva industrial (Cena 7 — Acerola)
+        this.box(ctx, 46, 94, 28, 24, '#c99355', '#6e471b');
+        this.box(ctx, 56, 84, 22, 18, '#d9a466', '#6e471b');
+        this.box(ctx, 234, 96, 30, 24, '#c99355', '#6e471b');
+        ctx.fillStyle = '#9ca7b8';
+        ctx.fillRect(82, 106, 10, 8); // Fita adesiva industrial
+        // Bastões e pedaços de pau de madeira de lei
+        ctx.fillStyle = '#6e4219';
+        ctx.fillRect(198, 102, 28, 5);
+        ctx.fillRect(202, 110, 26, 5);
+        // Latas de tinta coloridas espalhadas
+        ctx.fillStyle = '#e04f4f'; ctx.fillRect(54, 150, 9, 10);
+        ctx.fillStyle = '#3b82f6'; ctx.fillRect(68, 154, 9, 10);
+        ctx.fillStyle = '#f59e0b'; ctx.fillRect(242, 150, 9, 10);
         break;
       }
 

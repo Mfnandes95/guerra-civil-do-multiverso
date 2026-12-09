@@ -9,6 +9,7 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { UIBuilder, centerX } from '../systems/UIBuilder.js';
+import { Ep1SpriteGenerator } from '../systems/Ep1SpriteGenerator.js';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -85,26 +86,54 @@ export class TitleScene extends Phaser.Scene {
    * Cria brilho suave nos postes de luz do pátio e poeira dourada flutuante.
    */
   createSunsetAtmosphere() {
-    // Postes de luz do cenário (esquerda e direita)
+    Ep1SpriteGenerator.ensureParallaxTextures(this);
+
+    // Nuvens alaranjadas e roxas passando em parallax lento (Cena 1 GDD)
+    this.sunsetCloudsFar = this.add
+      .tileSprite(0, 8, GAME_WIDTH, 54, 'ep1_clouds_sunset')
+      .setOrigin(0, 0)
+      .setAlpha(0.32)
+      .setDepth(1.5);
+    this.sunsetCloudsNear = this.add
+      .tileSprite(0, 22, GAME_WIDTH, 48, 'ep1_clouds_sunset')
+      .setOrigin(0, 0)
+      .setTint(0xd080ff)
+      .setAlpha(0.18)
+      .setDepth(1.8);
+
+    // Postes de luz do cenário começam a piscar e acender
     const lamps = [
-      { x: 92, y: 126, r: 9, dur: 1100 },
-      { x: 368, y: 137, r: 8, dur: 1350 },
+      { x: 92, y: 126, r: 9, dur: 950 },
+      { x: 368, y: 137, r: 8, dur: 1200 },
     ];
-    lamps.forEach((lamp) => {
+    lamps.forEach((lamp, idx) => {
       const glow = this.add
-        .circle(lamp.x, lamp.y, lamp.r, 0xffe07d, 0.22)
+        .circle(lamp.x, lamp.y, lamp.r, 0xffe07d, 0.05)
         .setDepth(2)
         .setBlendMode(Phaser.BlendModes.ADD);
-      this.tweens.add({
-        targets: glow,
-        alpha: { from: 0.12, to: 0.38 },
-        scale: { from: 0.9, to: 1.18 },
-        duration: lamp.dur,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
+      // Piscada inicial ao acender
+      this.time.delayedCall(250 + idx * 320, () => {
+        if (!glow.active) return;
+        glow.setAlpha(0.45);
+        this.time.delayedCall(90, () => glow.active && glow.setAlpha(0.08));
+        this.time.delayedCall(210, () => {
+          if (!glow.active) return;
+          glow.setAlpha(0.36);
+          this.tweens.add({
+            targets: glow,
+            alpha: { from: 0.16, to: 0.42 },
+            scale: { from: 0.9, to: 1.18 },
+            duration: lamp.dur,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        });
       });
     });
+
+    // Acorde chiptune épico e nostálgico ao revelar a logo
+    this.time.delayedCall(180, () => AudioSystem.playSave(this));
 
     // Partículas sutis de luz do entardecer
     this.sunsetMotes = [];
@@ -476,6 +505,9 @@ export class TitleScene extends Phaser.Scene {
   update(_time, delta) {
     const dt = delta / 1000;
 
+    if (this.sunsetCloudsFar) this.sunsetCloudsFar.tilePositionX += 5.5 * dt;
+    if (this.sunsetCloudsNear) this.sunsetCloudsNear.tilePositionX += 9.2 * dt;
+
     if (this.sunsetMotes) {
       this.sunsetMotes.forEach((m) => {
         m.x += m.vx * dt;
@@ -544,27 +576,29 @@ export class TitleScene extends Phaser.Scene {
     this.mainMenu.setActive(false);
 
     const existingSave = SaveSystem.load();
+    const vigiaUnlocked = SaveSystem.isVigiaUnlocked();
     const hasFreeRoam = Boolean(
-      existingSave?.freeRoamChapters?.length ||
+      vigiaUnlocked ||
+        existingSave?.freeRoamChapters?.length ||
         existingSave?.flags?.chapter1Complete ||
         existingSave?.cap2?.c2_chapter2Complete ||
         existingSave?.cap3?.c3_complete
     );
 
     const backdrop = this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.72)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74)
       .setOrigin(0, 0)
       .setDepth(50)
       .setInteractive();
 
-    const mw = 248;
+    const mw = 276;
     const mx = Math.round(centerX() - mw / 2);
-    const panel = UIBuilder.drawPanel(this, mx, 62, mw, 114, {
+    const panel = UIBuilder.drawPanel(this, mx, 50, mw, 134, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: 52,
     });
 
-    const title = UIBuilder.createText(this, centerX(), 72, 'SELECIONAR MODO', {
+    const title = UIBuilder.createText(this, centerX(), 60, 'INICIAR JORNADA', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: 54,
@@ -573,32 +607,46 @@ export class TitleScene extends Phaser.Scene {
     const modalMenu = UIBuilder.createMenu(
       this,
       [
-        { id: 'ep1', label: 'EPISÓDIO 1 — SESC', enabled: true },
-        { id: 'ep2', label: 'EPISÓDIO 2 — ACRELÂNDIA', tag: 'NOVO', enabled: true },
-        { id: 'free_roam', label: 'MODO LIVRE', tag: hasFreeRoam ? 'ABERTO' : 'BLOQ.', enabled: hasFreeRoam },
+        { id: 'ep1', label: 'EP. 1 — O ÚLTIMO DIA NO SESC', enabled: true },
+        { id: 'ng_plus', label: 'NEW GAME+ (O VIGIA)', tag: vigiaUnlocked ? 'DIVINO' : 'FINAL BOM', enabled: vigiaUnlocked },
+        { id: 'ep2', label: 'EP. 2 — ACRELÂNDIA', enabled: true },
+        { id: 'chars', label: 'GALERIA DE HERÓIS / LIVRE', tag: hasFreeRoam ? 'ABERTO' : 'BLOQ.', enabled: hasFreeRoam },
         { id: 'back', label: 'VOLTAR', enabled: true },
       ],
       {
-        startX: mx + 22,
-        startY: 92,
-        spacingY: 18,
-        hitWidth: mw - 36,
+        startX: mx + 20,
+        startY: 80,
+        spacingY: 19,
+        hitWidth: mw - 32,
         depth: 56,
         onSelect: (opt, _idx, allowed) => {
           if (!allowed) {
-            UIBuilder.showToast(this, 'Conclua um capítulo para liberar!', PALETTE.BRIGHT_RED, 198);
+            const msg = opt.id === 'ng_plus'
+              ? 'Zere com o Final Bom (3/3 Missões) p/ desbloquear O Vigia!'
+              : 'Conclua o Episódio 1 para liberar o Modo Livre!';
+            UIBuilder.showToast(this, msg, PALETTE.BRIGHT_RED, 198);
             return;
           }
           if (opt.id === 'back') {
             this.closeModal();
           } else if (opt.id === 'ep1') {
-            this.scene.start('CharacterSelectScene', { mode: 'new' });
+            SaveSystem.createNewSave('marcelo_lima', { newGamePlus: false });
+            this.cameras.main.fadeOut(280, 0, 0, 0);
+            this.cameras.main.once('camerafadeoutcomplete', () => {
+              this.scene.start('SescExploreScene', { fromNewGame: true });
+            });
+          } else if (opt.id === 'ng_plus') {
+            SaveSystem.createNewSave('marcelo_lima', { newGamePlus: true });
+            this.cameras.main.fadeOut(280, 0, 0, 0);
+            this.cameras.main.once('camerafadeoutcomplete', () => {
+              this.scene.start('SescExploreScene', { fromNewGame: true });
+            });
           } else if (opt.id === 'ep2') {
             SaveSystem.startEpisode2FromCurrent();
             this.scene.start('Ep2AcrelandiaScene');
-          } else if (opt.id === 'free_roam') {
+          } else if (opt.id === 'chars') {
             this.closeModal();
-            this.openFreeRoamModal();
+            this.scene.start('CharacterSelectScene', { mode: 'free_roam' });
           }
         },
       }

@@ -1,16 +1,33 @@
 /**
- * Inimigos, Chefe (O Fragmento em 3 fases), Jaula de Estática e Aliados IA do Capítulo 1:
- * - EcoTintaEnemy (comum rápido + variantes Espadachim / Escudeira)
- * - RascunhoInstavelEnemy (explosivo; empurrar com Golpe Pesado X)
- * - SentinelaEstaticaEnemy (longo alcance; projétil rebatível com Escudo V)
- * - FragmentoBoss (Escaramuça Ato I + Chefe 3 Fases Ato IV)
- * - AlliedFighter (Vitor, Marcos e Felipe lutando ao lado de Lima)
+ * Inteligência Artificial dos Inimigos, Chefe (O Fragmento em 3 Fases) e Aliados IA — Episódio 1:
+ * - Ecos de Tinta: perseguem em linha reta e atacam corpo a corpo.
+ * - Rascunhos Instáveis: correm até o alvo, piscam em vermelho por 1.5s e explodem em área (empurráveis com [X]).
+ * - Sentinelas de Estática: disparam projéteis lentos ideais para Parry [V] de Lima.
+ * - Chefe "O Fragmento":
+ *   * Ato I (Cena 6): recua ao perder 20% de HP (80% restante) e invoca Ecos de Tinta.
+ *   * Ato IV (Cena 12): Fase 1 (100%-65% garras/ondas), Fase 2 (65%-30% 3 Cópias Ágeis),
+ *     Fase 3 (30%-0% Forma Gigante com vórtice + meteoros de estática, finalizado pela Ultimate [R] Dragaozinho).
  */
 
 import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+
+export const ENEMY_STATES = {
+  IDLE: 'IDLE',
+  WALK: 'WALK',
+  RUN: 'RUN',
+  ATTACK_LIGHT: 'ATTACK_LIGHT',
+  ATTACK_HEAVY: 'ATTACK_HEAVY',
+  HURT: 'HURT',
+  DEAD: 'DEAD',
+  CUTSCENE_LOCK: 'CUTSCENE_LOCK',
+};
+
+function safeNum(v) {
+  return Number.isFinite(v) ? v : 0;
+}
 
 export class BaseEnemy {
   constructor(scene, x, y, sheetKey, animPrefix, opts = {}) {
@@ -20,15 +37,21 @@ export class BaseEnemy {
     this.maxHp = Math.max(10, Math.round((opts.maxHp ?? 45) * diff.enemyHp));
     this.hp = this.maxHp;
     this.damage = opts.damage === 0 ? 0 : Math.max(1, Math.round((opts.damage ?? 12) * diff.enemyDmg));
-    this.speed = opts.speed ?? 52;
+    this.speed = opts.speed ?? 54;
     this.alive = true;
     this.guarded = Boolean(opts.guarded);
     this.protectedBy = opts.protectedBy || null;
     this.weaknessHint = opts.weaknessHint || '';
     this.isFinalBoss = Boolean(opts.isFinalBoss);
+    this.baseTint = opts.tint || null;
 
-    this.state = 'chase';
+    this.state = ENEMY_STATES.WALK;
     this.stateUntil = 0;
+
+    // Status táticos aplicados pelos 7 estudantes
+    this.paralyzedUntil = 0; // Marya [X]: PARALISADO por 2s
+    this.stunnedUntil = 0;   // Lima [V] Parry / Alves [X]: ATORDOADO
+    this.defDownUntil = 0;   // Andrey [V]: Argumentação Lógica (-30% DEF por 8s)
 
     const frameSize = opts.size || 32;
     this.sprite = scene.physics.add.sprite(x, y, sheetKey, 0);
@@ -36,7 +59,7 @@ export class BaseEnemy {
     this.sprite.setCollideWorldBounds(true);
     this.sprite.body.setSize(Math.round(frameSize * 0.52), Math.round(frameSize * 0.4));
     this.sprite.body.setOffset(Math.round(frameSize * 0.24), Math.round(frameSize * 0.5));
-    if (opts.tint) this.sprite.setTint(opts.tint);
+    if (this.baseTint) this.sprite.setTint(this.baseTint);
     if (opts.scale) this.sprite.setScale(opts.scale);
     if (scene.anims.exists(`${animPrefix}_idle`)) {
       this.sprite.play(`${animPrefix}_idle`);
@@ -44,27 +67,78 @@ export class BaseEnemy {
 
     this.telegraphGfx = scene.add.graphics().setDepth(2).setVisible(false);
     this.hpBarGfx = scene.add.graphics().setDepth(8000);
-    this.weakLabel = null;
-    if (this.weaknessHint) {
-      this.weakLabel = UIBuilder.createText(scene, x, y - 38, this.weaknessHint, {
-        color: PALETTE.BRIGHT_GOLD,
-        originX: 0.5,
-        depth: 8005,
-        scrollFactor: 1,
-      });
-      this.weakLabel.setVisible(false);
-    }
+    this.statusTxt = UIBuilder.createText(scene, x, y - 38, '', {
+      color: PALETTE.CYAN,
+      originX: 0.5,
+      depth: 8006,
+      scrollFactor: 1,
+    });
+    this.statusTxt.setVisible(false);
   }
 
-  refreshHudOverlay(player) {
-    this.hpBarGfx.clear();
-    if (!this.alive) return;
+  /**
+   * Retorna o alvo atual do inimigo: Clone Holográfico de Jason Krueger [V] (se ativo) ou o Jogador.
+   */
+  getTargetPoint(player) {
+    const clone = this.scene.activeHologramClone;
+    if (clone && clone.active && this.scene.time.now < clone.expiresAt) {
+      return { x: clone.x, y: clone.y, isClone: true };
+    }
+    return { x: player.sprite.x, y: player.sprite.y, isClone: false };
+  }
 
-    const hasMasterEye = Boolean(player?.equipment?.olhoMestre);
-    const showBar = hasMasterEye || this.hp < this.maxHp || this.isFinalBoss;
+  applyParalyze(now, durationMs = 2000) {
+    if (!this.alive || this.state === 'hidden_in_triad') return;
+    this.paralyzedUntil = Math.max(this.paralyzedUntil, now + durationMs);
+    this.sprite.body?.setVelocity?.(0, 0);
+    this.spawnPopup('PARALISADO!', 0x66f0ff);
+  }
+
+  applyStun(now, durationMs = 1300) {
+    if (!this.alive || this.state === 'hidden_in_triad') return;
+    this.stunnedUntil = Math.max(this.stunnedUntil, now + durationMs);
+    this.sprite.body?.setVelocity?.(0, 0);
+    this.spawnPopup('ATORDOADO!', PALETTE.BRIGHT_GOLD);
+  }
+
+  applyDefenseDown(now, durationMs = 8000) {
+    if (!this.alive || this.state === 'hidden_in_triad') return;
+    this.defDownUntil = Math.max(this.defDownUntil, now + durationMs);
+    this.spawnPopup('DEF -30%!', PALETTE.SKY_HORIZON);
+  }
+
+  isDisabledByStatus(time) {
+    if (time < this.paralyzedUntil) {
+      this.sprite.body?.setVelocity?.(0, 0);
+      if (Math.floor(time / 90) % 2 === 0) this.sprite.setTint(0x66f0ff);
+      else this.restoreTint();
+      return true;
+    }
+    if (time < this.stunnedUntil) {
+      this.sprite.body?.setVelocity?.(0, 0);
+      return true;
+    }
+    return false;
+  }
+
+  restoreTint() {
+    if (!this.sprite?.active) return;
+    if (this.baseTint) this.sprite.setTint(this.baseTint);
+    else this.sprite.clearTint();
+  }
+
+  refreshHudOverlay() {
+    this.hpBarGfx.clear();
+    if (!this.alive || this.state === 'hidden_in_triad') {
+      this.statusTxt?.setVisible(false);
+      return;
+    }
+
+    const now = this.scene.time.now;
+    const showBar = this.hp < this.maxHp || this.isFinalBoss || this.guarded || now < this.defDownUntil;
     if (showBar) {
-      const bw = this.isFinalBoss ? 42 : 24;
-      const offsetTop = this.isFinalBoss ? 46 : 30;
+      const bw = this.isFinalBoss ? 48 : 26;
+      const offsetTop = this.isFinalBoss ? 48 : 30;
       const bx = Math.round(this.sprite.x - bw / 2);
       const by = Math.round(this.sprite.y - offsetTop);
       UIBuilder.drawBar(
@@ -78,60 +152,99 @@ export class BaseEnemy {
       );
     }
 
-    if (this.weakLabel) {
-      this.weakLabel.setVisible(hasMasterEye && this.alive);
-      this.weakLabel.setPosition(this.sprite.x, this.sprite.y - (this.isFinalBoss ? 56 : 40));
+    let badge = '';
+    let color = PALETTE.BRIGHT_GOLD;
+    if (now < this.paralyzedUntil) {
+      badge = 'PARALISADO';
+      color = 0x66f0ff;
+    } else if (now < this.stunnedUntil) {
+      badge = 'ATORDOADO';
+      color = PALETTE.BRIGHT_GOLD;
+    } else if (now < this.defDownUntil) {
+      badge = 'DEF -30%';
+      color = PALETTE.SKY_HORIZON;
+    } else if (this.guarded) {
+      badge = 'GUARDA [X]';
+      color = PALETTE.CYAN;
+    } else if (this.weaknessHint && this.isFinalBoss) {
+      badge = this.weaknessHint;
+    }
+
+    if (badge) {
+      this.statusTxt.setText(badge).setTint(color).setVisible(true);
+      this.statusTxt.setPosition(this.sprite.x, this.sprite.y - (this.isFinalBoss ? 58 : 40));
+    } else {
+      this.statusTxt.setVisible(false);
     }
   }
 
-  takeDamage(amount, dirX, dirY, knockback = 110, isCrit = false, isHeavy = false) {
+  takeDamage(amount, dirX, dirY, knockback = 110, isCrit = false, isHeavy = false, isUltimate = false) {
     if (!this.alive || this.state === 'hidden_in_triad') return;
 
     if (typeof this.protectedBy === 'function' && this.protectedBy()) {
       AudioSystem.playParry(this.scene);
-      this.spawnPopup('PROTEGIDO! Quebre Escudeira!', PALETTE.CYAN);
+      this.spawnPopup('INVULNERÁVEL!', PALETTE.CYAN);
       return;
     }
 
-    // Guarda ativa (ex: Cópia Escudeira ou Jaula): só ataque pesado/lança quebra!
-    if (this.guarded && !isHeavy) {
+    if (this.guarded && !isHeavy && !isUltimate) {
       AudioSystem.playParry(this.scene);
-      this.spawnPopup('ESCUDO! Use [X]', PALETTE.CYAN);
+      this.spawnPopup('GUARDA! Use [X]', PALETTE.CYAN);
       return;
     }
 
-    if (this.guarded && isHeavy) {
+    if (this.guarded && (isHeavy || isUltimate)) {
       this.guarded = false;
       this.spawnPopup('GUARDA QUEBRADA!', PALETTE.BRIGHT_GOLD);
     }
 
-    this.hp = Math.max(0, this.hp - amount);
-    AudioSystem.playHit(this.scene);
-    this.telegraphGfx.setVisible(false);
-    this.spawnPopup(isCrit ? `${amount}!` : `${amount}`, isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE);
+    const now = this.scene.time.now;
+    let finalDmg = amount;
+    // Debuff "Argumentação Lógica" de Andrey (-30% de defesa -> recebe ~1.35x dano)
+    if (now < this.defDownUntil) {
+      finalDmg = Math.round(finalDmg * 1.35);
+    }
 
-    if (this.hp <= 0) {
-      this.die();
+    // Na Fase 3 final de O Fragmento, segura em 5% HP para ser finalizado pela Ultimate [R] Dragaozinho!
+    if (this.isFinalBoss && this.mode === 'final' && this.phase === 3 && !isUltimate && this.hp - finalDmg <= 0) {
+      this.hp = Math.max(1, Math.round(this.maxHp * 0.04));
+      if (!this.awaitingUltimateFinish) {
+        this.awaitingUltimateFinish = true;
+        this.scene.onBossReadyForUltimate?.(this);
+      }
+      AudioSystem.playParry(this.scene);
+      this.spawnPopup('FINALIZE COM [R]!', PALETTE.BRIGHT_GOLD);
       return;
     }
 
-    const len = Math.max(1, Math.hypot(dirX, dySafe(dirY)));
-    if (knockback > 0 && this.sprite.body && !this.sprite.body.immovable) {
-      this.sprite.body.setVelocity((dirX / len) * knockback, (dirY / len) * knockback);
+    this.hp = Math.max(0, this.hp - finalDmg);
+    AudioSystem.playHit(this.scene);
+    this.spawnPopup(isCrit ? `${finalDmg}!` : `${finalDmg}`, isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE);
+
+    if (this.hp <= 0) {
+      this.die(isUltimate);
+      return;
     }
-    this.state = 'hurt';
-    this.stateUntil = this.scene.time.now + 210;
-    if (this.scene.anims.exists(`${this.animPrefix}_hurt`)) {
-      this.sprite.play(`${this.animPrefix}_hurt`, true);
+
+    const len = Math.max(1, Math.hypot(safeNum(dirX), safeNum(dirY)));
+    if (knockback > 0 && this.sprite.body && !this.sprite.body.immovable) {
+      this.sprite.body.setVelocity((safeNum(dirX) / len) * knockback, (safeNum(dirY) / len) * knockback);
+    }
+
+    if (this.state !== 'primed') {
+      this.state = ENEMY_STATES.HURT;
+      this.stateUntil = now + 200;
+      if (this.scene.anims.exists(`${this.animPrefix}_hurt`)) {
+        this.sprite.play(`${this.animPrefix}_hurt`, true);
+      }
     }
 
     this.sprite.setTint(PALETTE.WHITE);
-    this.scene.time.delayedCall(100, () => {
-      if (this.sprite?.active) this.sprite.clearTint();
-    });
+    this.scene.time.delayedCall(95, () => this.restoreTint());
   }
 
   spawnPopup(text, color) {
+    if (!this.sprite?.active) return;
     const lbl = UIBuilder.createText(this.scene, this.sprite.x, this.sprite.y - 32, text, {
       color,
       originX: 0.5,
@@ -142,30 +255,36 @@ export class BaseEnemy {
       targets: [lbl.main, lbl.shadow].filter(Boolean),
       y: '-=14',
       alpha: 0,
-      duration: 550,
+      duration: 540,
       onComplete: () => lbl.destroy(),
     });
   }
 
-  die() {
+  die(goldenDisintegration = false) {
     this.alive = false;
-    this.telegraphGfx.destroy();
-    this.hpBarGfx.destroy();
-    this.weakLabel?.destroy();
+    this.state = ENEMY_STATES.DEAD;
+    this.telegraphGfx?.destroy();
+    this.hpBarGfx?.destroy();
+    this.statusTxt?.destroy();
     if (this.sprite.body) this.sprite.body.enable = false;
     this.sprite.setVelocity?.(0, 0);
 
-    for (let i = 0; i < 6; i += 1) {
-      const ang = (i / 6) * Math.PI * 2;
+    const particleCount = this.isFinalBoss || goldenDisintegration ? 18 : 6;
+    for (let i = 0; i < particleCount; i += 1) {
+      const ang = (i / particleCount) * Math.PI * 2;
+      const dist = this.isFinalBoss ? 44 : 20;
+      const pColor = this.isFinalBoss || goldenDisintegration
+        ? (i % 2 === 0 ? PALETTE.BRIGHT_GOLD : PALETTE.CYAN)
+        : (i % 2 === 0 ? PALETTE.NEON_VIOLET : PALETTE.CYAN);
       const sh = this.scene.add
-        .rectangle(this.sprite.x, this.sprite.y - 8, 3, 3, i % 2 === 0 ? PALETTE.NEON_VIOLET : PALETTE.CYAN)
-        .setDepth(8000);
+        .rectangle(this.sprite.x, this.sprite.y - 8, 3, 3, pColor)
+        .setDepth(8600);
       this.scene.tweens.add({
         targets: sh,
-        x: sh.x + Math.cos(ang) * 20,
-        y: sh.y + Math.sin(ang) * 20,
+        x: sh.x + Math.cos(ang) * dist,
+        y: sh.y + Math.sin(ang) * dist,
         alpha: 0,
-        duration: 340,
+        duration: this.isFinalBoss ? 680 : 340,
         onComplete: () => sh.destroy(),
       });
     }
@@ -173,9 +292,9 @@ export class BaseEnemy {
     this.scene.tweens.add({
       targets: this.sprite,
       alpha: 0,
-      scaleX: 1.3,
-      scaleY: 0.4,
-      duration: 220,
+      scaleX: 1.35,
+      scaleY: 0.35,
+      duration: this.isFinalBoss ? 520 : 220,
       onComplete: () => this.sprite.destroy(),
     });
 
@@ -186,27 +305,23 @@ export class BaseEnemy {
     this.alive = false;
     this.telegraphGfx?.destroy();
     this.hpBarGfx?.destroy();
-    this.weakLabel?.destroy();
+    this.statusTxt?.destroy();
     this.sprite?.destroy();
   }
 }
 
-function dySafe(val) {
-  return Number.isFinite(val) ? val : 0;
-}
-
 // =============================================================================
-// 1. ECO DE TINTA (RÁPIDO)
+// 1. ECOS DE TINTA (Perseguem em linha reta; atacam ao entrar no alcance melee)
 // =============================================================================
 export class EcoTintaEnemy extends BaseEnemy {
   constructor(scene, x, y, opts = {}) {
     super(scene, x, y, 'enemy_eco_tinta', 'eco', {
-      maxHp: opts.maxHp ?? 38,
+      maxHp: opts.maxHp ?? 42,
       damage: opts.damage ?? 11,
       speed: opts.speed ?? 66,
       guarded: opts.guarded,
       protectedBy: opts.protectedBy,
-      weaknessHint: opts.weaknessHint || (opts.guarded ? 'Quebre c/ [X]' : ''),
+      weaknessHint: opts.weaknessHint || '',
       tint: opts.tint,
     });
     this.lungeDir = { x: 0, y: 0 };
@@ -216,15 +331,18 @@ export class EcoTintaEnemy extends BaseEnemy {
   update(time, player, enemies) {
     if (!this.alive || !player?.sprite?.active) return;
     this.sprite.setDepth(this.sprite.y);
-    this.refreshHudOverlay(player);
+    this.refreshHudOverlay();
 
-    const dx = player.sprite.x - this.sprite.x;
-    const dy = player.sprite.y - this.sprite.y;
+    if (this.isDisabledByStatus(time)) return;
+
+    const target = this.getTargetPoint(player);
+    const dx = target.x - this.sprite.x;
+    const dy = target.y - this.sprite.y;
     const dist = Math.hypot(dx, dy);
 
-    if (this.state === 'hurt') {
+    if (this.state === ENEMY_STATES.HURT) {
       if (time >= this.stateUntil) {
-        this.state = 'chase';
+        this.state = ENEMY_STATES.RUN;
         this.sprite.play('eco_idle', true);
       }
       return;
@@ -233,25 +351,25 @@ export class EcoTintaEnemy extends BaseEnemy {
     if (this.state === 'windup') {
       this.sprite.body.setVelocity(0, 0);
       this.telegraphGfx.clear().setVisible(true);
-      this.telegraphGfx.lineStyle(1, PALETTE.BRIGHT_RED, 0.8);
+      this.telegraphGfx.lineStyle(1, PALETTE.BRIGHT_RED, 0.82);
       this.telegraphGfx.strokeCircle(this.sprite.x, this.sprite.y - 4, 14);
       if (time >= this.stateUntil) {
         this.telegraphGfx.setVisible(false);
-        this.state = 'lunge';
+        this.state = ENEMY_STATES.ATTACK_LIGHT;
         this.stateUntil = time + 210;
         this.didHit = false;
-        this.sprite.body.setVelocity(this.lungeDir.x * 195, this.lungeDir.y * 195);
+        this.sprite.body.setVelocity(this.lungeDir.x * 190, this.lungeDir.y * 190);
       }
       return;
     }
 
-    if (this.state === 'lunge') {
-      if (!this.didHit && dist < 21) {
+    if (this.state === ENEMY_STATES.ATTACK_LIGHT) {
+      if (!this.didHit && !target.isClone && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y) < 22) {
         this.didHit = true;
         player.takeDamage(this.damage, false, this, enemies);
       }
       if (time >= this.stateUntil) {
-        this.state = 'recover';
+        this.state = ENEMY_STATES.IDLE;
         this.stateUntil = time + 420;
         this.sprite.body.setVelocity(0, 0);
         this.sprite.play('eco_idle', true);
@@ -259,17 +377,17 @@ export class EcoTintaEnemy extends BaseEnemy {
       return;
     }
 
-    if (this.state === 'recover') {
+    if (this.state === ENEMY_STATES.IDLE) {
       this.sprite.body.setVelocity(0, 0);
-      if (time >= this.stateUntil) this.state = 'chase';
+      if (time >= this.stateUntil) this.state = ENEMY_STATES.RUN;
       return;
     }
 
-    if (dist <= 38) {
+    if (dist <= 36) {
       const len = Math.max(1, dist);
       this.lungeDir = { x: dx / len, y: dy / len };
       this.state = 'windup';
-      this.stateUntil = time + 420;
+      this.stateUntil = time + 380;
       this.sprite.play('eco_attack', true);
       return;
     }
@@ -281,14 +399,15 @@ export class EcoTintaEnemy extends BaseEnemy {
 }
 
 // =============================================================================
-// 2. RASCUNHO INSTÁVEL (EXPLOSIVO; EMPURRAR COM X)
+// 2. RASCUNHOS INSTÁVEIS (Correm, piscam em vermelho por 1.5s e explodem em área;
+//    podem ser empurrados com [X] contra outros inimigos!)
 // =============================================================================
 export class RascunhoInstavelEnemy extends BaseEnemy {
   constructor(scene, x, y, opts = {}) {
     super(scene, x, y, 'enemy_rascunho', 'rascunho', {
-      maxHp: opts.maxHp ?? 34,
+      maxHp: opts.maxHp ?? 36,
       damage: opts.damage ?? 22,
-      speed: opts.speed ?? 50,
+      speed: opts.speed ?? 56,
       weaknessHint: 'Empurre c/ [X]',
     });
   }
@@ -296,34 +415,45 @@ export class RascunhoInstavelEnemy extends BaseEnemy {
   update(time, player, enemies) {
     if (!this.alive || !player?.sprite?.active) return;
     this.sprite.setDepth(this.sprite.y);
-    this.refreshHudOverlay(player);
-
-    const dx = player.sprite.x - this.sprite.x;
-    const dy = player.sprite.y - this.sprite.y;
-    const dist = Math.hypot(dx, dy);
-
-    if (this.state === 'hurt') {
-      if (time >= this.stateUntil) {
-        this.state = 'chase';
-        this.sprite.play('rascunho_idle', true);
-      }
-      return;
-    }
+    this.refreshHudOverlay();
 
     if (this.state === 'primed') {
-      this.sprite.body.setVelocity(0, 0);
+      // Atrito suave permite que ele deslize longe se empurrado com [X] antes de explodir!
+      this.sprite.body.setVelocity(
+        this.sprite.body.velocity.x * 0.92,
+        this.sprite.body.velocity.y * 0.92
+      );
+      // Pisca em vermelho por 1.5s!
+      const blinkRed = Math.floor(time / 110) % 2 === 0;
+      this.sprite.setTint(blinkRed ? PALETTE.BRIGHT_RED : PALETTE.WHITE);
       this.telegraphGfx.clear().setVisible(true);
-      this.telegraphGfx.lineStyle(1, PALETTE.BRIGHT_RED, 0.85);
-      this.telegraphGfx.strokeCircle(this.sprite.x, this.sprite.y - 4, 34);
+      this.telegraphGfx.lineStyle(1.5, PALETTE.BRIGHT_RED, blinkRed ? 0.95 : 0.45);
+      this.telegraphGfx.strokeCircle(this.sprite.x, this.sprite.y - 4, 38);
+
       if (time >= this.stateUntil) {
         this.explode(player, enemies);
       }
       return;
     }
 
+    if (this.isDisabledByStatus(time)) return;
+
+    const target = this.getTargetPoint(player);
+    const dx = target.x - this.sprite.x;
+    const dy = target.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (this.state === ENEMY_STATES.HURT) {
+      if (time >= this.stateUntil) {
+        this.state = ENEMY_STATES.RUN;
+        this.sprite.play('rascunho_idle', true);
+      }
+      return;
+    }
+
     if (dist <= 36) {
       this.state = 'primed';
-      this.stateUntil = time + 950;
+      this.stateUntil = time + 1500; // 1.5s piscando em vermelho conforme GDD!
       this.sprite.play('rascunho_attack', true);
       return;
     }
@@ -338,19 +468,19 @@ export class RascunhoInstavelEnemy extends BaseEnemy {
     this.scene.cameras.main.shake(180, 0.009);
 
     const blast = this.scene.add.circle(this.sprite.x, this.sprite.y, 14, PALETTE.BRIGHT_RED, 0.55).setDepth(8000);
-    this.scene.tweens.add({ targets: blast, scale: 2.8, alpha: 0, duration: 240, onComplete: () => blast.destroy() });
+    this.scene.tweens.add({ targets: blast, scale: 3.0, alpha: 0, duration: 240, onComplete: () => blast.destroy() });
 
     const pd = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y);
     if (pd <= 44) {
       player.takeDamage(this.damage, false, null, enemies);
     }
 
-    // Dano amigo em outros inimigos caso o jogador tenha empurrado com X!
+    // Causa dano explosivo em outros inimigos próximos quando empurrado com [X]!
     (enemies || []).forEach((other) => {
       if (!other || other === this || !other.alive) return;
       const ed = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, other.sprite.x, other.sprite.y);
-      if (ed <= 48) {
-        other.takeDamage(20, other.sprite.x - this.sprite.x, other.sprite.y - this.sprite.y, 130, true, true);
+      if (ed <= 54) {
+        other.takeDamage(28, other.sprite.x - this.sprite.x, other.sprite.y - this.sprite.y, 150, true, true);
       }
     });
 
@@ -359,58 +489,62 @@ export class RascunhoInstavelEnemy extends BaseEnemy {
 }
 
 // =============================================================================
-// 3. SENTINELA DE ESTÁTICA (LONGO ALCANCE — REBATER COM V/PARRY!)
+// 3. SENTINELAS DE ESTÁTICA (Posições elevadas + projéteis lentos para Parry [V])
 // =============================================================================
 export class SentinelaEstaticaEnemy extends BaseEnemy {
   constructor(scene, x, y, opts = {}) {
     super(scene, x, y, 'enemy_sentinela', 'sentinela', {
-      maxHp: opts.maxHp ?? 42,
+      maxHp: opts.maxHp ?? 44,
       damage: opts.damage ?? 13,
-      speed: opts.speed ?? 32,
+      speed: opts.speed ?? 26,
       protectedBy: opts.protectedBy,
-      weaknessHint: opts.weaknessHint || 'Rebata c/ [V]',
+      weaknessHint: opts.weaknessHint || 'Parry [V]',
       tint: opts.tint,
     });
-    this.nextShotAt = scene.time.now + 1200;
+    this.nextShotAt = scene.time.now + 1100;
   }
 
-  update(time, player, _enemies, projectiles) {
+  update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
     this.sprite.setDepth(this.sprite.y);
-    this.refreshHudOverlay(player);
+    this.refreshHudOverlay();
 
-    const dx = player.sprite.x - this.sprite.x;
-    const dy = player.sprite.y - this.sprite.y;
+    if (this.isDisabledByStatus(time)) return;
+
+    const target = this.getTargetPoint(player);
+    const dx = target.x - this.sprite.x;
+    const dy = target.y - this.sprite.y;
     const dist = Math.hypot(dx, dy);
 
-    if (this.state === 'hurt') {
+    if (this.state === ENEMY_STATES.HURT) {
       if (time >= this.stateUntil) {
-        this.state = 'chase';
+        this.state = ENEMY_STATES.IDLE;
         this.sprite.play('sentinela_idle', true);
       }
       return;
     }
 
-    // Mantém distância média e atira raios
-    if (dist > 125) {
+    // Mantém posição estratégica/elevada e dispara projéteis lentos (vel 105) ideais para Parry [V]!
+    if (dist > 145) {
       this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
-    } else if (dist < 62) {
+    } else if (dist < 66) {
       this.sprite.body.setVelocity(-(dx / dist) * this.speed, -(dy / dist) * this.speed);
     } else {
       this.sprite.body.setVelocity(0, 0);
     }
 
     if (time >= this.nextShotAt) {
-      this.nextShotAt = time + 2100;
+      this.nextShotAt = time + 2200;
       this.sprite.play('sentinela_attack', true);
       this.scene.time.delayedCall(260, () => {
-        if (!this.alive || !player?.sprite?.active) return;
-        const ang = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 8, player.sprite.x, player.sprite.y - 6);
+        if (!this.alive || !player?.sprite?.active || time < this.paralyzedUntil) return;
+        const tNow = this.getTargetPoint(player);
+        const ang = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 8, tNow.x, tNow.y - 6);
         this.scene.spawnEnemyProjectile(
           this.sprite.x,
           this.sprite.y - 8,
-          Math.cos(ang) * 138,
-          Math.sin(ang) * 138,
+          Math.cos(ang) * 105,
+          Math.sin(ang) * 105,
           this.damage,
           this
         );
@@ -421,48 +555,25 @@ export class SentinelaEstaticaEnemy extends BaseEnemy {
 }
 
 // =============================================================================
-// 4. JAULA GEOMÉTRICA DO ANDREY (QUEBRA COM ATAQUE PESADO X)
-// =============================================================================
-export class StaticCageTarget extends BaseEnemy {
-  constructor(scene, x, y) {
-    super(scene, x, y, 'props_objects', 6, {
-      maxHp: 55,
-      damage: 0,
-      speed: 0,
-      guarded: true,
-      weaknessHint: 'Ataque Pesado [X]!',
-      size: 32,
-    });
-    this.sprite.setScale(2.0).setTint(PALETTE.NEON_VIOLET);
-    this.sprite.body.setImmovable(true);
-  }
-
-  update(_time, player) {
-    if (!this.alive) return;
-    this.sprite.setDepth(this.sprite.y + 4);
-    this.refreshHudOverlay(player);
-  }
-}
-
-// =============================================================================
-// 5. CHEFE PRINCIPAL: O FRAGMENTO (ESCARAMUÇA ATO I + 3 FASES ATO IV)
+// 4. CHEFE "O FRAGMENTO" (Cena 6 Escaramuça + Cena 12 Batalha Final em 3 Fases)
 // =============================================================================
 export class FragmentoBoss extends BaseEnemy {
   constructor(scene, x, y, mode = 'skirmish') {
     const isFinal = mode === 'final';
     super(scene, x, y, 'boss_fragmento', 'boss_fragmento', {
-      maxHp: isFinal ? 560 : 180,
-      damage: isFinal ? 20 : 14,
-      speed: isFinal ? 64 : 48,
+      maxHp: isFinal ? 680 : 200,
+      damage: isFinal ? 19 : 13,
+      speed: isFinal ? 56 : 44,
       isFinalBoss: true,
-      weaknessHint: isFinal ? 'Chefe: O Fragmento' : 'Fragmento',
+      weaknessHint: isFinal ? 'Fase 1: O Colosso' : 'O Fragmento',
       size: 48,
     });
     this.mode = mode;
-    this.phase = 1; // 1: Colosso | 2: Tríade (spawn externos) | 3: Devorador
+    this.phase = 1; // 1: 100%-65% | 2: 65%-30% (3 Cópias Ágeis) | 3: 30%-0% (Forma Gigante)
     this.skirmishTriggered = false;
+    this.awaitingUltimateFinish = false;
     this.nextActionAt = scene.time.now + 1300;
-    this.nextMeteorAt = scene.time.now + 1600;
+    this.nextMeteorAt = scene.time.now + 1400;
   }
 
   update(time, player, enemies) {
@@ -473,112 +584,117 @@ export class FragmentoBoss extends BaseEnemy {
     }
 
     this.sprite.setDepth(this.sprite.y);
-    this.refreshHudOverlay(player);
+    this.refreshHudOverlay();
 
-    // Ato I (Escaramuça): ao perder 25% HP, dispara evento!
-    if (this.mode === 'skirmish' && !this.skirmishTriggered && this.hp <= this.maxHp * 0.75) {
+    // Cena 6 (Combate Inicial): ao reduzir 20% da vida (80% HP restante), recua pro telhado!
+    if (this.mode === 'skirmish' && !this.skirmishTriggered && this.hp <= this.maxHp * 0.80) {
       this.skirmishTriggered = true;
       this.scene.onSkirmishThresholdReached?.(this);
       return;
     }
 
-    // Ato IV (Chefe Final): Transição da Fase 1 para Fase 2 (Tríade)
+    // Cena 12 (Chefe Final): Transição da Fase 1 (100%-65%) para Fase 2 (65%-30% — 3 Cópias Ágeis)
     if (this.mode === 'final' && this.phase === 1 && this.hp <= this.maxHp * 0.65) {
       this.phase = 2;
-      this.hp = Math.max(this.hp, Math.ceil(this.maxHp * 0.35));
+      this.hp = Math.ceil(this.maxHp * 0.30);
       this.scene.triggerBossPhase2?.(this);
       return;
     }
 
-    if (this.state === 'hurt') {
+    if (this.isDisabledByStatus(time)) return;
+
+    if (this.state === ENEMY_STATES.HURT) {
       if (time >= this.stateUntil) {
-        this.state = 'chase';
+        this.state = ENEMY_STATES.WALK;
         this.sprite.play('boss_fragmento_idle', true);
       }
       return;
     }
 
-    const dx = player.sprite.x - this.sprite.x;
-    const dy = player.sprite.y - this.sprite.y;
+    const target = this.getTargetPoint(player);
+    const dx = target.x - this.sprite.x;
+    const dy = target.y - this.sprite.y;
     const dist = Math.hypot(dx, dy);
 
-    // Fase 3: Devorador de Futuros (vórtice + meteoros de estática!)
+    // FASE 3 (30% - 0% HP): Forma Gigante! Vórtice central + Meteoros de Estática!
     if (this.mode === 'final' && this.phase === 3) {
+      this.weaknessHint = this.awaitingUltimateFinish ? 'PRESSIONE [R] DRAGAOZINHO!' : 'Fase 3: Devorador de Futuros';
       this.sprite.body.setVelocity(0, 0);
-      // Puxa suavemente para o vórtice central
-      if (dist > 28 && time > player.dodgeActiveUntil) {
-        player.sprite.x -= (dx / dist) * 0.42;
-        player.sprite.y -= (dy / dist) * 0.42;
+
+      // Atrai o jogador para o centro com um vórtice gravitacional
+      if (!target.isClone && dist > 26 && time > player.dodgeActiveUntil) {
+        player.sprite.x -= (dx / dist) * 0.52;
+        player.sprite.y -= (dy / dist) * 0.52;
       }
+
       if (time >= this.nextMeteorAt) {
-        this.nextMeteorAt = time + 1050;
+        this.nextMeteorAt = time + 980;
         this.spawnMeteorAt(player.sprite.x, player.sprite.y, player, enemies);
       }
       if (time >= this.nextActionAt) {
-        this.nextActionAt = time + 1300;
-        this.fireRadialShards(player);
+        this.nextActionAt = time + 1450;
+        this.fireRadialShards(target);
+      }
+
+      // Dispara aviso de Ultimate quando chega <= 12% HP
+      if (!this.awaitingUltimateFinish && this.hp <= this.maxHp * 0.12) {
+        this.awaitingUltimateFinish = true;
+        this.scene.onBossReadyForUltimate?.(this);
       }
       return;
     }
 
-    // Ataques Fase 1 / Escaramuça
+    // FASE 1 (100% - 65% HP): Ataques lentos com garras e ondas de choque terrestres
     if (time >= this.nextActionAt) {
-      this.nextActionAt = time + (this.mode === 'final' ? 1350 : 1900);
+      this.nextActionAt = time + (this.mode === 'final' ? 1550 : 1950);
       this.sprite.play('boss_fragmento_attack', true);
 
-      if (dist < 68) {
-        // Onda de choque no chão (com chance de golpe crítico!)
-        const isCrit = this.mode === 'final' && Math.random() < 0.28;
-        const dmg = isCrit ? Math.round(this.damage * 1.5) : this.damage;
-        const ring = this.scene.add.circle(
-          this.sprite.x,
-          this.sprite.y - 8,
-          12,
-          isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.NEON_VIOLET,
-          0.42
-        ).setDepth(3);
+      if (dist < 76) {
+        // Garras + Onda de choque terrestre
+        const ring = this.scene.add
+          .circle(this.sprite.x, this.sprite.y - 8, 14, PALETTE.NEON_VIOLET, 0.42)
+          .setStrokeStyle(1.5, PALETTE.BRIGHT_GOLD, 0.9)
+          .setDepth(3);
         this.scene.tweens.add({
           targets: ring,
-          scale: isCrit ? 4.6 : 4.2,
+          scale: 4.4,
           alpha: 0,
-          duration: 360,
+          duration: 420,
           onComplete: () => {
             ring.destroy();
             if (!this.alive || !player?.sprite?.active) return;
             const dNow = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y);
-            if (dNow <= 62) {
-              if (isCrit) {
-                AudioSystem.playHeavy(this.scene);
-                this.scene.cameras.main.shake(180, 0.01);
-              }
-              player.takeDamage(dmg, false, this, enemies);
+            if (dNow <= 66) {
+              AudioSystem.playHeavy(this.scene);
+              player.takeDamage(this.damage, false, this, enemies);
             }
           },
         });
       } else {
-        this.fireRadialShards(player);
+        this.fireRadialShards(target);
       }
-      this.scene.time.delayedCall(380, () => {
+
+      this.scene.time.delayedCall(400, () => {
         if (this.alive) this.sprite.play('boss_fragmento_idle', true);
       });
     }
 
-    if (dist > 24) {
+    if (dist > 26) {
       this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
     } else {
       this.sprite.body.setVelocity(0, 0);
     }
   }
 
-  fireRadialShards(player) {
-    const baseAng = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 12, player.sprite.x, player.sprite.y - 6);
-    [-0.25, 0, 0.25].forEach((offset) => {
+  fireRadialShards(target) {
+    const baseAng = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 12, target.x, target.y - 6);
+    [-0.28, 0, 0.28].forEach((offset) => {
       const ang = baseAng + offset;
       this.scene.spawnEnemyProjectile(
         this.sprite.x,
         this.sprite.y - 12,
-        Math.cos(ang) * 145,
-        Math.sin(ang) * 145,
+        Math.cos(ang) * 115,
+        Math.sin(ang) * 115,
         13,
         this
       );
@@ -586,19 +702,19 @@ export class FragmentoBoss extends BaseEnemy {
   }
 
   spawnMeteorAt(tx, ty, player, enemies) {
-    const warn = this.scene.add.circle(tx, ty, 18, PALETTE.BRIGHT_RED, 0.28).setDepth(3);
-    warn.setStrokeStyle(1, PALETTE.BRIGHT_RED, 0.9);
+    const warn = this.scene.add.circle(tx, ty, 19, PALETTE.BRIGHT_RED, 0.28).setDepth(3);
+    warn.setStrokeStyle(1, PALETTE.BRIGHT_RED, 0.92);
     this.scene.tweens.add({
       targets: warn,
-      scale: 0.7,
-      duration: 820,
+      scale: 0.65,
+      duration: 800,
       onComplete: () => {
         warn.destroy();
         if (!this.alive) return;
         AudioSystem.playExplosion(this.scene);
         const hit = this.scene.add.circle(tx, ty, 22, PALETTE.NEON_VIOLET, 0.65).setDepth(8000);
         this.scene.tweens.add({ targets: hit, alpha: 0, duration: 220, onComplete: () => hit.destroy() });
-        if (player?.sprite?.active && Phaser.Math.Distance.Between(tx, ty, player.sprite.x, player.sprite.y) <= 26) {
+        if (player?.sprite?.active && Phaser.Math.Distance.Between(tx, ty, player.sprite.x, player.sprite.y) <= 25) {
           player.takeDamage(16, false, null, enemies);
         }
       },
@@ -607,57 +723,77 @@ export class FragmentoBoss extends BaseEnemy {
 }
 
 // =============================================================================
-// 6. ALIADOS IA (VITOR, MARCOS, FELIPE NA QUADRA E CHEFE FASE 1)
+// 5. ALIADOS IA DO ESQUADRÃO (Apoiam o jogador em batalhas de grupo!)
 // =============================================================================
 export class AlliedFighter {
-  constructor(scene, x, y, role) {
+  constructor(scene, x, y, heroId = 'acerola') {
     this.scene = scene;
-    this.role = role; // 'vitor' | 'marcos' | 'felipe'
-    const spriteMap = { vitor: 'npc_vitor', marcos: 'npc_marcos', felipe: 'npc_felipe' };
-    this.spriteKey = spriteMap[role] || 'npc_vitor';
+    this.heroId = heroId;
+    const spriteMap = {
+      lima: 'marcelo_lima',
+      acerola: 'hero_acerola',
+      jason: 'hero_jason',
+      marya: 'hero_marya',
+      alves: 'hero_alves',
+      andrey: 'hero_andrey',
+      mv: 'hero_mv',
+    };
+    this.spriteKey = spriteMap[heroId] || 'hero_acerola';
     this.sprite = scene.add.sprite(x, y, this.spriteKey, 0).setOrigin(0.5, 0.85);
-    this.nextActionAt = scene.time.now + 800;
+    this.nextActionAt = scene.time.now + 750;
   }
 
   update(time, delta, enemies) {
     if (!this.sprite.active) return;
     this.sprite.setDepth(this.sprite.y);
+
+    // Oculta visualmente o aliado IA se o jogador trocou para o mesmo personagem
+    const activeHeroId = this.scene.player?.getActiveDef?.()?.id;
+    const myNormalized = this.heroId === 'lima' ? 'marcelo_lima' : this.heroId;
+    this.sprite.setVisible(activeHeroId !== myNormalized);
+    if (!this.sprite.visible) return;
+
     const target = enemies.find((e) => e.alive && e.state !== 'hidden_in_triad');
     if (!target) return;
 
     const dx = target.sprite.x - this.sprite.x;
     const dy = target.sprite.y - this.sprite.y;
     const dist = Math.hypot(dx, dy);
-    const desired = this.role === 'marcos' ? 88 : 26;
+    const isRanged = this.heroId === 'andrey' || this.heroId === 'mv' || this.heroId === 'marya';
+    const desired = isRanged ? 86 : 28;
     const dt = delta / 1000;
 
     if (dist > desired) {
-      this.sprite.x += (dx / dist) * 68 * dt;
-      this.sprite.y += (dy / dist) * 68 * dt;
+      this.sprite.x += (dx / dist) * 70 * dt;
+      this.sprite.y += (dy / dist) * 70 * dt;
       this.sprite.setFlipX(dx < 0);
-      this.sprite.play(`${this.spriteKey}_side_walk`, true);
-    } else {
+      if (this.scene.anims.exists(`${this.spriteKey}_side_walk`)) {
+        this.sprite.play(`${this.spriteKey}_side_walk`, true);
+      }
+    } else if (this.scene.anims.exists(`${this.spriteKey}_down_idle`)) {
       this.sprite.play(`${this.spriteKey}_down_idle`, true);
     }
 
     if (time >= this.nextActionAt) {
-      this.nextActionAt = time + (this.role === 'felipe' ? 1700 : 1400);
-      if (this.role === 'marcos') {
-        // Chuta bola de energia no inimigo!
-        const ball = this.scene.add.sprite(this.sprite.x, this.sprite.y - 8, 'props_objects', 12).setTint(PALETTE.LIME).setDepth(8000);
+      this.nextActionAt = time + 1450;
+      if (isRanged) {
+        const pColor = this.heroId === 'mv' ? PALETTE.NEON_VIOLET : this.heroId === 'marya' ? 0x66f0ff : PALETTE.ORANGE;
+        const shot = this.scene.add.circle(this.sprite.x, this.sprite.y - 8, 3, pColor, 0.95).setDepth(8000);
         this.scene.tweens.add({
-          targets: ball,
+          targets: shot,
           x: target.sprite.x,
           y: target.sprite.y - 8,
-          duration: 240,
+          duration: 210,
           onComplete: () => {
-            ball.destroy();
-            if (target.alive) target.takeDamage(10, dx, dy, 90, false, false);
+            shot.destroy();
+            if (target.alive) {
+              target.takeDamage(11, dx, dy, 75, false, false);
+              if (this.heroId === 'marya' && Math.random() < 0.35) target.applyParalyze?.(time, 1100);
+            }
           },
         });
-      } else if (dist <= 40) {
-        const dmg = this.role === 'vitor' ? 14 : 9;
-        target.takeDamage(dmg, dx, dy, 120, false, this.role === 'vitor');
+      } else if (dist <= 42) {
+        target.takeDamage(13, dx, dy, 110, false, this.heroId === 'acerola');
       }
     }
   }

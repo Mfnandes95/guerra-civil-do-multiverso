@@ -422,9 +422,9 @@ export const SESC_MAPS = {
       '############################',
     ]),
     signs: [
-      { x: 184, y: 54, text: 'SALA 101' },
+      { x: 184, y: 54, text: 'DEPÓSITO' },
       { x: 296, y: 54, text: 'BIBLIOTECA' },
-      { x: 376, y: 54, text: 'SALA 102' },
+      { x: 376, y: 54, text: 'LAB. INFO' },
       { x: 396, y: 112, text: 'MIRANTE >>' },
     ],
     entrances: [
@@ -435,8 +435,8 @@ export const SESC_MAPS = {
       },
       {
         x: 168, y: 44, w: 40, h: 32,
-        targetMap: 'sala_aula_1', targetX: 160, targetY: 184, targetFacing: 'up',
-        label: 'Sala de Aula 101',
+        targetMap: 'deposito_materiais', targetX: 160, targetY: 184, targetFacing: 'up',
+        label: 'Depósito de Materiais',
       },
       {
         x: 276, y: 44, w: 40, h: 32,
@@ -445,8 +445,8 @@ export const SESC_MAPS = {
       },
       {
         x: 356, y: 44, w: 40, h: 32,
-        targetMap: 'sala_aula_2', targetX: 160, targetY: 184, targetFacing: 'up',
-        label: 'Sala de Aula 102',
+        targetMap: 'lab_bloco_a', targetX: 160, targetY: 184, targetFacing: 'up',
+        label: 'Laboratório de Informática',
       },
       {
         x: 412, y: 92, w: 36, h: 40,
@@ -840,6 +840,86 @@ export const SESC_MAPS = {
     interactables: [
       { id: 'salgado_terraco', type: 'salgado', frame: 2, x: 84, y: 74, prompt: '[E] Lanche no Mirante' },
       { id: 'cafe_terraco', type: 'cafe', frame: 2, x: 300, y: 74, prompt: '[E] Café do Mirante' },
+    ],
+  },
+
+  // =========================================================================
+  // 17. DEPÓSITO DE MATERIAIS (CENA 7: DESPERTAR DE ACEROLA)
+  //     20 x 15 tiles (320 x 240 px)
+  // =========================================================================
+  deposito_materiais: {
+    id: 'deposito_materiais',
+    title: 'Depósito de Materiais',
+    isExterior: false,
+    grid: parseGrid([
+      '                    ',
+      ' ###SSS######SSS### ',
+      ' #oooooooooooooooo# ',
+      ' #ooMMooooooooMMoo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooBBooooooooBBoo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooMMooooooooMMoo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' ########EE######## ',
+      '                    ',
+      '                    ',
+    ]),
+    signs: [
+      { x: 160, y: 40, text: 'CAIXAS & ARTES' },
+    ],
+    entrances: [
+      {
+        x: 128, y: 188, w: 44, h: 28,
+        targetMap: 'corredores_bloco_a', targetX: 184, targetY: 74, targetFacing: 'down',
+        label: 'Corredores Bloco A',
+      },
+    ],
+    interactables: [
+      { id: 'pocao_deposito', type: 'potion', frame: 3, x: 52, y: 62, prompt: '[E] Kit Primeiros Socorros' },
+    ],
+  },
+
+  // =========================================================================
+  // 18. LABORATÓRIO DE INFORMÁTICA — BLOCO A (CENA 9: DESPERTAR DE MARYA)
+  //     20 x 15 tiles (320 x 240 px)
+  // =========================================================================
+  lab_bloco_a: {
+    id: 'lab_bloco_a',
+    title: 'Lab. de Informática',
+    isExterior: false,
+    grid: parseGrid([
+      '                    ',
+      ' ###QQQ######SSS### ',
+      ' #oooooooooooooooo# ',
+      ' #ooMMooooooooMMoo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooCCooooooooCCoo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' #ooBBooooooooBBoo# ',
+      ' #oooooooooooooooo# ',
+      ' #oooooooooooooooo# ',
+      ' ########EE######## ',
+      '                    ',
+      '                    ',
+    ]),
+    signs: [
+      { x: 160, y: 40, text: 'SERVIDORES & REDE' },
+    ],
+    entrances: [
+      {
+        x: 128, y: 188, w: 44, h: 28,
+        targetMap: 'corredores_bloco_a', targetX: 376, targetY: 74, targetFacing: 'down',
+        label: 'Corredores Bloco A',
+      },
+    ],
+    interactables: [
+      { id: 'cafe_lab_info', type: 'cafe', frame: 2, x: 264, y: 60, prompt: '[E] Energético de TI' },
     ],
   },
 };

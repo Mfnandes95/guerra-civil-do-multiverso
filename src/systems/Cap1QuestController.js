@@ -1,62 +1,87 @@
 /**
- * Cap1QuestController: Orquestrador da progressão narrativa, missões secundárias,
- * eventos dos 3 setores e batalha final em 3 fases do Capítulo 1 ("O Fragmento").
+ * Cap1QuestController: Orquestrador completo da narrativa, missões e batalhas
+ * do EPISÓDIO 1: O ÚLTIMO DIA NO SESC (Prólogo + Capítulo 1 + Pós-Créditos).
  */
 
 import { PALETTE } from '../data/palette.js';
 import {
-  HUMOR_OBJECTS,
-  DIALOGO1_MARCELO_VITOR,
-  DIALOGO2_MARCELO_ALVES,
-  DIALOGO3_ANDREY_INTRO,
-  DIALOGO3_ANDREY_POS,
-  DIALOGO4_QUADRA_INTRO,
-  CAP1_ATO1_BARREIRA,
-  CAP1_ATO2_ALVES_RESGATE,
-  CAP1_ATO2_ANDREY_JAULA,
-  CAP1_ATO2_QUADRA_REENCONTRO,
-  CAP1_ATO4_CHEFE,
-  FLASHBACKS_ORBES,
-  PORTRAITS,
+  CENA3_ENCONTRO_MV,
+  CENA3_ENCONTRO_ALVES,
+  CENA3_ENCONTRO_ANDREY_INTRO,
+  CENA3_ANDREY_RECUSA,
+  CENA3_ENCONTRO_ANDREY_OUTRO,
+  CENA3_ENCONTRO_QUADRA,
+  CENA6_FRAGMENTO_FUGA,
+  CENA7_ACEROLA_INTRO,
+  CENA8_JASON_INTRO,
+  CENA9_MARYA_INTRO,
+  CENA10_ALVES_INTRO,
+  CENA10_ALVES_DESPERTAR,
+  CENA11_ANDREY_INTRO,
+  CENA11_MV_ENTRADA,
+  MISSAO1_DRAGAOZINHO,
+  MISSAO2_RESENHA_INTRO,
+  MISSAO2_RESENHA_FIM,
+  MISSAO3_VISOES_ORBES,
+  CENA12_CHEFE_INTRO,
+  CENA12_FASE1_ALVES,
+  CENA12_FASE2_TRIADE,
+  CENA12_FASE3_DRAGAOZINHO,
 } from '../data/scriptCap1.js';
+import { EP1_PORTRAITS } from './Ep1SpriteGenerator.js';
+import { TriggerVigiaTutorial } from './VigiaSystem.js';
 import { AudioSystem } from './AudioSystem.js';
 import { DialogSystem } from './DialogSystem.js';
-import { GamepadSystem } from './GamepadSystem.js';
 import { CutsceneSystem } from './CutsceneSystem.js';
 import { DiceMinigame } from './DiceMinigame.js';
 import { SoccerMinigame } from './SoccerMinigame.js';
 import { SaveSystem } from './SaveSystem.js';
-import { UIBuilder, centerX } from './UIBuilder.js';
+import { UIBuilder } from './UIBuilder.js';
 import {
   EcoTintaEnemy,
   RascunhoInstavelEnemy,
   SentinelaEstaticaEnemy,
-  StaticCageTarget,
   FragmentoBoss,
   AlliedFighter,
 } from '../entities/Cap1Enemies.js';
 
 export const Cap1QuestController = {
-  /**
-   * Trata conversa com personagens principais durante Prólogo ou pós-Prólogo.
-   */
+  // ===========================================================================
+  // INTERAÇÃO COM NPCS DE HISTÓRIA (PRÓLOGO & CAPÍTULO 1)
+  // ===========================================================================
   async handleStoryNpcInteract(scene, npcId) {
     const flags = scene.saveState.flags;
 
-    if (npcId === 'vitor_norte') {
-      await DialogSystem.show(scene, DIALOGO1_MARCELO_VITOR);
-      if (!flags.talkedVitor) {
-        flags.talkedVitor = true;
+    // CENA 3 — ENCONTRO 1: MV (Pátio Norte — Perto das Árvores)
+    if (npcId === 'mv_norte') {
+      await DialogSystem.show(scene, CENA3_ENCONTRO_MV);
+      if (!flags.talkedMv) {
+        flags.talkedMv = true;
         SaveSystem.persist(scene.saveState);
-        UIBuilder.showToast(scene, 'Nota do Grimório caiu perto da árvore!', PALETTE.NEON_VIOLET, 48);
+
+        // Mv vira as costas e sai andando, deixando cair o marcador de papel no chão!
+        const mvNpc = scene.npcs.find((n) => n.id === 'mv_norte');
+        if (mvNpc?.sprite?.active) {
+          await new Promise((res) => {
+            scene.tweens.add({
+              targets: mvNpc.sprite,
+              y: mvNpc.sprite.y + 42,
+              alpha: 0,
+              duration: 520,
+              onComplete: res,
+            });
+          });
+        }
         scene.rebuildMapEntitiesOnly();
+        TriggerVigiaTutorial(scene, 'dica_mv');
       }
       this.checkAllPrologueFriendsMet(scene);
       return;
     }
 
+    // CENA 3 — ENCONTRO 2: SEMINARISTA ALVES (Jardim Interno)
     if (npcId === 'alves_jardim') {
-      await DialogSystem.show(scene, DIALOGO2_MARCELO_ALVES);
+      await DialogSystem.show(scene, CENA3_ENCONTRO_ALVES);
       if (!flags.talkedAlves) {
         flags.talkedAlves = true;
         SaveSystem.persist(scene.saveState);
@@ -65,19 +90,21 @@ export const Cap1QuestController = {
       return;
     }
 
+    // CENA 3 — ENCONTRO 3: ANDREY (Mesa de Jogos — Área Coberta)
     if (npcId === 'andrey_coberta') {
       if (!flags.talkedAndrey) {
-        await DialogSystem.show(scene, DIALOGO3_ANDREY_INTRO);
+        await DialogSystem.show(scene, CENA3_ENCONTRO_ANDREY_INTRO);
         const choice = await DialogSystem.askChoice(
           scene,
           {
             speaker: 'Andrey',
-            portrait: PORTRAITS.ANDREY,
+            portraitSheet: 'portraits_ep1',
+            portrait: EP1_PORTRAITS.ANDREY,
             color: PALETTE.SKY_HORIZON,
-            text: 'Quer testar o combate nos dados agora?',
+            text: 'Ei, quer jogar uma rodada rápida de dados? Só pra testar a probabilidade do caos!',
           },
           [
-            { id: 'play', label: 'Jogar (Dados D20)' },
+            { id: 'play', label: 'Jogar Dados (D20)' },
             { id: 'skip', label: 'Recusar' },
           ]
         );
@@ -86,93 +113,58 @@ export const Cap1QuestController = {
           flags.playedDiceMinigame = true;
           const res = await DiceMinigame.run(scene);
           if (res.won) {
-            scene.saveState.equipment.luckyD20 = true;
-            scene.player.equipment.luckyD20 = true;
-            UIBuilder.showToast(scene, 'Dado D20 da Sorte! (+10% Crítico)', PALETTE.BRIGHT_GOLD, 48);
+            scene.saveState.equipment.dadoSorte = true;
+            scene.player.equipment.dadoSorte = true;
+            UIBuilder.showToast(scene, 'Dado da Sorte obtido! (+5% de Crítico)', PALETTE.BRIGHT_GOLD, 48);
           }
         } else {
-          await DialogSystem.show(scene, [
-            {
-              speaker: 'Andrey',
-              portrait: PORTRAITS.ANDREY,
-              color: PALETTE.SKY_HORIZON,
-              text: 'Ah, que dor no coração do mestre! Tudo bem, na próxima campanha você não escapa!',
-            },
-          ]);
+          await DialogSystem.show(scene, CENA3_ANDREY_RECUSA);
         }
 
-        await DialogSystem.show(scene, DIALOGO3_ANDREY_POS);
+        await DialogSystem.show(scene, CENA3_ENCONTRO_ANDREY_OUTRO);
         flags.talkedAndrey = true;
         SaveSystem.persist(scene.saveState);
         this.checkAllPrologueFriendsMet(scene);
       } else {
-        await DialogSystem.show(scene, DIALOGO3_ANDREY_POS.slice(2));
+        await DialogSystem.show(scene, CENA3_ENCONTRO_ANDREY_OUTRO);
       }
       return;
     }
 
+    // CENA 3 — ENCONTRO 4: ACEROLA, JASON KRUEGER E MARYA (Quadra Poliesportiva)
     if (npcId === 'quadra_amigos') {
       if (flags.talkedQuadra && !flags.prologueCompleted) {
-        if (flags.talkedVitor && flags.talkedAlves && flags.talkedAndrey) {
+        if (flags.talkedMv && flags.talkedAlves && flags.talkedAndrey) {
           await this.triggerPrologueFinaleInPatio(scene);
         } else {
-          const faltando = [];
-          if (!flags.talkedVitor) faltando.push('Marcelo Vitor');
-          if (!flags.talkedAlves) faltando.push('Marcelo Alves');
-          if (!flags.talkedAndrey) faltando.push('Andrey');
-          await DialogSystem.show(scene, [
-            {
-              speaker: 'Vitor',
-              portrait: PORTRAITS.VITOR_SPORT,
-              color: PALETTE.ORANGE,
-              text: `Ainda falta falar com: ${faltando.join(', ')}. Depois nos encontramos no Pátio Central!`,
-            },
-          ]);
+          const faltam = this.getMissingPrologueFriends(flags);
+          UIBuilder.showToast(scene, `Falta falar com: ${faltam.join(', ')}`, PALETTE.CYAN, 48);
         }
         return;
       }
 
-      await DialogSystem.show(scene, DIALOGO4_QUADRA_INTRO);
+      await DialogSystem.show(scene, CENA3_ENCONTRO_QUADRA);
       const choice = await DialogSystem.askChoice(
         scene,
         {
-          speaker: 'Vitor',
-          portrait: PORTRAITS.VITOR_SPORT,
-          color: PALETTE.ORANGE,
-          text: 'Bora jogar uma partida rápida contra o outro horário?',
+          speaker: 'Marcelo Lima',
+          portraitSheet: 'portraits_ep1',
+          portrait: EP1_PORTRAITS.LIMA,
+          color: PALETTE.CYAN,
+          text: 'Vamos bater uma bola de verdade antes que escureça?',
         },
         [
-          { id: 'play', label: 'Jogar (Futebol 90s)' },
-          { id: 'watch', label: 'Só assistir' },
+          { id: 'play', label: 'Jogar Bola (60s)' },
+          { id: 'watch', label: 'Só Conversar' },
         ]
       );
 
       if (choice === 'play') {
         flags.playedSoccerMinigame = true;
-        const match = await SoccerMinigame.run(scene, scene.player, scene.keys);
-        if (match.won) {
-          scene.player.isotonicos += 1;
-          scene.player.equipment.medalSesc = true;
-          scene.saveState.isotonicos = scene.player.isotonicos;
-          scene.saveState.equipment.medalSesc = true;
-          await DialogSystem.show(scene, [
-            {
-              speaker: 'Vitor',
-              portrait: PORTRAITS.VITOR_SPORT,
-              color: PALETTE.ORANGE,
-              text: `Vitória ${match.scoreHome}x${match.scoreAway}! Toma um Isotônico Energético e a Medalha do Sesc (+5 Defesa)!`,
-            },
-          ]);
-        } else {
-          await DialogSystem.show(scene, [
-            {
-              speaker: 'Marcos',
-              portrait: PORTRAITS.MARCOS,
-              color: PALETTE.BRIGHT_GREEN,
-              text: `Partida acirrada (${match.scoreHome}x${match.scoreAway})! Valeu o aquecimento, Lima!`,
-            },
-          ]);
-        }
+        await SoccerMinigame.run(scene, scene.player, scene.keys);
+        scene.player.isotonicos += 1;
+        scene.saveState.isotonicos = scene.player.isotonicos;
+        UIBuilder.showToast(scene, 'Recompensa: +1x Isotônico Energético!', PALETTE.LIME, 48);
       } else {
         await CutsceneSystem.playSoccerWatchCutscene(scene);
       }
@@ -180,41 +172,41 @@ export const Cap1QuestController = {
       flags.talkedQuadra = true;
       SaveSystem.persist(scene.saveState);
 
-      if (flags.talkedVitor && flags.talkedAlves && flags.talkedAndrey) {
-        // Reúne todos no Pátio Central para a Cena 3 — O Céu Se Parte!
+      if (flags.talkedMv && flags.talkedAlves && flags.talkedAndrey) {
         await this.triggerPrologueFinaleInPatio(scene);
       } else {
-        const faltando = [];
-        if (!flags.talkedVitor) faltando.push('Vitor');
-        if (!flags.talkedAlves) faltando.push('Alves');
-        if (!flags.talkedAndrey) faltando.push('Andrey');
-        UIBuilder.showToast(scene, `Falta falar com: ${faltando.join(', ')}`, PALETTE.CYAN, 48);
+        const faltam = this.getMissingPrologueFriends(flags);
+        UIBuilder.showToast(scene, `Falta falar com: ${faltam.join(', ')}`, PALETTE.CYAN, 48);
       }
       return;
     }
 
-    if (npcId === 'felipe_parry_quest') {
-      await this.runPerfectPaperShieldMinigame(scene);
+    // ATO III — MISSÃO SECUNDÁRIA 2: "RESENHA ABENÇOADA (TREINO DE COMBO)"
+    if (npcId === 'missao2_resenha_npc') {
+      await this.runResenhaAbencoadaQuest(scene);
       return;
     }
 
-    if (npcId === 'alves_corredor') {
-      await DialogSystem.show(scene, CAP1_ATO2_ALVES_RESGATE.victory);
-      return;
-    }
-
+    // ATO IV — CENA 12: CONFRONTO FINAL CONTRA O FRAGMENTO
     if (npcId === 'final_boss_trigger') {
+      const sideDone = [
+        flags.missao1CadernoDone,
+        flags.missao2ResenhaDone,
+        flags.missao3MemoriaDone,
+      ].filter(Boolean).length;
+
       const ch = await DialogSystem.askChoice(
         scene,
         {
-          speaker: 'Vitor',
-          portrait: PORTRAITS.VITOR_SPORT,
-          color: PALETTE.ORANGE,
-          text: 'O Fragmento está no centro do Pátio! Tudo pronto para a batalha final ou quer fazer missões antes?',
+          speaker: 'Seminarista Alves',
+          portraitSheet: 'portraits_ep1',
+          portrait: EP1_PORTRAITS.ALVES,
+          color: PALETTE.BRIGHT_GOLD,
+          text: `Todos os 7 estão prontos! (Missões Secundárias: ${sideDone}/3). Vamos encarar O Fragmento agora?`,
         },
         [
           { id: 'fight', label: 'Enfrentar O Fragmento!' },
-          { id: 'wait', label: 'Explorar Mais Antes' },
+          { id: 'wait', label: 'Fazer Missões Antes' },
         ]
       );
       if (ch === 'fight') {
@@ -223,15 +215,27 @@ export const Cap1QuestController = {
     }
   },
 
+  getMissingPrologueFriends(flags) {
+    const list = [];
+    if (!flags.talkedMv) list.push('Mv (Pátio Norte)');
+    if (!flags.talkedAlves) list.push('Alves (Jardim)');
+    if (!flags.talkedAndrey) list.push('Andrey (Área Coberta)');
+    if (!flags.talkedQuadra) list.push('Quadra');
+    return list;
+  },
+
   checkAllPrologueFriendsMet(scene) {
     const f = scene.saveState.flags;
-    if (f.talkedVitor && f.talkedAlves && f.talkedAndrey && !f.talkedQuadra) {
-      UIBuilder.showToast(scene, 'Siga para a Quadra (leste) >>', PALETTE.LIME, 48);
-    } else if (f.talkedVitor && f.talkedAlves && f.talkedAndrey && f.talkedQuadra && !f.prologueCompleted) {
-      UIBuilder.showToast(scene, 'Volte ao Pátio Central!', PALETTE.BRIGHT_GOLD, 48);
+    if (f.talkedMv && f.talkedAlves && f.talkedAndrey && !f.talkedQuadra) {
+      UIBuilder.showToast(scene, 'Siga para a Quadra Poliesportiva (leste)!', PALETTE.LIME, 48);
+    } else if (f.talkedMv && f.talkedAlves && f.talkedAndrey && f.talkedQuadra && !f.prologueCompleted) {
+      UIBuilder.showToast(scene, 'Todos reunidos! Volte ao Pátio Central!', PALETTE.BRIGHT_GOLD, 48);
     }
   },
 
+  // ===========================================================================
+  // TRANSIÇÃO CENA 4, CENA 5 E CENA 6 (FIM DO PRÓLOGO -> CAPÍTULO 1 ATO I)
+  // ===========================================================================
   async runPrologueFinaleDirectly(scene) {
     if (scene.saveState.flags.prologueCompleted || CutsceneSystem.isPlaying || scene.inBattle) return;
 
@@ -239,22 +243,32 @@ export const Cap1QuestController = {
 
     scene.saveState.flags.prologueCompleted = true;
     scene.saveState.chapter = 1;
-    scene.saveState.chapterName = 'Cap. 1 — O Fragmento';
-    scene.player.combatUnlocked = true;
+    scene.saveState.chapterName = 'Cap. 1 — O Despertar das Armas';
+
+    // UnlockCharacter(1): Marcelo Lima desperta o Caderno de Desenhos & Espada/Escudo de Grafite!
+    SaveSystem.unlockEp1Character(1);
+    scene.player.unlockCharacter(1);
+
+    if (scene.saveState.newGamePlus && SaveSystem.isVigiaUnlocked()) {
+      SaveSystem.unlockEp1Character(8);
+      scene.player.unlockCharacter(8);
+    }
+
     SaveSystem.save({
       chapter: 1,
-      chapterName: 'Cap. 1 — O Fragmento',
+      chapterName: 'Cap. 1 — O Despertar das Armas',
+      party: scene.player.party,
       flags: scene.saveState.flags,
     });
 
-    this.startAto1Skirmish(scene);
+    await this.startCena6Skirmish(scene);
   },
 
   async triggerPrologueFinaleInPatio(scene) {
     scene.isTransitioning = true;
     scene.cameras.main.fadeOut(220, 15, 14, 23);
     scene.cameras.main.once('camerafadeoutcomplete', async () => {
-      scene.loadMap('sesc_patio_central', 272, 260, 'up', true);
+      scene.loadMap('sesc_patio_central', 272, 258, 'up', true, true);
       scene.cameras.main.fadeIn(220, 15, 14, 23);
       scene.isTransitioning = false;
       await this.runPrologueFinaleDirectly(scene);
@@ -262,72 +276,76 @@ export const Cap1QuestController = {
   },
 
   // ===========================================================================
-  // ATO I: ESCARAMUÇA INICIAL CONTRA O FRAGMENTO
+  // ATO I — CENA 6: PRIMEIRO COMBATE E TUTORIAL DO VIGIA
   // ===========================================================================
-  startAto1Skirmish(scene) {
+  async startCena6Skirmish(scene) {
+    await TriggerVigiaTutorial(scene, 'tutorial_combate');
+
     AudioSystem.playMusic(scene, 'battle');
     scene.startEncounter({
-      id: 'ato1_skirmish',
-      label: 'Escaramuça: O Fragmento',
-      enemies: [new FragmentoBoss(scene, 272, 180, 'skirmish')],
+      id: 'cena6_skirmish',
+      label: 'Cena 6: Sobreviva ao Fragmento!',
+      enemies: [new FragmentoBoss(scene, 272, 178, 'skirmish')],
       onVictory: async () => {
-        scene.saveState.flags.ato1SkirmishDone = true;
-        SaveSystem.save({ flags: scene.saveState.flags });
+        scene.saveState.flags.cena6SkirmishDone = true;
+        SaveSystem.save({ flags: scene.saveState.flags, party: scene.player.party });
         AudioSystem.playMusic(scene, 'corrupted');
-        UIBuilder.showToast(scene, 'Bloco A aberto! Entre no prédio ao norte!', PALETTE.LIME, 48);
+        await DialogSystem.show(scene, CENA6_FRAGMENTO_FUGA);
+        UIBuilder.showToast(scene, 'Entre no Bloco A (norte) -> Depósito de Materiais!', PALETTE.LIME, 48);
+        scene.rebuildMapEntitiesOnly();
       },
     });
   },
 
-  // Invocado pelo FragmentoBoss aos 75% de HP na Escaramuça!
+  // Ao reduzir 20% da vida do Fragmento na Cena 6, ele dispara estática, foge pro telhado e invoca Ecos de Tinta!
   async handleSkirmishSplit(scene, boss) {
     if (scene.activeEncounter) scene.activeEncounter.pendingTransition = true;
     boss.alive = false;
     boss.telegraphGfx?.destroy();
     boss.hpBarGfx?.destroy();
-    boss.weakLabel?.destroy();
+    boss.statusTxt?.destroy();
+
     AudioSystem.playExplosion(scene);
     scene.cameras.main.flash(240, 208, 128, 255);
     scene.cameras.main.shake(300, 0.012);
 
-    // Recua para cima do prédio
     scene.tweens.add({
       targets: boss.sprite,
-      y: 72,
+      y: 68,
       alpha: 0,
-      duration: 500,
+      duration: 480,
       onComplete: () => boss.sprite.destroy(),
     });
 
-    await DialogSystem.show(scene, CAP1_ATO1_BARREIRA);
-
-    // Invoca 4 Ecos de Tinta para o jogador derrotar
     const spawns = [
-      [196, 178],
-      [348, 178],
-      [212, 266],
-      [332, 266],
+      [204, 184],
+      [340, 184],
+      [272, 256],
     ];
     spawns.forEach(([sx, sy]) => {
       const eco = new EcoTintaEnemy(scene, sx, sy, { maxHp: 34 });
       scene.physics.add.collider(eco.sprite, scene.wallBodies);
       scene.enemies.push(eco);
     });
-    if (scene.activeEncounter) scene.activeEncounter.pendingTransition = false;
+
+    if (scene.activeEncounter) {
+      scene.activeEncounter.label = 'Derrote os Ecos de Tinta!';
+      scene.activeEncounter.pendingTransition = false;
+    }
     scene.refreshHud();
   },
 
   // ===========================================================================
-  // ATO II: SETORES 1 (BLOCO A), 2 (BIBLIOTECA) E 3 (QUADRA)
+  // ATO II — CENAS 7, 8, 9, 10 E 11 (REUNINDO O ESQUADRÃO DE 7 HERÓIS)
   // ===========================================================================
   async checkMapEntryEvents(scene, mapId) {
     const f = scene.saveState.flags;
 
-    // Ao voltar para o Pátio Central após conversar com todos os amigos (mesmo em ordem livre), dispara Cena 3!
+    // Retorno ao Pátio Central após falar com os 4 grupos no Prólogo -> dispara Cena 4 & 5!
     if (
       mapId === 'sesc_patio_central' &&
       !f.prologueCompleted &&
-      f.talkedVitor &&
+      f.talkedMv &&
       f.talkedAlves &&
       f.talkedAndrey &&
       f.talkedQuadra
@@ -336,172 +354,332 @@ export const Cap1QuestController = {
       return;
     }
 
-    if (!f.ato1SkirmishDone) return;
+    if (!f.cena6SkirmishDone) return;
 
-    // Setor 1: Corredores Bloco A
-    if (mapId === 'corredores_bloco_a' && !f.blocoAWaveDone) {
+    // CENA 7 — DEPÓSITO DE MATERIAIS: A LOUCURA CRIATIVA DE ACEROLA [2]
+    if ((mapId === 'deposito_materiais' || mapId === 'deposito_esportes') && !f.acerolaUnlocked) {
+      const acerolaNpc = scene.add.sprite(160, 104, 'hero_acerola', 0).setOrigin(0.5, 0.85).setDepth(104);
+      await DialogSystem.show(scene, CENA7_ACEROLA_INTRO);
+
+      // Energia da fenda envolve a Manopla de Papelão e o Pedaço de Pau!
+      scene.cameras.main.flash(220, 245, 166, 35);
+      AudioSystem.playHeavy(scene);
+      acerolaNpc.destroy();
+
+      SaveSystem.unlockEp1Character(2);
+      scene.player.unlockCharacter(2);
+      f.acerolaUnlocked = true;
+      SaveSystem.save({ flags: f, party: scene.player.party });
+      scene.refreshHud();
+
+      await TriggerVigiaTutorial(scene, 'unlock_acerola');
+
       AudioSystem.playMusic(scene, 'battle');
       scene.startEncounter({
-        id: 'bloco_a_wave1',
-        label: 'Bloco A: Onda 1',
+        id: 'cena7_acerola',
+        label: 'Cena 7: Depósito (Teste Acerola [2])',
         enemies: [
-          new EcoTintaEnemy(scene, 96, 94),
-          new EcoTintaEnemy(scene, 140, 140),
-          new RascunhoInstavelEnemy(scene, 168, 86),
+          new EcoTintaEnemy(scene, 96, 98),
+          new EcoTintaEnemy(scene, 224, 98),
+          new EcoTintaEnemy(scene, 160, 78),
+        ],
+        allies: [new AlliedFighter(scene, 148, 128, 'acerola')],
+        onVictory: () => {
+          AudioSystem.playMusic(scene, 'corrupted');
+          UIBuilder.showToast(scene, 'Acerola no time! Vá à Quadra Coberta ajudar Jason!', PALETTE.BRIGHT_GOLD, 48);
+          scene.rebuildMapEntitiesOnly();
+        },
+      });
+      return;
+    }
+
+    // CENA 8 — QUADRA COBERTA: O HOLOGRAMA DE JASON KRUEGER [3]
+    if (mapId === 'quadra_sesc' && !f.jasonUnlocked) {
+      if (!f.acerolaUnlocked) {
+        UIBuilder.showToast(scene, 'Ajude Acerola primeiro no Depósito (Bloco A)!', PALETTE.ORANGE, 48);
+        return;
+      }
+
+      const jasonNpc = scene.add.sprite(208, 126, 'hero_jason', 0).setOrigin(0.5, 0.85).setDepth(126);
+      await DialogSystem.show(scene, CENA8_JASON_INTRO);
+
+      scene.cameras.main.flash(220, 92, 225, 230);
+      AudioSystem.playUltimate(scene);
+      jasonNpc.destroy();
+
+      SaveSystem.unlockEp1Character(3);
+      scene.player.unlockCharacter(3);
+      f.jasonUnlocked = true;
+      SaveSystem.save({ flags: f, party: scene.player.party });
+      scene.refreshHud();
+
+      await TriggerVigiaTutorial(scene, 'unlock_jason');
+
+      AudioSystem.playMusic(scene, 'battle');
+      scene.startEncounter({
+        id: 'cena8_jason',
+        label: 'Cena 8: Quadra (Teste Jason [3])',
+        enemies: [
+          new RascunhoInstavelEnemy(scene, 124, 108),
+          new RascunhoInstavelEnemy(scene, 294, 108),
+          new RascunhoInstavelEnemy(scene, 294, 174),
+          new EcoTintaEnemy(scene, 208, 96),
+        ],
+        allies: [
+          new AlliedFighter(scene, 178, 148, 'acerola'),
+          new AlliedFighter(scene, 226, 148, 'jason'),
         ],
         onVictory: () => {
-          f.blocoAWaveDone = true;
-          SaveSystem.persist(scene.saveState);
-          UIBuilder.showToast(scene, 'Use [E/A] na fenda p/ desenhar a Ponte!', PALETTE.CYAN, 48);
+          AudioSystem.playMusic(scene, 'corrupted');
+          UIBuilder.showToast(scene, 'Jason no time! Vá ao Lab. de Informática (Bloco A)!', PALETTE.LIME, 48);
+          scene.rebuildMapEntitiesOnly();
         },
       });
       return;
     }
 
-    // Setor 2: Biblioteca Distorcida (Sentinelas + Jaula do Andrey)
-    if (mapId === 'biblioteca' && f.alvesResgatado && !f.andreyResgatado) {
-      AudioSystem.playMusic(scene, 'battle');
-      const cage = new StaticCageTarget(scene, 192, 134);
-      const sent1 = new SentinelaEstaticaEnemy(scene, 92, 78);
-      const sent2 = new SentinelaEstaticaEnemy(scene, 294, 78);
-      const eco = new EcoTintaEnemy(scene, 192, 172);
+    // CENA 9 — LABORATÓRIO DE INFORMÁTICA: A CORRENTE DE MARYA [4]
+    if ((mapId === 'lab_bloco_a' || mapId === 'lab_informatica') && !f.maryaUnlocked) {
+      if (!f.jasonUnlocked) {
+        UIBuilder.showToast(scene, 'Passe na Quadra Coberta antes para ajudar o Jason!', PALETTE.ORANGE, 48);
+        return;
+      }
 
+      const maryaNpc = scene.add.sprite(160, 106, 'hero_marya', 0).setOrigin(0.5, 0.85).setDepth(106);
+      await DialogSystem.show(scene, CENA9_MARYA_INTRO);
+
+      scene.cameras.main.flash(220, 102, 240, 255);
+      AudioSystem.playParry(scene);
+      maryaNpc.destroy();
+
+      SaveSystem.unlockEp1Character(4);
+      scene.player.unlockCharacter(4);
+      f.maryaUnlocked = true;
+      SaveSystem.save({ flags: f, party: scene.player.party });
+      scene.refreshHud();
+
+      await TriggerVigiaTutorial(scene, 'unlock_marya');
+
+      AudioSystem.playMusic(scene, 'battle');
       scene.startEncounter({
-        id: 'biblioteca_sector2',
-        label: 'Biblioteca: Resgate Andrey',
-        enemies: [cage, sent1, sent2, eco],
-        onEnemyKilled: async (killed) => {
-          if (killed === cage) {
-            await DialogSystem.show(scene, CAP1_ATO2_ANDREY_JAULA.victory);
-            scene.player.equipment.olhoMestre = true;
-            scene.saveState.equipment.olhoMestre = true;
-          }
-        },
+        id: 'cena9_marya',
+        label: 'Cena 9: Lab. Info (Teste Marya [4])',
+        enemies: [
+          new SentinelaEstaticaEnemy(scene, 82, 86),
+          new SentinelaEstaticaEnemy(scene, 238, 86),
+          new SentinelaEstaticaEnemy(scene, 160, 74),
+        ],
+        allies: [new AlliedFighter(scene, 160, 132, 'marya')],
         onVictory: () => {
-          const pages = f.bibliotecaPaginas || [];
-          if (pages.length < 3) {
-            UIBuilder.showToast(scene, 'Encontre as 3 Páginas na Biblioteca!', PALETTE.BRIGHT_GOLD, 48);
-          }
-          f.bibliotecaSentinelasDone = true;
-          f.andreyResgatado = true;
-          SaveSystem.save({ equipment: scene.saveState.equipment, flags: f });
           AudioSystem.playMusic(scene, 'corrupted');
-          UIBuilder.showToast(scene, 'Andrey salvo! Siga para a Quadra Coberta!', PALETTE.LIME, 48);
+          UIBuilder.showToast(scene, 'Marya no time! Siga p/ a Capela (norte do Jardim)!', 0x66f0ff, 48);
+          scene.rebuildMapEntitiesOnly();
         },
       });
       return;
     }
 
-    // Setor 3: Quadra Coberta (Combate em Grupo com Vitor, Marcos e Felipe IA!)
-    if (mapId === 'quadra_sesc' && f.andreyResgatado && !f.quadraTimeDone) {
+    // CENA 10 — A CAPELA DO SESC: A FÉ DO SEMINARISTA ALVES [5]
+    if (mapId === 'capela_patio' && !f.alvesUnlocked) {
+      if (!f.maryaUnlocked) {
+        UIBuilder.showToast(scene, 'Encontre Marya no Lab. de Informática (Bloco A) primeiro!', PALETTE.ORANGE, 48);
+        return;
+      }
+
+      const alvesNpc = scene.add.sprite(160, 88, 'hero_alves', 0).setOrigin(0.5, 0.85).setDepth(88);
+      await DialogSystem.show(scene, CENA10_ALVES_INTRO);
+
       AudioSystem.playMusic(scene, 'battle');
-      const allies = [
-        new AlliedFighter(scene, 120, 120, 'vitor'),
-        new AlliedFighter(scene, 120, 170, 'marcos'),
-        new AlliedFighter(scene, 90, 145, 'felipe'),
-      ];
-      const wave = [
-        new EcoTintaEnemy(scene, 260, 100),
-        new EcoTintaEnemy(scene, 280, 130),
-        new EcoTintaEnemy(scene, 270, 170),
-        new RascunhoInstavelEnemy(scene, 240, 190),
-        new SentinelaEstaticaEnemy(scene, 336, 115),
-        new SentinelaEstaticaEnemy(scene, 336, 175),
-      ];
       scene.startEncounter({
-        id: 'quadra_team_battle',
-        label: 'Quadra: Combate em Grupo!',
-        enemies: wave,
-        allies,
+        id: 'cena10_capela',
+        label: 'Cena 10: Proteja os Calouros na Capela!',
+        enemies: [
+          new EcoTintaEnemy(scene, 96, 118),
+          new EcoTintaEnemy(scene, 224, 118),
+          new EcoTintaEnemy(scene, 160, 126),
+          new RascunhoInstavelEnemy(scene, 126, 142),
+        ],
+        allies: [
+          new AlliedFighter(scene, 138, 152, 'acerola'),
+          new AlliedFighter(scene, 182, 152, 'marya'),
+        ],
         onVictory: async () => {
-          f.quadraTimeDone = true;
-          SaveSystem.save({ flags: f });
           AudioSystem.playMusic(scene, 'corrupted');
-          await DialogSystem.show(scene, CAP1_ATO2_QUADRA_REENCONTRO);
-          UIBuilder.showToast(scene, 'Missões Secundárias liberadas ou vá ao Pátio!', PALETTE.BRIGHT_GOLD, 48);
+          scene.cameras.main.flash(260, 255, 225, 77);
+          AudioSystem.playSave(scene);
+          await DialogSystem.show(scene, CENA10_ALVES_DESPERTAR);
+          alvesNpc.destroy();
+
+          SaveSystem.unlockEp1Character(5);
+          scene.player.unlockCharacter(5);
+          f.alvesUnlocked = true;
+          SaveSystem.save({ flags: f, party: scene.player.party });
+          scene.refreshHud();
+
+          await TriggerVigiaTutorial(scene, 'unlock_alves');
+          UIBuilder.showToast(scene, 'Alves no time! Vá à Biblioteca (Bloco A) achar Andrey!', PALETTE.BRIGHT_GOLD, 48);
+          scene.rebuildMapEntitiesOnly();
+        },
+      });
+      return;
+    }
+
+    // CENA 11 — BIBLIOTECA E CORREDOR NORTE: ANDREY [6] E MV [7]
+    if (mapId === 'biblioteca' && !f.mvUnlocked) {
+      if (!f.alvesUnlocked) {
+        UIBuilder.showToast(scene, 'Passe antes na Capela do Sesc para ajudar Seminarista Alves!', PALETTE.ORANGE, 48);
+        return;
+      }
+
+      const andreyNpc = scene.add.sprite(192, 124, 'hero_andrey', 0).setOrigin(0.5, 0.85).setDepth(124);
+      await DialogSystem.show(scene, CENA11_ANDREY_INTRO);
+      andreyNpc.destroy();
+
+      SaveSystem.unlockEp1Character(6);
+      scene.player.unlockCharacter(6);
+      f.andreyUnlocked = true;
+      SaveSystem.save({ flags: f, party: scene.player.party });
+      scene.refreshHud();
+
+      await TriggerVigiaTutorial(scene, 'unlock_andrey');
+
+      AudioSystem.playMusic(scene, 'battle');
+      scene.startEncounter({
+        id: 'cena11_biblioteca',
+        label: 'Cena 11: Limpe a Biblioteca Distorcida!',
+        enemies: [
+          new EcoTintaEnemy(scene, 84, 108),
+          new EcoTintaEnemy(scene, 298, 108),
+          new RascunhoInstavelEnemy(scene, 192, 158),
+          new SentinelaEstaticaEnemy(scene, 84, 174),
+        ],
+        allies: [
+          new AlliedFighter(scene, 174, 132, 'andrey'),
+          new AlliedFighter(scene, 212, 132, 'alves'),
+        ],
+        onVictory: async () => {
+          // Porta dos fundos abre com estrondo: Mv entra e desintegra uma Sentinela com laser!
+          AudioSystem.playExplosion(scene);
+          scene.cameras.main.shake(240, 0.01);
+          const mvNpc = scene.add.sprite(192, 92, 'hero_mv', 0).setOrigin(0.5, 0.85).setDepth(92);
+          const ceilSent = scene.add.sprite(264, 88, 'enemy_sentinela', 0).setDepth(88);
+
+          const laser = scene.add.graphics().setDepth(9000);
+          laser.lineStyle(3, PALETTE.NEON_VIOLET, 0.9);
+          laser.lineBetween(198, 84, 264, 84);
+          AudioSystem.playShadowSlash(scene);
+          await new Promise((r) => scene.time.delayedCall(260, r));
+          laser.destroy();
+          ceilSent.destroy();
+
+          await DialogSystem.show(scene, CENA11_MV_ENTRADA);
+          mvNpc.destroy();
+
+          SaveSystem.unlockEp1Character(7);
+          scene.player.unlockCharacter(7);
+          f.mvUnlocked = true;
+          SaveSystem.save({ flags: f, party: scene.player.party });
+          AudioSystem.playMusic(scene, 'corrupted');
+          scene.refreshHud();
+
+          await TriggerVigiaTutorial(scene, 'unlock_mv');
+          UIBuilder.showToast(scene, 'Esquadrão 7/7 completo! Faça Missões ou vá ao Pátio Central!', PALETTE.BRIGHT_GOLD, 48);
           scene.rebuildMapEntitiesOnly();
         },
       });
     }
   },
 
-  async startAlvesBarricadeDefense(scene) {
-    const f = scene.saveState.flags;
-    if (f.alvesResgatado) return;
-
-    await DialogSystem.show(scene, CAP1_ATO2_ALVES_RESGATE.intro);
-    AudioSystem.playMusic(scene, 'battle');
-
-    scene.startEncounter({
-      id: 'alves_60s_defense',
-      label: 'Proteja Alves (40s)',
-      timerSeconds: 40,
-      enemies: [
-        new EcoTintaEnemy(scene, 266, 90),
-        new EcoTintaEnemy(scene, 266, 166),
-        new RascunhoInstavelEnemy(scene, 290, 140),
-        new EcoTintaEnemy(scene, 340, 175),
-        new EcoTintaEnemy(scene, 320, 86),
-      ],
-      onVictory: async () => {
-        f.alvesResgatado = true;
-        scene.player.hp = scene.player.maxHp;
-        scene.player.equipment.tercoAlves = true;
-        scene.saveState.hp = scene.player.hp;
-        scene.saveState.equipment.tercoAlves = true;
-        SaveSystem.save({ hp: scene.player.hp, equipment: scene.saveState.equipment, flags: f });
-        AudioSystem.playPotion(scene);
-        AudioSystem.playMusic(scene, 'corrupted');
-        await DialogSystem.show(scene, CAP1_ATO2_ALVES_RESGATE.victory);
-        UIBuilder.showToast(scene, 'Siga para a Biblioteca ao norte!', PALETTE.LIME, 48);
-      },
-    });
-  },
-
   // ===========================================================================
-  // ATO III: MISSÕES SECUNDÁRIAS (CADERNO PERDIDO, ESCUDO PERFEITO, ORBES)
+  // ATO III — MISSÕES SECUNDÁRIAS 1, 2 E 3 (EXPLORAÇÃO LIVRE)
   // ===========================================================================
+
+  // MISSÃO SECUNDÁRIA 1: "O CADERNO PERDIDO (PÁGINAS DE PODER)"
   async collectScratchedPage(scene, pageId, spawnPoint) {
     const f = scene.saveState.flags;
-    const pages = f.paginasArranhadas || [];
+    const pages = f.paginasCaderno || [];
     if (pages.includes(pageId)) return;
 
     AudioSystem.playMusic(scene, 'battle');
     scene.startEncounter({
-      id: `page_guard_${pageId}`,
-      label: 'Guardiões da Página!',
+      id: `missao1_page_${pageId}`,
+      label: 'Missão 1: Guardiões da Página!',
       enemies: [
-        new EcoTintaEnemy(scene, spawnPoint.x - 26, spawnPoint.y + 12, { maxHp: 52, damage: 14, tint: PALETTE.NEON_VIOLET }),
-        new EcoTintaEnemy(scene, spawnPoint.x + 26, spawnPoint.y + 12, { maxHp: 52, damage: 14, tint: PALETTE.NEON_VIOLET }),
+        new EcoTintaEnemy(scene, spawnPoint.x - 26, spawnPoint.y + 10, { maxHp: 50, tint: PALETTE.NEON_VIOLET }),
+        new EcoTintaEnemy(scene, spawnPoint.x + 26, spawnPoint.y + 10, { maxHp: 50, tint: PALETTE.NEON_VIOLET }),
       ],
       onVictory: async () => {
         pages.push(pageId);
-        f.paginasArranhadas = pages;
+        f.paginasCaderno = pages;
         AudioSystem.playPage(scene);
+
         if (pages.length >= 3) {
-          scene.player.equipment.lancaPerfurante = true;
-          scene.player.potions += 1;
-          scene.saveState.equipment.lancaPerfurante = true;
+          f.missao1CadernoDone = true;
+          scene.player.equipment.lancaGrafite = true;
+          scene.player.potions += 2;
+          scene.saveState.equipment.lancaGrafite = true;
           scene.saveState.potions = scene.player.potions;
-          await DialogSystem.show(scene, [
-            {
-              speaker: 'Marcelo Lima',
-              portrait: PORTRAITS.LIMA,
-              color: PALETTE.CYAN,
-              text: 'Um pequeno dragão de origami piscou em azul na última página! "Calma aí, amigão... logo você entra em cena."',
-            },
-          ]);
-          UIBuilder.showToast(scene, 'Lança Perfurante [X] +1 Poção!', PALETTE.BRIGHT_GOLD, 48);
+          await DialogSystem.show(scene, MISSAO1_DRAGAOZINHO);
+          UIBuilder.showToast(scene, 'Missão 1 Concluída! Lança de Grafite [X] + 2 Poções!', PALETTE.BRIGHT_GOLD, 48);
         } else {
-          UIBuilder.showToast(scene, `Página Arranhada (${pages.length}/3)!`, PALETTE.CYAN, 48);
+          UIBuilder.showToast(scene, `Página Rasgada do Caderno (${pages.length}/3)!`, PALETTE.CYAN, 48);
         }
-        SaveSystem.save({ equipment: scene.saveState.equipment, potions: scene.player.potions, flags: f });
+
+        SaveSystem.save({
+          equipment: scene.saveState.equipment,
+          potions: scene.player.potions,
+          flags: f,
+          party: scene.player.party,
+        });
         AudioSystem.playMusic(scene, 'corrupted');
         scene.rebuildMapEntitiesOnly();
       },
     });
   },
 
+  // MISSÃO SECUNDÁRIA 2: "RESENHA ABENÇOADA (TREINO DE COMBO)"
+  async runResenhaAbencoadaQuest(scene) {
+    const f = scene.saveState.flags;
+    if (f.missao2ResenhaDone) {
+      await DialogSystem.show(scene, MISSAO2_RESENHA_FIM);
+      return;
+    }
+
+    await DialogSystem.show(scene, MISSAO2_RESENHA_INTRO);
+    AudioSystem.playMusic(scene, 'battle');
+
+    scene.startEncounter({
+      id: 'missao2_resenha_combo',
+      label: 'Missão 2: Treino de Combo [Troque 1-7]!',
+      enemies: [
+        new EcoTintaEnemy(scene, 118, 108, { maxHp: 54 }),
+        new EcoTintaEnemy(scene, 298, 108, { maxHp: 54 }),
+        new EcoTintaEnemy(scene, 118, 174, { maxHp: 54 }),
+        new EcoTintaEnemy(scene, 298, 174, { maxHp: 54 }),
+        new RascunhoInstavelEnemy(scene, 208, 96, { maxHp: 44 }),
+      ],
+      allies: [
+        new AlliedFighter(scene, 184, 146, 'alves'),
+        new AlliedFighter(scene, 232, 146, 'jason'),
+      ],
+      onVictory: async () => {
+        f.missao2ResenhaDone = true;
+        scene.player.equipment.resenhaAbencoada = true;
+        scene.saveState.equipment.resenhaAbencoada = true;
+        SaveSystem.save({
+          equipment: scene.saveState.equipment,
+          flags: f,
+          party: scene.player.party,
+        });
+        AudioSystem.playMusic(scene, 'corrupted');
+        await DialogSystem.show(scene, MISSAO2_RESENHA_FIM);
+        UIBuilder.showToast(scene, 'Golpe da Graça de Alves aprimorado (+20% Cura)!', PALETTE.BRIGHT_GOLD, 48);
+        scene.rebuildMapEntitiesOnly();
+      },
+    });
+  },
+
+  // MISSÃO SECUNDÁRIA 3: "A MEMÓRIA PERDIDA" (Desafio Cronometrado de 45 segundos!)
   async runMemoryOrbChallenge(scene, orbId, spawnPoint) {
     const f = scene.saveState.flags;
     const orbs = f.orbesMemoria || [];
@@ -509,311 +687,116 @@ export const Cap1QuestController = {
 
     AudioSystem.playMusic(scene, 'battle');
     scene.startEncounter({
-      id: `orb_${orbId}`,
-      label: 'Estabilizar Memória (50s)',
-      timerSeconds: 50,
+      id: `missao3_${orbId}`,
+      label: 'Missão 3: Estabilizar Orbe (45s)!',
+      timerSeconds: 45, // 45 segundos exatos conforme GDD!
       enemies: [
-        new EcoTintaEnemy(scene, spawnPoint.x - 24, spawnPoint.y, { maxHp: 40 }),
-        new RascunhoInstavelEnemy(scene, spawnPoint.x + 24, spawnPoint.y, { maxHp: 35 }),
+        new EcoTintaEnemy(scene, spawnPoint.x - 24, spawnPoint.y, { maxHp: 46, guarded: orbId === 'orbe_2' }),
+        new RascunhoInstavelEnemy(scene, spawnPoint.x + 24, spawnPoint.y, { maxHp: 38 }),
+        new SentinelaEstaticaEnemy(scene, spawnPoint.x, Math.max(64, spawnPoint.y - 34), { maxHp: 42 }),
       ],
       onVictory: async () => {
         orbs.push(orbId);
         f.orbesMemoria = orbs;
-        await DialogSystem.show(scene, FLASHBACKS_ORBES[orbId] || []);
+        await DialogSystem.show(scene, MISSAO3_VISOES_ORBES[orbId] || []);
+
         if (orbs.length >= 3) {
-          scene.player.maxInk += 25;
-          scene.player.ink = scene.player.maxInk;
-          scene.saveState.maxInk = scene.player.maxInk;
-          UIBuilder.showToast(scene, '3 Memórias! Barra de Tinta +25%!', PALETTE.BRIGHT_GOLD, 48);
+          f.missao3MemoriaDone = true;
+          scene.saveState.equipment.memoriaEstabilizada = true;
+          scene.player.applyEnergyUpgrade25();
+          UIBuilder.showToast(scene, 'Missão 3 Concluída! Barra de Energia/Ultimate +25%!', PALETTE.BRIGHT_GOLD, 48);
         } else {
-          UIBuilder.showToast(scene, `Memória estabilizada (${orbs.length}/3)!`, PALETTE.NEON_VIOLET, 48);
+          UIBuilder.showToast(scene, `Orbe de Memória coletado (${orbs.length}/3)!`, PALETTE.NEON_VIOLET, 48);
         }
-        SaveSystem.save({ maxInk: scene.player.maxInk, flags: f });
-        AudioSystem.playMusic(scene, 'corrupted');
-        scene.rebuildMapEntitiesOnly();
-      },
-    });
-  },
 
-  async runLoreRiftEncounter(scene, riftId, spawnPoint) {
-    const f = scene.saveState.flags;
-    const closed = f.loreRiftsClosed || [];
-    if (closed.includes(riftId)) return;
-
-    const loreMap = {
-      lore_teatro: [
-        { speaker: 'Eco do Teatro (1998)', portrait: PORTRAITS.ARQUITETO, color: PALETTE.NEON_VIOLET, text: '"Quando ergueram este palco, o subsolo vibrou. O Sesc não é apenas um prédio — é uma âncora entre sete mundos."' },
-        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Então o Vitor não tava viajando... essa porra de nó dimensional sempre esteve debaixo dos nossos pés!' },
-      ],
-      lore_piscina: [
-        { speaker: 'Reflexo na Água', portrait: PORTRAITS.VITOR, color: PALETTE.BRIGHT_PURPLE, text: '*Por um segundo, a água da piscina reflete arranha-céus negros sob um céu vermelho-sangue...*' },
-        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Que lugar bizarro era aquele no reflexo?! Parecia uma cidade em guerra...' },
-      ],
-      lore_horta: [
-        { speaker: 'Eco das Raízes', portrait: PORTRAITS.ALVES, color: PALETTE.BRIGHT_GOLD, text: '"A energia do Arquiteto não cria nada — ela consome o que já existe para manter outro universo vivo."' },
-        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Se ele acha que vai sugar o nosso mundo feito bateria, vai tomar muito golpe de espada antes.' },
-      ],
-      lore_terraco: [
-        { speaker: 'Visão do Horizonte', portrait: PORTRAITS.ARQUITETO, color: PALETTE.BRIGHT_RED, text: '*No alto das nuvens roxas, a silhueta de um tirano com o mesmo rosto de Marcelo Vitor observa o Sesc...*' },
-        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Espera... aquele cara lá em cima... parecia o Vitor?! Não, devo tá vendo coisa...' },
-      ],
-      lore_atelie: [
-        { speaker: 'Eco do Primeiro Traço', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: '*Seu caderno brilha forte! A energia da fenda ressoa com a imaginação de quem cria mundos no papel.*' },
-        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'Agora faz sentido! O meu traço não é magia aleatória — é criação pura contra quem só sabe apagar!' },
-      ],
-      lore_bloco_c: [
-        { speaker: 'Eco do Arquivo Secreto', portrait: PORTRAITS.ANDREY, color: PALETTE.SKY_HORIZON, text: '"Relatório 04: Quando duas realidades colidem, apenas uma sobrevive — a menos que os escolhidos quebrem o ciclo."' },
-        { speaker: 'Marcelo Lima', portrait: PORTRAITS.LIMA, color: PALETTE.CYAN, text: 'A Guerra das Variantes... seja lá o que vier depois daqui, a gente vai encarar juntos!' },
-      ],
-    };
-
-    AudioSystem.playMusic(scene, 'battle');
-    scene.startEncounter({
-      id: `rift_${riftId}`,
-      label: 'Fechar Fenda de Lore!',
-      enemies: [
-        new EcoTintaEnemy(scene, spawnPoint.x - 28, spawnPoint.y + 10, { maxHp: 46, tint: PALETTE.NEON_VIOLET }),
-        new RascunhoInstavelEnemy(scene, spawnPoint.x + 28, spawnPoint.y + 10, { maxHp: 40 }),
-        new SentinelaEstaticaEnemy(scene, spawnPoint.x, spawnPoint.y - 26, { maxHp: 44 }),
-      ],
-      onVictory: async () => {
-        closed.push(riftId);
-        f.loreRiftsClosed = closed;
-        scene.saveState.coins = (scene.saveState.coins ?? 25) + 25;
-        await DialogSystem.show(scene, loreMap[riftId] || []);
-        if (closed.length >= 6) {
-          scene.player.maxHp += 20;
-          scene.player.hp = scene.player.maxHp;
-          scene.player.maxInk += 25;
-          scene.player.ink = scene.player.maxInk;
-          scene.saveState.maxHp = scene.player.maxHp;
-          scene.saveState.maxInk = scene.player.maxInk;
-          UIBuilder.showToast(scene, '6/6 Fendas! Coração do Sesc (+20HP +25TN)!', PALETTE.BRIGHT_GOLD, 48);
-        } else {
-          UIBuilder.showToast(scene, `Fenda fechada (${closed.length}/6)! +25 Moedas!`, PALETTE.CYAN, 48);
-        }
-        SaveSystem.persist(scene.saveState);
-        AudioSystem.playMusic(scene, 'corrupted');
-        scene.rebuildMapEntitiesOnly();
-      },
-    });
-  },
-
-  runPerfectPaperShieldMinigame(scene) {
-    return new Promise((resolve) => {
-      if (scene.saveState.flags.escudoPerfeitoDone) {
-        DialogSystem.show(scene, [
-          {
-            speaker: 'Felipe',
-            portrait: PORTRAITS.FELIPE,
-            color: PALETTE.SKY_HORIZON,
-            text: 'Reflexos afiados, Lima! Seu Contra-Ataque de Tinta tá pronto pro Fragmento!',
-          },
-        ]).then(resolve);
-        return;
-      }
-
-      DialogSystem.show(scene, [
-        {
-          speaker: 'Felipe',
-          portrait: PORTRAITS.FELIPE,
-          color: PALETTE.SKY_HORIZON,
-          text: 'Bora treinar esses reflexos, Lima! Aperta [V / RB] pra montar o Escudo de Papel na hora certa! Acerta pelo menos 4 de 5 bolas!',
-        },
-      ]).then(() => {
-        scene.inMinigame = true;
-        scene.player.combatUnlocked = true;
-        let round = 0;
-        let parries = 0;
-        const total = 5;
-
-        const banner = UIBuilder.createText(scene, centerX(), 34, 'TREINO PARRY: 0/5 [V / RB]', {
-          color: PALETTE.BRIGHT_GOLD,
-          originX: 0.5,
-          depth: 10500,
+        SaveSystem.save({
+          equipment: scene.saveState.equipment,
+          flags: f,
+          party: scene.player.party,
         });
-
-        const felipe = scene.add.sprite(336, 140, 'npc_felipe', 8).setFlipX(true).setDepth(140);
-        scene.player.sprite.setPosition(110, 140);
-        scene.player.sprite.body.setVelocity(0, 0);
-        scene.player.setDirection('right');
-        scene.player.playAction('idle', true);
-
-        // Loop dedicado do minigame para que o Escudo [V / RB] apareça e funcione corretamente!
-        const onMinigameUpdate = (time) => {
-          if (!scene.sys.isActive() || !scene.inMinigame) return;
-
-          if (Phaser.Input.Keyboard.JustDown(scene.keys.v) || GamepadSystem.justPressed('shield')) {
-            scene.player.shieldCooldownUntil = 0; // Sem travar cooldown no treino
-            scene.player.performPaperShield([], [], null);
-            // Janela de parry justa para o treino (380ms)
-            scene.player.parryPerfectUntil = time + 380;
-            scene.player.shieldActiveUntil = time + 520;
-          }
-
-          if (scene.player.isShieldActive(time)) {
-            scene.player.shieldVisual
-              .setVisible(true)
-              .setTint(scene.player.isParryWindow(time) ? PALETTE.BRIGHT_GOLD : PALETTE.CYAN)
-              .setPosition(scene.player.sprite.x + 8, scene.player.sprite.y - 6)
-              .setDepth(scene.player.sprite.y + 4);
-          } else {
-            scene.player.shieldVisual.setVisible(false);
-          }
-        };
-
-        scene.events.on('update', onMinigameUpdate);
-
-        const cleanupMinigame = () => {
-          scene.events.off('update', onMinigameUpdate);
-          scene.player.shieldVisual.setVisible(false);
-          banner.destroy();
-          felipe.destroy();
-          scene.inMinigame = false;
-        };
-
-        const launchNext = () => {
-          if (!scene.sys.isActive()) return;
-          round += 1;
-          if (round > total) {
-            cleanupMinigame();
-            if (parries >= 4) {
-              scene.saveState.flags.escudoPerfeitoDone = true;
-              scene.player.equipment.contraAtaqueTinta = true;
-              scene.player.isotonicos += 1;
-              scene.saveState.equipment.contraAtaqueTinta = true;
-              scene.saveState.isotonicos = scene.player.isotonicos;
-              SaveSystem.save({
-                equipment: scene.saveState.equipment,
-                isotonicos: scene.player.isotonicos,
-                flags: scene.saveState.flags,
-              });
-              UIBuilder.showToast(scene, 'Contra-Ataque de Tinta + Isotônico!', PALETTE.LIME, 48);
-            } else {
-              UIBuilder.showToast(scene, `Parries: ${parries}/5 (precisa 4). Tente de novo!`, PALETTE.ORANGE, 48);
-            }
-            resolve();
-            return;
-          }
-
-          const ball = scene.add.sprite(318, 134, 'props_objects', 12).setTint(PALETTE.CYAN).setDepth(145);
-          const duration = Math.max(620, 1050 - round * 75);
-          AudioSystem.playHeavy(scene);
-          let resolvedBall = false;
-
-          scene.tweens.add({
-            targets: ball,
-            x: 108,
-            duration,
-            onUpdate: () => {
-              if (resolvedBall) return;
-              if (Math.abs(ball.x - scene.player.sprite.x) <= 28 && scene.player.isParryWindow()) {
-                resolvedBall = true;
-                parries += 1;
-                AudioSystem.playParry(scene);
-                banner.setText(`TREINO PARRY: ${parries}/5 [V / RB]`);
-                scene.player.showFloatingTag('PARRY PERFEITO!', PALETTE.BRIGHT_GOLD);
-                ball.destroy();
-                scene.time.delayedCall(500, launchNext);
-              }
-            },
-            onComplete: () => {
-              if (!resolvedBall) {
-                ball.destroy();
-                AudioSystem.playHit(scene);
-                scene.player.showFloatingTag('ERROU TIMING!', PALETTE.BRIGHT_RED);
-                scene.time.delayedCall(550, launchNext);
-              }
-            },
-          });
-        };
-
-        scene.time.delayedCall(450, launchNext);
-      });
+        AudioSystem.playMusic(scene, 'corrupted');
+        scene.rebuildMapEntitiesOnly();
+      },
     });
   },
 
   // ===========================================================================
-  // ATO IV: BATALHA FINAL NO PÁTIO CENTRAL (CHEFE EM 3 FASES)
+  // ATO IV — CENA 12: A BATALHA FINAL NO PÁTIO CENTRAL (O FRAGMENTO EM 3 FASES)
   // ===========================================================================
   async startFinalBossBattle(scene) {
-    // Marcelo Vitor observando lá de cima da escadaria
-    const watcherVitor = scene.add
-      .sprite(272, 114, 'npc_marcelo_vitor', 0)
-      .setOrigin(0.5, 0.85)
-      .setDepth(114);
-    scene.mapGroup.add(watcherVitor);
-
-    await DialogSystem.show(scene, CAP1_ATO4_CHEFE.intro);
+    await DialogSystem.show(scene, CENA12_CHEFE_INTRO);
+    await TriggerVigiaTutorial(scene, 'dica_chefe');
 
     AudioSystem.playMusic(scene, 'boss');
     const boss = new FragmentoBoss(scene, 272, 178, 'final');
     const allies = [
-      new AlliedFighter(scene, 200, 232, 'vitor'),
-      new AlliedFighter(scene, 344, 232, 'marcos'),
+      new AlliedFighter(scene, 196, 230, 'acerola'),
+      new AlliedFighter(scene, 348, 230, 'alves'),
+      new AlliedFighter(scene, 272, 260, 'marya'),
     ];
 
     scene.startEncounter({
       id: 'final_boss_fragmento',
-      label: 'Chefe: O Fragmento (Fase 1)',
+      label: 'Fase 1: O Colosso de Tinta (100%-65%)',
       enemies: [boss],
       allies,
       onVictory: async () => {
-        watcherVitor?.destroy();
-        await this.finishChapter1Final(scene);
+        await this.finishEpisode1Complete(scene);
       },
+    });
+
+    // Frase motivadora de Alves durante a Fase 1
+    scene.time.delayedCall(2600, () => {
+      if (scene.inBattle && boss.alive && boss.phase === 1) {
+        UIBuilder.showToast(scene, 'Alves: "Levanta a cabeça, time! A graça tá com a gente!"', PALETTE.BRIGHT_GOLD, 44);
+      }
     });
   },
 
+  // FASE 2 — A TRÍADE CORROMPIDA (65% a 30% HP): Invulnerável enquanto se divide em 3 Cópias Ágeis!
   async triggerBossPhase2(scene, boss) {
     if (scene.activeEncounter) scene.activeEncounter.pendingTransition = true;
     boss.state = 'hidden_in_triad';
     boss.sprite.setVisible(false);
     boss.hpBarGfx.setVisible(false);
-    boss.weakLabel?.setVisible(false);
+    boss.statusTxt?.setVisible(false);
     if (boss.sprite.body) boss.sprite.body.enable = false;
 
     AudioSystem.playExplosion(scene);
     scene.cameras.main.flash(240, 155, 77, 204);
-    await DialogSystem.show(scene, CAP1_ATO4_CHEFE.phase2);
+    await DialogSystem.show(scene, CENA12_FASE2_TRIADE);
 
-    // Libera os aliados da fase 1 para dar foco ao trio
-    scene.allies.forEach((a) => a.destroy());
-    scene.allies = [];
-
-    const shieldBearer = new EcoTintaEnemy(scene, 272, 198, {
-      maxHp: 64,
-      damage: 11,
+    const copy1 = new EcoTintaEnemy(scene, 272, 198, {
+      maxHp: 74,
+      damage: 12,
+      speed: 84,
       guarded: true,
       tint: PALETTE.CYAN,
-      weaknessHint: 'Escudeira: Quebre [X]',
+      weaknessHint: 'Cópia Blindada [X]',
     });
-    const isProtected = () => shieldBearer.alive && shieldBearer.guarded;
-
-    const swordsman = new EcoTintaEnemy(scene, 212, 174, {
-      maxHp: 56,
+    const copy2 = new EcoTintaEnemy(scene, 206, 174, {
+      maxHp: 66,
       damage: 14,
-      speed: 82,
+      speed: 92,
       tint: PALETTE.BRIGHT_RED,
-      protectedBy: isProtected,
-      weaknessHint: 'Espadachim',
+      weaknessHint: 'Cópia Ágil',
     });
-    const archer = new SentinelaEstaticaEnemy(scene, 332, 174, {
-      maxHp: 52,
+    const copy3 = new SentinelaEstaticaEnemy(scene, 338, 174, {
+      maxHp: 62,
       damage: 13,
-      tint: PALETTE.SKY_HORIZON,
-      protectedBy: isProtected,
-      weaknessHint: 'Arqueira [V]',
+      speed: 54,
+      tint: PALETTE.NEON_VIOLET,
+      weaknessHint: 'Cópia Estática',
     });
 
-    const triad = [shieldBearer, swordsman, archer];
+    const triad = [copy1, copy2, copy3];
     triad.forEach((t) => {
       scene.physics.add.collider(t.sprite, scene.wallBodies);
       scene.enemies.push(t);
     });
 
     if (scene.activeEncounter) {
-      scene.activeEncounter.label = 'Fase 2: A Tríade Corrompida';
+      scene.activeEncounter.label = 'Fase 2: A Tríade Corrompida (3 Cópias)';
       scene.activeEncounter.triadRefs = triad;
       scene.activeEncounter.bossRef = boss;
       scene.activeEncounter.pendingTransition = false;
@@ -821,44 +804,82 @@ export const Cap1QuestController = {
     scene.refreshHud();
   },
 
+  // FASE 3 — O DEVORADOR DE FUTUROS (30% a 0% HP): Forma Gigante + Vórtice + Meteoros!
   async triggerBossPhase3(scene, boss) {
     if (scene.activeEncounter) scene.activeEncounter.pendingTransition = true;
     boss.phase = 3;
-    boss.state = 'chase';
-    boss.sprite.setVisible(true).setPosition(272, 176).setScale(1.48);
+    boss.state = 'WALK';
+    boss.sprite.setVisible(true).setPosition(272, 176).setScale(1.55);
+    boss.hpBarGfx.setVisible(true);
     if (boss.sprite.body) boss.sprite.body.enable = true;
     boss.hp = Math.round(boss.maxHp * 0.30);
 
     AudioSystem.playExplosion(scene);
-    scene.cameras.main.shake(320, 0.014);
-    await DialogSystem.show(scene, CAP1_ATO4_CHEFE.phase3);
+    scene.cameras.main.shake(340, 0.015);
+    UIBuilder.showToast(scene, 'FASE 3: O DEVORADOR DE FUTUROS! Cuidado com o Vórtice!', PALETTE.BRIGHT_RED, 44);
+
     if (scene.activeEncounter) {
-      scene.activeEncounter.label = 'Fase 3: Devorador de Futuros';
+      scene.activeEncounter.label = 'Fase 3: O Devorador de Futuros (30%-0%)';
       scene.activeEncounter.pendingTransition = false;
     }
     scene.refreshHud();
   },
 
-  async finishChapter1Final(scene) {
-    scene.saveState.flags.chapter1Complete = true;
-    scene.saveState.chapter = 2;
-    scene.saveState.chapterName = 'Cap. 1 Concluído — O Fragmento';
+  // Momento Clímax da Fase 3: Barra de Ultimate Coletiva enche -> Comando Final de O Vigia!
+  onBossReadyForUltimate(scene) {
+    scene.player.ultimate = 100;
+    // Alterna automaticamente ou permite Lima finalizar com o Dragaozinho!
+    if (scene.player.activeCharNum !== 1 && scene.player.activeCharNum !== 8) {
+      scene.player.switchCharacter(1);
+    }
+    scene.refreshHud();
+    TriggerVigiaTutorial(scene, 'comando_final_ult');
+  },
+
+  async onBossUltimateSpeech(scene) {
+    if (scene.activeEncounter?.id === 'final_boss_fragmento') {
+      UIBuilder.showToast(
+        scene,
+        'Lima: "A gente não vai deixar você apagar a nossa história! Vai, Dragaozinho!"',
+        PALETTE.CYAN,
+        42
+      );
+    }
+  },
+
+  // ===========================================================================
+  // CENA 13 + CENA PÓS-CRÉDITOS + ENCERRAMENTO DO EPISÓDIO 1
+  // ===========================================================================
+  async finishEpisode1Complete(scene) {
+    const f = scene.saveState.flags;
+    f.bossDefeated = true;
+    f.chapter1Complete = true;
+
+    // Se completou todas as 3 Missões Secundárias do Episódio 1, habilita good_ending / O Vigia p/ NG+!
+    const allSideQuestsDone = Boolean(
+      f.missao1CadernoDone && f.missao2ResenhaDone && f.missao3MemoriaDone
+    );
+    if (allSideQuestsDone) {
+      SaveSystem.unlockGoodEndingAndVigia();
+    }
+
     SaveSystem.save({
       chapter: 2,
-      chapterName: 'Cap. 1 Concluído — O Fragmento',
-      hp: scene.player.hp,
-      ink: scene.player.ink,
-      maxInk: scene.player.maxInk,
+      chapterName: 'Episódio 1 Concluído — O Último Dia no Sesc',
+      party: scene.player.party,
       potions: scene.player.potions,
       isotonicos: scene.player.isotonicos,
       equipment: scene.saveState.equipment,
-      flags: scene.saveState.flags,
+      flags: f,
     });
     SaveSystem.unlockFreeRoam(1);
 
+    // Cena 13: O Alvorecer de uma Nova Guerra
     await CutsceneSystem.playChapter1EndingCutscene(scene, scene.player);
-    await CutsceneSystem.playChapter1ToChapter2Transition(scene);
-    SaveSystem.startChapter2FromCurrent();
-    scene.scene.start('Cap2GrimorioScene', { fromChapter1: true });
+
+    // Cena Pós-Créditos: O Olhar do Arquiteto (Gancho para o Episódio 2: Acrelândia)
+    await CutsceneSystem.playPostCreditsArchitectCutscene(scene);
+
+    scene.showChapterCompleteOverlay();
   },
 };

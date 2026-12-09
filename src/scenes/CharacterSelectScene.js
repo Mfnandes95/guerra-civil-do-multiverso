@@ -9,6 +9,7 @@ import { SaveSystem } from '../systems/SaveSystem.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { UIBuilder, centerX } from '../systems/UIBuilder.js';
+import { Ep1SpriteGenerator } from '../systems/Ep1SpriteGenerator.js';
 
 const VISIBLE_SLOTS = 5;
 const CARD_W = 68;
@@ -22,6 +23,7 @@ export class CharacterSelectScene extends Phaser.Scene {
 
   create() {
     AudioSystem.initGlobalMuteShortcut(this);
+    Ep1SpriteGenerator.ensureAll(this);
 
     this.selectedIndex = 0;
     this.scrollOffset = 0;
@@ -399,18 +401,28 @@ export class CharacterSelectScene extends Phaser.Scene {
     }
 
     AudioSystem.playConfirm(this);
-    SaveSystem.createNewSave(char.id);
+    const st = SaveSystem.load() || SaveSystem.createNewSave('marcelo_lima');
+    for (let i = 1; i <= 7; i += 1) {
+      SaveSystem.unlockEp1Character(i);
+    }
+    if (SaveSystem.isVigiaUnlocked()) {
+      SaveSystem.unlockEp1Character(8);
+    }
+    const active = SaveSystem.getActiveState();
+    active.activeChapter = 1;
+    active.activeCharNum = char.numId || 1;
+    active.selectedCharacterId = char.id;
+    active.areaId = 'sesc_patio_central';
+    active.position = { x: 248, y: 222 };
+    active.flags.prologueOpeningSeen = true;
+    active.flags.prologueCompleted = true;
+    active.flags.cena6SkirmishDone = true;
+    active.flags.ponteDesenhada = true;
+    SaveSystem.persist(active);
 
     this.cameras.main.flash(220, 92, 225, 230);
-
     this.time.delayedCall(260, () => {
-      if (char.id === 'marcelo_alves') {
-        this.scene.start('Cap3FeScene', { fromNewGame: true, part: 1 });
-      } else if (char.id === 'marcelo_vitor') {
-        this.scene.start('Cap2GrimorioScene', { fromNewGame: true });
-      } else {
-        this.scene.start('SescExploreScene', { fromNewGame: true });
-      }
+      this.scene.start('SescExploreScene', { fromContinue: true });
     });
   }
 }

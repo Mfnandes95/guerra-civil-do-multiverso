@@ -1,33 +1,37 @@
 /**
- * SoccerMinigame: Minigame de Futebol Expandido na Quadra Poliesportiva.
- * Partida de 90 segundos (2 tempos de 45s), começando 1x1.
- * Controles: Mover, Passe [Z/XBox X], Chute Carregado [X/Y], Carrinho/Desarme [C/B].
- * Vitória concede Isotônico Energético e Medalha de Honra do Sesc (+5 Defesa).
+ * SoccerMinigame: Minigame de Futebol de 60 segundos na Quadra Poliesportiva (Cena 3 — Encontro 4).
+ * - Controles: Andar (WASD/Setas), Passar [Z], Chutar [X], Desarme/Sprint [C].
+ * - Acerola erra quase todos os passes mas derruba os cones com força!
+ * - Jason Krueger comemora até cobrança de lateral!
+ * - Marya assiste da arquibancada de fones de ouvido.
+ * - Recompensa: 1x Isotônico Energético.
  */
 
-import { PALETTE, GAME_WIDTH } from '../data/palette.js';
+import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from './AudioSystem.js';
 import { GamepadSystem } from './GamepadSystem.js';
 import { UIBuilder, centerX } from './UIBuilder.js';
+import { Ep1SpriteGenerator } from './Ep1SpriteGenerator.js';
 
-const COURT = { minX: 44, maxX: 372, minY: 74, maxY: 214, goalTop: 94, goalBot: 178 };
+const COURT = { minX: 44, maxX: 372, minY: 74, maxY: 214, goalTop: 96, goalBot: 178 };
 
 export const SoccerMinigame = {
   run(scene, player, keys) {
     return new Promise((resolve) => {
+      Ep1SpriteGenerator.ensureAll(scene);
       scene.inMinigame = true;
       scene.setHudVisible?.(false);
       AudioSystem.playWhistle(scene);
 
-      let scoreHome = 1;
-      let scoreAway = 1;
-      let remainingMs = 30000;
-      let halfSwitched = false;
-      let resetLockUntil = scene.time.now + 700;
+      let scoreHome = 0;
+      let scoreAway = 0;
+      let remainingMs = 60000; // 60 segundos exatos conforme o GDD/Roteiro
+      let resetLockUntil = scene.time.now + 650;
       let oppKickCooldownUntil = 0;
+      let nextAcerolaChaosAt = scene.time.now + 2400;
+      let nextJasonCheerAt = scene.time.now + 4200;
 
-      // Placar estilo SNES no topo
-      const hudPanel = UIBuilder.drawPanel(scene, centerX() - 118, 4, 236, 30, {
+      const hudPanel = UIBuilder.drawPanel(scene, centerX() - 126, 4, 252, 30, {
         borderColor: PALETTE.BRIGHT_GOLD,
         depth: 11000,
       });
@@ -41,7 +45,7 @@ export const SoccerMinigame = {
         originX: 0.5,
         depth: 11002,
       });
-      const tipPanel = UIBuilder.drawPanel(scene, centerX() - 146, 220, 292, 16, {
+      const tipPanel = UIBuilder.drawPanel(scene, centerX() - 156, 220, 312, 16, {
         borderColor: PALETTE.CYAN,
         depth: 11000,
       });
@@ -49,65 +53,98 @@ export const SoccerMinigame = {
         scene,
         centerX(),
         224,
-        'Z/XBox X:Passe  X/Y:Chute  C/B:Desarme',
+        'WASD:Andar  Z:Passar  X:Chutar  C:Arrancada  [ESC:Encerrar]',
         { color: PALETTE.CREAM, originX: 0.5, depth: 11002 }
       );
 
-      // Posicionar Marcelo Lima no centro da quadra
-      player.sprite.setPosition(170, 140);
+      player.sprite.setPosition(168, 144);
       player.sprite.body.setVelocity(0, 0);
 
       // Bola física
       const ball = scene.physics.add
-        .sprite(208, 140, 'props_objects', 12)
-        .setDepth(140)
+        .sprite(208, 144, 'props_objects', 12)
+        .setDepth(145)
         .setCollideWorldBounds(true);
       ball.body.setCircle(5, 3, 3);
-      ball.body.setBounce(0.75, 0.75);
-      ball.body.setDrag(110, 110);
-      ball.body.setMaxSpeed(280);
+      ball.body.setBounce(0.78, 0.78);
+      ball.body.setDrag(105, 105);
+      ball.body.setMaxSpeed(290);
 
-      // Companheiros: Felipe (gol esq), Vitor (ataque), Marcos (meio)
-      const felipe = scene.add.sprite(52, 136, 'npc_felipe', 8).setOrigin(0.5, 0.85);
-      const vitor = scene.add.sprite(252, 108, 'npc_vitor', 8).setOrigin(0.5, 0.85);
-      const marcos = scene.add.sprite(198, 176, 'npc_marcos', 8).setOrigin(0.5, 0.85);
+      // Cones laranjas na quadra para o Acerola derrubar na bicuda!
+      const cones = [
+        { x: 116, y: 84 },
+        { x: 208, y: 82 },
+        { x: 298, y: 84 },
+        { x: 146, y: 204 },
+        { x: 268, y: 204 },
+      ].map((pt) => {
+        const g = scene.add.graphics().setDepth(pt.y);
+        g.fillStyle(PALETTE.ORANGE, 1);
+        g.fillTriangle(0, -10, -5, 2, 5, 2);
+        g.lineStyle(1, PALETTE.WHITE, 0.9);
+        g.lineBetween(-3, -3, 3, -3);
+        g.setPosition(pt.x, pt.y);
+        g.fallen = false;
+        return g;
+      });
 
-      // Adversários do outro horário
-      const oppGk = scene.add.sprite(362, 136, 'npc_random', 2).setOrigin(0.5, 0.85).setFlipX(true);
-      const opp1 = scene.add.sprite(248, 148, 'npc_random', 6).setOrigin(0.5, 0.85).setFlipX(true);
-      const opp2 = scene.add.sprite(296, 112, 'npc_random', 10).setOrigin(0.5, 0.85).setFlipX(true);
+      // Amigos na quadra: Acerola (caótico), Jason Krueger (empolgado) e Marya (na arquibancada de fones)
+      const acerola = scene.add.sprite(198, 108, 'hero_acerola', 0).setOrigin(0.5, 0.85);
+      const jason = scene.add.sprite(224, 180, 'hero_jason', 0).setOrigin(0.5, 0.85);
+      const marya = scene.add.sprite(208, 64, 'hero_marya', 0).setOrigin(0.5, 0.85).setDepth(64);
 
-      const allRunners = [felipe, vitor, marcos, oppGk, opp1, opp2];
+      // Adversários
+      const oppGk = scene.add.sprite(360, 142, 'npc_random', 2).setOrigin(0.5, 0.85).setFlipX(true);
+      const opp1 = scene.add.sprite(264, 134, 'npc_random', 6).setOrigin(0.5, 0.85).setFlipX(true);
+      const opp2 = scene.add.sprite(302, 166, 'npc_random', 10).setOrigin(0.5, 0.85).setFlipX(true);
+
+      const allSprites = [acerola, jason, marya, oppGk, opp1, opp2, ...cones];
       let dashUntil = 0;
       let dashDir = { x: 1, y: 0 };
 
+      const popShout = (spr, text, color) => {
+        if (!spr?.active) return;
+        const lbl = UIBuilder.createText(scene, spr.x, spr.y - 28, text, {
+          color,
+          originX: 0.5,
+          depth: 10900,
+          scrollFactor: 1,
+        });
+        scene.tweens.add({
+          targets: [lbl.main, lbl.shadow].filter(Boolean),
+          y: '-=12',
+          alpha: 0,
+          duration: 850,
+          onComplete: () => lbl.destroy(),
+        });
+      };
+
       const refreshScore = () => {
         const secs = Math.max(0, Math.ceil(remainingMs / 1000));
-        scoreTxt.setText(`SESC ${scoreHome} x ${scoreAway} OUTROS`);
-        clockTxt.setText(`TEMPO  ${secs}s`);
+        scoreTxt.setText(`ESQUADRÃO LIMA ${scoreHome} x ${scoreAway} TURMA B`);
+        clockTxt.setText(`PELADA NO SESC — ${secs}s`);
       };
       refreshScore();
 
       const resetKickoff = () => {
-        ball.setPosition(208, 140);
+        ball.setPosition(208, 144);
         ball.body.setVelocity(0, 0);
-        player.sprite.setPosition(170, 140);
-        vitor.setPosition(240, 108);
-        marcos.setPosition(190, 176);
-        opp1.setPosition(250, 148);
-        opp2.setPosition(296, 112);
-        resetLockUntil = scene.time.now + 750;
+        player.sprite.setPosition(168, 144);
+        acerola.setPosition(200, 108);
+        jason.setPosition(216, 182);
+        opp1.setPosition(264, 134);
+        opp2.setPosition(302, 166);
+        resetLockUntil = scene.time.now + 650;
       };
 
-      const kickBall = (vx, vy) => {
-        ball.body.setVelocity(vx, vy);
-        AudioSystem.playDodge(scene);
-      };
-
+      let finished = false;
       const finishMatch = () => {
+        if (finished) return;
+        finished = true;
         scene.events.off('update', onUpdate);
+        scene.input?.keyboard?.off('keydown-ESC', onEsc);
         ball.destroy();
-        allRunners.forEach((s) => s.destroy());
+        allSprites.forEach((s) => s?.destroy?.());
         hudPanel.destroy();
         scoreTxt.destroy();
         clockTxt.destroy();
@@ -116,25 +153,24 @@ export const SoccerMinigame = {
         AudioSystem.playWhistle(scene);
         scene.inMinigame = false;
         scene.setHudVisible?.(true);
-        resolve({ won: scoreHome > scoreAway, scoreHome, scoreAway });
+        resolve({ won: scoreHome >= scoreAway, scoreHome, scoreAway });
       };
 
-      const onUpdate = (time, delta) => {
-        if (scene.isPaused) return;
-        remainingMs -= delta;
-        if (!halfSwitched && remainingMs <= 15000) {
-          halfSwitched = true;
-          AudioSystem.playWhistle(scene);
-          UIBuilder.showToast(scene, '15s RESTANTES! Vai pra cima!', PALETTE.BRIGHT_GOLD, 44);
-        }
+      const onEsc = () => finishMatch();
+      scene.input.keyboard.on('keydown-ESC', onEsc);
 
+      const onUpdate = (time, delta) => {
+        if (!scene.sys.isActive() || finished) return;
+        const dt = delta / 1000;
+
+        remainingMs -= delta;
+        refreshScore();
         if (remainingMs <= 0) {
           finishMatch();
           return;
         }
-        refreshScore();
 
-        // Movimento do jogador na quadra
+        // Movimento de Marcelo Lima
         let vx = 0;
         let vy = 0;
         if (keys.left.isDown || keys.a.isDown) vx -= 1;
@@ -147,147 +183,154 @@ export const SoccerMinigame = {
           vy = pv.y;
         }
 
+        if ((Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('cancel')) && time > dashUntil + 300) {
+          dashUntil = time + 200;
+          const f = player.getFacingVector();
+          dashDir = vx !== 0 || vy !== 0 ? { x: vx, y: vy } : { x: f.x, y: f.y };
+          AudioSystem.playDodge(scene);
+        }
+
         if (time < dashUntil) {
-          player.sprite.body.setVelocity(dashDir.x * 230, dashDir.y * 230);
+          const l = Math.max(1, Math.hypot(dashDir.x, dashDir.y));
+          player.sprite.body.setVelocity((dashDir.x / l) * 215, (dashDir.y / l) * 215);
         } else if (vx !== 0 || vy !== 0) {
-          const len = Math.hypot(vx, vy);
-          player.sprite.body.setVelocity((vx / len) * 140, (vy / len) * 140);
-          if (Math.abs(vx) > Math.abs(vy)) player.setDirection(vx < 0 ? 'left' : 'right');
-          else player.setDirection(vy < 0 ? 'up' : 'down');
+          const l = Math.hypot(vx, vy);
+          player.sprite.body.setVelocity((vx / l) * 124, (vy / l) * 124);
+          player.setDirection(Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? 'left' : 'right') : (vy < 0 ? 'up' : 'down'));
           player.playAction('walk');
         } else {
           player.sprite.body.setVelocity(0, 0);
           player.playAction('idle');
         }
+
+        player.sprite.x = Phaser.Math.Clamp(player.sprite.x, COURT.minX, COURT.maxX);
+        player.sprite.y = Phaser.Math.Clamp(player.sprite.y, COURT.minY, COURT.maxY);
         player.sprite.setDepth(player.sprite.y);
 
-        // Limitar bola dentro da quadra (exceto na boca dos gols)
-        if (ball.y < COURT.minY) {
-          ball.y = COURT.minY;
-          ball.body.velocity.y *= -0.8;
-        } else if (ball.y > COURT.maxY) {
-          ball.y = COURT.maxY;
-          ball.body.velocity.y *= -0.8;
-        }
-
-        const inGoalY = ball.y >= COURT.goalTop && ball.y <= COURT.goalBot;
-        if (ball.x < COURT.minX && !inGoalY) {
-          ball.x = COURT.minX;
-          ball.body.velocity.x *= -0.8;
-        } else if (ball.x > COURT.maxX && !inGoalY) {
-          ball.x = COURT.maxX;
-          ball.body.velocity.x *= -0.8;
-        }
-
-        // Checar gol!
-        if (time > resetLockUntil) {
-          if (ball.x >= COURT.maxX + 4 && inGoalY) {
-            scoreHome += 1;
-            AudioSystem.playConfirm(scene);
-            scene.cameras.main.flash(180, 92, 225, 230);
-            UIBuilder.showToast(scene, 'GOOOOL DO SESC!', PALETTE.LIME, 44);
-            resetKickoff();
-            return;
-          }
-          if (ball.x <= COURT.minX - 4 && inGoalY) {
-            scoreAway += 1;
-            AudioSystem.playCancel(scene);
-            UIBuilder.showToast(scene, 'Gol do outro horário!', PALETTE.BRIGHT_RED, 44);
-            resetKickoff();
-            return;
+        // Lateral! Jason Krueger comemora até cobrança de lateral!
+        if (ball.y <= COURT.minY + 3 || ball.y >= COURT.maxY - 3) {
+          ball.y = Phaser.Math.Clamp(ball.y, COURT.minY + 6, COURT.maxY - 6);
+          ball.body.setVelocityY(-ball.body.velocity.y * 0.75);
+          if (time >= nextJasonCheerAt) {
+            nextJasonCheerAt = time + 2800;
+            popShout(jason, 'LATERAL NOSSO! VAMO!!', PALETTE.BRIGHT_GREEN);
           }
         }
-
-        // Condução natural ao encostar na bola (controle suave e preciso)
-        const distPlayerBall = Phaser.Math.Distance.Between(player.sprite.x, player.sprite.y - 4, ball.x, ball.y);
-        if (distPlayerBall < 19 && time > resetLockUntil) {
-          const pushX = (ball.x - player.sprite.x) * 5.2 + player.sprite.body.velocity.x * 1.05;
-          const pushY = (ball.y - (player.sprite.y - 4)) * 5.2 + player.sprite.body.velocity.y * 1.05;
-          ball.body.setVelocity(pushX, pushY);
+        if (ball.x < COURT.minX) {
+          ball.x = COURT.minX + 4;
+          ball.body.setVelocityX(Math.abs(ball.body.velocity.x) * 0.7);
+        }
+        if (ball.x > COURT.maxX) {
+          ball.x = COURT.maxX - 4;
+          ball.body.setVelocityX(-Math.abs(ball.body.velocity.x) * 0.7);
         }
 
-        // Botões do futebol: Z Passe, X Chute Carregado, C Desarme
-        if (Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('light')) {
-          if (distPlayerBall < 32) {
-            const target = vitor.x > marcos.x ? vitor : marcos;
-            const ang = Phaser.Math.Angle.Between(ball.x, ball.y, target.x, target.y);
-            kickBall(Math.cos(ang) * 215, Math.sin(ang) * 215);
-          }
-        } else if (Phaser.Input.Keyboard.JustDown(keys.x) || GamepadSystem.justPressed('heavy')) {
-          if (distPlayerBall < 36) {
-            // Mira inteligente no canto oposto ao goleiro adversário!
-            const aimY = oppGk.y > 136 ? 108 : 164;
-            const ang = Phaser.Math.Angle.Between(ball.x, ball.y, 378, aimY);
-            kickBall(Math.cos(ang) * 310, Math.sin(ang) * 310);
-            GamepadSystem.rumble(0.4, 80);
-          }
-        } else if (Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('cancel')) {
-          if (time > dashUntil + 200) {
-            dashUntil = time + 170;
-            const len = Math.hypot(vx, vy);
-            if (len > 0) dashDir = { x: vx / len, y: vy / len };
-            else dashDir = player.getFacingVector();
+        // Condução, Passe [Z] e Chute [X] do jogador
+        const pDist = Phaser.Math.Distance.Between(player.sprite.x, player.sprite.y - 4, ball.x, ball.y);
+        if (pDist < 18 && time > resetLockUntil) {
+          const f = player.getFacingVector();
+          if (Phaser.Input.Keyboard.JustDown(keys.x) || GamepadSystem.justPressed('heavy')) {
+            const ang = Phaser.Math.Angle.Between(ball.x, ball.y, COURT.maxX, 138 + Phaser.Math.Between(-20, 20));
+            ball.body.setVelocity(Math.cos(ang) * 265, Math.sin(ang) * 265);
+            AudioSystem.playHeavy(scene);
+          } else if (Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('light')) {
+            const mate = Math.hypot(jason.x - player.sprite.x, jason.y - player.sprite.y) < 120 ? jason : acerola;
+            const ang = Phaser.Math.Angle.Between(ball.x, ball.y, mate.x, mate.y);
+            ball.body.setVelocity(Math.cos(ang) * 195, Math.sin(ang) * 195);
             AudioSystem.playDodge(scene);
-            if (distPlayerBall < 30) {
-              kickBall(dashDir.x * 195, dashDir.y * 195);
-            }
+          } else if (pDist < 13) {
+            ball.body.setVelocity(f.x * 135, f.y * 135);
           }
         }
 
-        // IA simples para Felipe (goleiro), Vitor/Marcos e Adversários
-        const dtSec = delta / 1000;
-        const moveToward = (sp, tx, ty, spd) => {
-          const d = Phaser.Math.Distance.Between(sp.x, sp.y, tx, ty);
-          if (d > 2) {
-            sp.x += ((tx - sp.x) / d) * spd * dtSec;
-            sp.y += ((ty - sp.y) / d) * spd * dtSec;
-            sp.setFlipX(tx < sp.x);
-          }
-          sp.setDepth(sp.y);
-        };
-
-        // Goleiros acompanham Y da bola (Felipe muito mais seguro; goleiro rival mais vulnerável)
-        moveToward(felipe, 54, Phaser.Math.Clamp(ball.y, COURT.goalTop + 6, COURT.goalBot - 6), 128);
-        moveToward(oppGk, 362, Phaser.Math.Clamp(ball.y, COURT.goalTop + 10, COURT.goalBot - 10), 50);
-
-        if (Phaser.Math.Distance.Between(felipe.x, felipe.y, ball.x, ball.y) < 22) {
-          kickBall(230, Phaser.Math.Between(-65, 65));
+        // IA do Acerola: corre atrás da bola, erra quase todos os passes e derruba os cones com força!
+        const acDist = Phaser.Math.Distance.Between(acerola.x, acerola.y, ball.x, ball.y);
+        if (acDist > 14) {
+          const ang = Phaser.Math.Angle.Between(acerola.x, acerola.y, ball.x, ball.y - 12);
+          acerola.x = Phaser.Math.Clamp(acerola.x + Math.cos(ang) * 76 * dt, COURT.minX + 12, COURT.maxX - 16);
+          acerola.y = Phaser.Math.Clamp(acerola.y + Math.sin(ang) * 76 * dt, COURT.minY, COURT.maxY);
+          acerola.setFlipX(Math.cos(ang) < 0);
+        } else if (time >= nextAcerolaChaosAt && time > resetLockUntil) {
+          nextAcerolaChaosAt = time + 2600;
+          // Passe torto / bicuda aleatória do Acerola!
+          const wildAngle = Phaser.Math.FloatBetween(-1.35, 1.35);
+          ball.body.setVelocity(Math.cos(wildAngle) * 230, Math.sin(wildAngle) * 230);
+          AudioSystem.playHeavy(scene);
+          popShout(acerola, 'PASSE TÁTICO!!', PALETTE.ORANGE);
         }
-        if (Phaser.Math.Distance.Between(oppGk.x, oppGk.y, ball.x, ball.y) < 12) {
-          kickBall(-145, Phaser.Math.Between(-60, 60));
-        }
+        acerola.setDepth(acerola.y);
 
-        // Vitor e Marcos apoiam ataque
-        moveToward(vitor, Math.min(344, Math.max(175, ball.x + 32)), Math.max(85, ball.y - 22), 86);
-        moveToward(marcos, Math.min(320, Math.max(130, ball.x - 10)), Math.min(200, ball.y + 24), 80);
-        if (Phaser.Math.Distance.Between(vitor.x, vitor.y, ball.x, ball.y) < 17 && time > resetLockUntil) {
-          const aimY = oppGk.y > 136 ? 108 : 164;
-          const ang = Phaser.Math.Angle.Between(ball.x, ball.y, 378, aimY);
-          kickBall(Math.cos(ang) * 255, Math.sin(ang) * 255);
-        }
-
-        // Adversários perseguem a bola com menos pressão e chutes mais fracos
-        moveToward(opp1, ball.x + 12, ball.y, 48);
-        moveToward(opp2, Math.max(210, ball.x + 42), Phaser.Math.Clamp(ball.y + 18, 84, 200), 44);
-        [opp1, opp2].forEach((opp) => {
-          if (
-            Phaser.Math.Distance.Between(opp.x, opp.y, ball.x, ball.y) < 13 &&
-            time > resetLockUntil &&
-            time > oppKickCooldownUntil
-          ) {
-            oppKickCooldownUntil = time + 650;
-            const ang = Phaser.Math.Angle.Between(ball.x, ball.y, 40, Phaser.Math.Between(104, 168));
-            kickBall(Math.cos(ang) * 125, Math.sin(ang) * 125);
+        // Acerola (ou a bola chutada por ele) derruba os cones com força!
+        cones.forEach((cone) => {
+          if (cone.fallen) return;
+          const dAc = Phaser.Math.Distance.Between(acerola.x, acerola.y, cone.x, cone.y);
+          const dBall = Phaser.Math.Distance.Between(ball.x, ball.y, cone.x, cone.y);
+          if (dAc < 16 || (dBall < 14 && ball.body.speed > 130)) {
+            cone.fallen = true;
+            AudioSystem.playHit(scene);
+            popShout(acerola, 'SAI DA FRENTE, CONE!', PALETTE.ORANGE);
+            scene.tweens.add({
+              targets: cone,
+              angle: 85,
+              x: cone.x + Phaser.Math.Between(-18, 18),
+              y: cone.y + Phaser.Math.Between(-10, 10),
+              duration: 240,
+            });
           }
         });
 
-        ball.setDepth(ball.y);
+        // IA do Jason Krueger: apoia o ataque e comemora!
+        const jaTargetX = Phaser.Math.Clamp(ball.x + 22, COURT.minX + 30, COURT.maxX - 30);
+        const jaTargetY = Phaser.Math.Clamp(ball.y + 26, COURT.minY + 14, COURT.maxY - 14);
+        jason.x += Math.sign(jaTargetX - jason.x) * 68 * dt;
+        jason.y += Math.sign(jaTargetY - jason.y) * 68 * dt;
+        jason.setDepth(jason.y);
+        if (Phaser.Math.Distance.Between(jason.x, jason.y, ball.x, ball.y) < 14 && time > resetLockUntil) {
+          const ang = Phaser.Math.Angle.Between(ball.x, ball.y, COURT.maxX, 138);
+          ball.body.setVelocity(Math.cos(ang) * 215, Math.sin(ang) * 215);
+          popShout(jason, 'OLHA O GOL!', PALETTE.BRIGHT_GREEN);
+        }
+
+        // Goleiro e defensores adversários
+        oppGk.y = Phaser.Math.Clamp(oppGk.y + Math.sign(ball.y - oppGk.y) * 62 * dt, COURT.goalTop, COURT.goalBot);
+        oppGk.setDepth(oppGk.y);
+        if (Phaser.Math.Distance.Between(oppGk.x, oppGk.y, ball.x, ball.y) < 14 && ball.x > 344) {
+          ball.body.setVelocity(-170, Phaser.Math.Between(-90, 90));
+          AudioSystem.playParry(scene);
+        }
+
+        [opp1, opp2].forEach((op, idx) => {
+          const tx = idx === 0 ? ball.x + 8 : Math.max(220, ball.x + 24);
+          const ty = idx === 0 ? ball.y : (ball.y + 140) / 2;
+          const ang = Phaser.Math.Angle.Between(op.x, op.y, tx, ty);
+          op.x = Phaser.Math.Clamp(op.x + Math.cos(ang) * 62 * dt, COURT.minX + 20, COURT.maxX - 18);
+          op.y = Phaser.Math.Clamp(op.y + Math.sin(ang) * 62 * dt, COURT.minY + 8, COURT.maxY - 8);
+          op.setDepth(op.y);
+          if (time > oppKickCooldownUntil && Phaser.Math.Distance.Between(op.x, op.y, ball.x, ball.y) < 13) {
+            oppKickCooldownUntil = time + 950;
+            const shotAng = Phaser.Math.Angle.Between(ball.x, ball.y, COURT.minX, 138);
+            ball.body.setVelocity(Math.cos(shotAng) * 175, Math.sin(shotAng) * 175);
+          }
+        });
+
+        // Checagem de Gols
+        if (time > resetLockUntil && ball.y >= COURT.goalTop && ball.y <= COURT.goalBot) {
+          if (ball.x >= COURT.maxX - 8) {
+            scoreHome += 1;
+            AudioSystem.playConfirm(scene);
+            scene.cameras.main.flash(180, 92, 225, 230);
+            popShout(jason, 'GOLAÇOOO!! RECEBA!', PALETTE.BRIGHT_GOLD);
+            resetKickoff();
+          } else if (ball.x <= COURT.minX + 8) {
+            scoreAway += 1;
+            AudioSystem.playHit(scene);
+            popShout(marya, 'Que defesa horrível, Acerola...', 0x66f0ff);
+            resetKickoff();
+          }
+        }
       };
 
       scene.events.on('update', onUpdate);
-      scene.events.once('shutdown', () => {
-        scene.events.off('update', onUpdate);
-      });
     });
   },
 };

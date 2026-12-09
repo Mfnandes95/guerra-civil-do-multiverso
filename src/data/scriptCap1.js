@@ -1,10 +1,15 @@
 /**
- * Roteiro oficial e inalterado do PRÓLOGO ("O Último Dia no Sesc") e
- * CAPÍTULO 1 ("O Fragmento"), estruturado para o DialogSystem e CutsceneSystem.
+ * Roteiro Oficial Completo — EPISÓDIO 1: O ÚLTIMO DIA NO SESC
+ * Inclui:
+ * - Prólogo: Cenas 1, 2, 3 (Mv, Seminarista Alves, Andrey, Acerola/Jason Krueger/Marya), 4 e 5
+ * - Capítulo 1: Ato I (Cena 6), Ato II (Cenas 7, 8, 9, 10 e 11), Ato III (Missões 1, 2 e 3),
+ *   Ato IV (Cena 12 — O Fragmento em 3 Fases), Cena 13 e Cena Pós-Créditos (O Olhar do Arquiteto).
  */
 
 import { PALETTE } from './palette.js';
+import { EP1_PORTRAITS } from '../systems/Ep1SpriteGenerator.js';
 
+// Compatibilidade com randomNpcs.js
 export const PORTRAITS = {
   LIMA: 0,
   VITOR: 1,
@@ -18,676 +23,770 @@ export const PORTRAITS = {
   NPC: 9,
 };
 
-export const CENA1_PROLOGUE_INTRO = [
-  {
-    speaker: 'NARRADOR (V.O.)',
-    portrait: PORTRAITS.SISTEMA,
-    color: PALETTE.CREAM,
-    text: 'Havia um tempo em que o Multiverso era um só. Um tempo em que a maior preocupação de um herói era não perder o ônibus...',
-  },
-  {
-    speaker: 'NARRADOR (V.O.)',
-    portrait: PORTRAITS.SISTEMA,
-    color: PALETTE.CREAM,
-    text: '...passar na prova de matemática ou decidir quem ia pagar o lanche. Não havia universos paralelos ou dimensões sombrias.',
-  },
-  {
-    speaker: 'NARRADOR (V.O.)',
-    portrait: PORTRAITS.SISTEMA,
-    color: PALETTE.CREAM,
-    text: 'Havia apenas o Sesc. O sol. Os amigos. E um caderno cheio de desenhos.',
-  },
+function ep1Line(speaker, portraitIdx, color, text) {
+  return {
+    speaker,
+    portraitSheet: 'portraits_ep1',
+    portrait: portraitIdx,
+    color,
+    text,
+  };
+}
+
+// =============================================================================
+// PRÓLOGO — CENA 1: ABERTURA CÓSMICA (O VIGIA)
+// =============================================================================
+export const CENA1_VIGIA_COSMIC_1 = [
+  ep1Line(
+    'O VIGIA',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'Eu sou O Vigia. Eu observo tudo o que acontece... e tudo o que poderia acontecer.'
+  ),
+  ep1Line(
+    'O VIGIA',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'Antes das guerras dimensionais, antes das armas lendárias e das cicatrizes que nunca fecham, havia um mundo comum.'
+  ),
+  ep1Line(
+    'O VIGIA',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'Um mundo onde sete estudantes comuns achavam que o maior problema de suas vidas era o fim do semestre.'
+  ),
 ];
 
-export const CENA1_CLOSE_CADERNO = [
-  {
-    speaker: 'NARRADOR (V.O.)',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Mas todo começo tem um fim. E todo fim tem um começo. As linhas que desenhamos no papel às vezes ganham vida própria...',
-  },
-  {
-    speaker: 'NARRADOR (V.O.)',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: '...e peso próprio. Este é o começo do fim. E o fim do começo.',
-  },
+export const CENA1_VIGIA_COSMIC_2 = [
+  ep1Line(
+    'O VIGIA',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'Eles não tinham poderes. Não entendiam de magia. E certamente não estavam prontos para o que estava prestes a rasgar o céu.'
+  ),
+  ep1Line(
+    'O VIGIA',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'Tudo começa com um caderno... e um garoto chamado Marcelo Lima.'
+  ),
 ];
 
-export const HUMOR_OBJECTS = {
-  bebedouro: [
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Água gelada nível Polo Norte, porra! Se eu beber demais antes do fut, o Felipe vai me zoar o mês inteiro.',
-    },
-  ],
-  mural_avisos: [
-    {
-      speaker: 'Mural de Avisos do Sesc',
-      portrait: PORTRAITS.SISTEMA,
-      color: PALETTE.BRIGHT_GOLD,
-      text: '"Proibido invocar portais na quadra após as 18h." ...Certeza absoluta que foi o Andrey que colou essa merda aqui.',
-    },
-  ],
-  maquina_salgadinhos: [
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Salgadinho de queijo preso na mola B4 desde 2023. Já engoliu 15 reais meus essa filha da mãe.',
-    },
-  ],
-  lixeira: [
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Só rascunho amassado, copinho de suco e minhas esperanças de passar em física sem recuperação.',
-    },
-  ],
-  nota_grimorio: [
-    {
-      speaker: 'Nota Rasgada do Grimório',
-      portrait: PORTRAITS.VITOR,
-      color: PALETTE.NEON_VIOLET,
-      text: '"O ARQUITETO NÃO VEM DE FORA. ELE É O REFLEXO QUE SOBROU QUANDO O ESPELHO QUEBROU."',
-    },
-  ],
-};
-
-export const DIALOGO1_MARCELO_VITOR = [
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'E aí, Vitor! Tá estudando pra quê, mano? O semestre mal começou e tu já tá com cara de quem virou a noite.',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'Nada que teu cérebro de desenhista vá entender, Lima. Volta lá pros teus bonequinhos.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Ihhh, acordou azedo, caralho? Manda aí, me surpreende.',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'É sobre... arquiteturas da realidade. Universos paralelos. Coisas que existem nas bordas do que a gente chama de mundo.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Tipo história em quadrinho? Multiverso da Marvel e tal?',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'Não, porra, tipo matemática pura e física proibida. Esse livro diz que existem pontos de tensão. Fendas.',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'Lugares onde a realidade é fina feito folha de sulfite. E o Sesc... foi construído bem em cima de um desses nós.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'E tu acredita nessa viagem mesmo? Parece papo de fórum maluco de madrugada na internet.',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'Eu... não sei. Mas quando eu leio essas páginas, não parece que eu tô aprendendo. Parece que eu tô lembrando.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Véi, tu tá dormindo direito? Tá mais pálido que o normal.',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'Sempre. Ô, Lima... Se um dia eu fizer uma merda gigante... mas que faça sentido pra mim... tu vai tentar me impedir?',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Impedir de quê? De roubar no fut de novo?',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'Esquece. Vai rabiscar teu caderno enquanto ainda dá tempo.',
-  },
+// =============================================================================
+// PRÓLOGO — CENA 2: INTRODUÇÃO DE MARCELO LIMA NO PÁTIO
+// =============================================================================
+export const CENA2_LIMA_BANCO = [
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Mais um traço aqui... se eu fechar essa sombra na armadura, o desenho fica perfeito. Pena que na vida real a gente só tem prova, boleto e ônibus lotado.'
+  ),
 ];
 
-export const DIALOGO2_MARCELO_ALVES = [
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'E aí, Alves! Fugindo da gritaria da rapaziada?',
-  },
-  {
-    speaker: 'Marcelo Alves',
-    portrait: PORTRAITS.ALVES,
-    color: PALETTE.BRIGHT_GOLD,
-    text: 'Sempre bom curtir um silêncio antes da tempestade, né? Senta aí, meu querido.',
-  },
-  {
-    speaker: 'Marcelo Alves',
-    portrait: PORTRAITS.ALVES,
-    color: PALETTE.BRIGHT_GOLD,
-    text: 'Lima... você acha que a gente escolhe quem é, ou que já tá tudo escrito lá em cima?',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Sei lá, mano. Acho que a gente vai no improviso mesmo. Tipo desenhar sem rascunho — se der merda, passa a borracha.',
-  },
-  {
-    speaker: 'Marcelo Alves',
-    portrait: PORTRAITS.ALVES,
-    color: PALETTE.BRIGHT_GOLD,
-    text: 'Olha a boca, Lima! Isso é jeito de falar perto de seminarista? Mas... eu queria que a vida tivesse borracha também.',
-  },
-  {
-    speaker: 'Marcelo Alves',
-    portrait: PORTRAITS.ALVES,
-    color: PALETTE.BRIGHT_GOLD,
-    text: 'Eu rezo toda noite pela nossa turma. Mas essa semana... eu senti uma presença estranha do outro lado.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Pô, isso não é bom não?',
-  },
-  {
-    speaker: 'Marcelo Alves',
-    portrait: PORTRAITS.ALVES,
-    color: PALETTE.BRIGHT_GOLD,
-    text: 'Não quando a presença tem fome, Lima. Não quando ela olha pra gente como peças num tabuleiro.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Caralho, vocês combinaram hoje?! Primeiro o Vitor com papo de fenda, agora tu! Bora bater uma bola antes que chova!',
-  },
-  {
-    speaker: 'Marcelo Alves',
-    portrait: PORTRAITS.ALVES,
-    color: PALETTE.BRIGHT_GOLD,
-    text: 'Olha o palavrão, menino! Mas bora. Eu fico na zaga — alguém tem que segurar a bronca quando vocês sobem pro ataque.',
-  },
+// =============================================================================
+// PRÓLOGO — CENA 3: CONHECENDO OS ESTUDANTES (4 NÚCLEOS)
+// =============================================================================
+
+// ENCONTRO 1 — MV (Pátio Norte — Perto das Árvores)
+export const CENA3_ENCONTRO_MV = [
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'E aí, Mv. Se admirando de novo ou tá estudando alguma coisa útil?'
+  ),
+  ep1Line(
+    'Mv',
+    EP1_PORTRAITS.MV,
+    PALETTE.NEON_VIOLET,
+    'Por favor, Lima. Eu não preciso estudar pra ser o melhor dessa sala, você sabe disso. Só tô dando uma olhada numa parada que eu achei na biblioteca velha.'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Que livro esquisito é esse? Parece que saiu de um filme de terror barato.'
+  ),
+  ep1Line(
+    'Mv',
+    EP1_PORTRAITS.MV,
+    PALETTE.NEON_VIOLET,
+    'É sobre coisas maiores do que essa cidade medíocre, Lima. Sobre poder real.'
+  ),
+  ep1Line(
+    'Mv',
+    EP1_PORTRAITS.MV,
+    PALETTE.NEON_VIOLET,
+    'Você nunca sentiu que nasceu pra mandar no mundo em vez de ficar seguindo regras?'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Cara, eu só queria passar na matéria sem pegar recuperação. Você precisa dormir mais, Mv.'
+  ),
+  ep1Line(
+    'Mv',
+    EP1_PORTRAITS.MV,
+    PALETTE.NEON_VIOLET,
+    'Continua pensando pequeno, Lima. Quando eu estiver no topo, talvez eu lembre de você.'
+  ),
 ];
 
-export const DIALOGO3_ANDREY_INTRO = [
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Lima! Mestre dos rabiscos! Cola aqui, preciso de um olhar de artista!',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Lá vem. Outra campanha que a gente nunca vai terminar porque o Vitor mata o NPC principal na primeira sessão?',
-  },
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Dessa vez nem fudendo que ele mata o mestre! É uma campanha sobre colisão de realidades. O Multiverso tá sangrando, Lima!',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Puta merda, olha esse desenho de portal... espera aí. Isso tá igualzinho ao pátio aqui fora!',
-  },
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Toda ficção foda nasce da realidade. O vilão é O Arquiteto — ele acha que o universo tá cheio de bug e quer dar reset em tudo.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'E a gente vence esse desgraçado como?',
-  },
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Com trabalho em equipe e sorte no dado! Quer testar o combate agora? Rola a iniciativa aí!',
-  },
+export const ITEM_NOTA_RASGADA = [
+  ep1Line(
+    'NOTA RASGADA (Item Coletável #1)',
+    EP1_PORTRAITS.SISTEMA,
+    PALETTE.NEON_VIOLET,
+    '"O ARQUITETO NÃO VEM DE FORA. ELE VEM DE DENTRO."'
+  ),
 ];
 
-export const DIALOGO3_ANDREY_POS = [
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Ô, Lima. No RPG, quando um personagem sai da mesa antes da hora, não quer dizer que ele morreu.',
-  },
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Às vezes ele só foi preparar o próximo cenário. Guarda isso se a casa cair, beleza?',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Tu tá falando muito esquisito hoje, Andrey. Tá fumando papel de ficha?',
-  },
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Coisas de mago nível 20, meu consagrado. Vai lá pra quadra, já já eu colo!',
-  },
+// ENCONTRO 2 — SEMINARISTA ALVES (Jardim Interno)
+export const CENA3_ENCONTRO_ALVES = [
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Fala, Seminarista! Rezando pela alma da turma antes da prova?'
+  ),
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Com certeza, irmão! Porque se depender do estudo de vocês, só milagre mesmo! Senta aí, rapaz.'
+  ),
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Ei, Lima... você não achou o céu meio esquisito hoje não? Sei lá, desde ontem eu tô sentindo um aperto no peito. Rezei o terço ontem à noite e parecia que o quarto tava gelado.'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Deve ser só frente fria chegando. Ou estresse do fim do semestre.'
+  ),
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Tomara que seja só isso mesmo. Mas se o bicho pegar, a gente se garante na fé e na resenha. Deus não abandona os seus!'
+  ),
 ];
 
-export const DIALOGO4_QUADRA_INTRO = [
-  {
-    speaker: 'Vitor',
-    portrait: PORTRAITS.VITOR_SPORT,
-    color: PALETTE.ORANGE,
-    text: 'Aí, desenhista! Achei que tu tinha criado raiz naquele banco, porra!',
-  },
-  {
-    speaker: 'Marcos',
-    portrait: PORTRAITS.MARCOS,
-    color: PALETTE.BRIGHT_GREEN,
-    text: 'Chega aí, Lima! Falta um pra fechar o time contra a galera do outro horário!',
-  },
-  {
-    speaker: 'Felipe',
-    portrait: PORTRAITS.FELIPE,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Só não bota ele no ataque, pelo amor de Deus. Última vez o chute dele foi parar lá na piscina!',
-  },
-  {
-    speaker: 'Vitor',
-    portrait: PORTRAITS.VITOR_SPORT,
-    color: PALETTE.ORANGE,
-    text: 'Melhor na piscina do que passando debaixo das tuas pernas, seu frangueiro do caralho!',
-  },
+// ENCONTRO 3 — ANDREY (Mesa de Jogos — Área Coberta)
+export const CENA3_ENCONTRO_ANDREY_INTRO = [
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    'Se um pato usar calças, ele usa nas duas pernas ou só na parte de trás?'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Oi pra você também, Andrey. Tá montando campanha nova de RPG?'
+  ),
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    'Ah! Oi, Lima! Sim! É sobre colisão de universos paralelos e um vilão chamado Arquiteto! Espera... por que você perguntou do pato?'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Foi você que perguntou do pato, cara.'
+  ),
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    'Faz sentido. Ei, quer jogar uma rodada rápida de dados? Só pra testar a probabilidade do caos!'
+  ),
 ];
 
-export const DIALOGO4_REUNIAO_PATIO = [
-  {
-    speaker: 'Marcos',
-    portrait: PORTRAITS.MARCOS,
-    color: PALETTE.BRIGHT_GREEN,
-    text: 'Ei, rapaziada... Vocês já pararam pra pensar que falta pouco pra gente sair daqui? Cada um pro seu canto, faculdade, trabalho...',
-  },
-  {
-    speaker: 'Vitor',
-    portrait: PORTRAITS.VITOR_SPORT,
-    color: PALETTE.ORANGE,
-    text: 'Relaxa, Marcos. A gente sempre dá um jeito de se ver. Nem que seja pra jogar bola no fim de semana.',
-  },
-  {
-    speaker: 'Felipe',
-    portrait: PORTRAITS.FELIPE,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Quando eu tiver defendendo na seleção, eu pago o churrasco de todo mundo.',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'Eu não quero só "dar um jeito". Eu quero deixar uma marca. Quero que o mundo lembre que a gente existiu.',
-  },
-  {
-    speaker: 'Marcelo Alves',
-    portrait: PORTRAITS.ALVES,
-    color: PALETTE.BRIGHT_GOLD,
-    text: 'Lembrar é bom, Vitor. Mas cuidar de quem tá do nosso lado importa mais.',
-  },
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Eu vou escrever a história de todos nós! Vai virar livro, jogo, filme...',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'E eu vou desenhar cada página. Um futuro melhor pra gente.',
-  },
+export const CENA3_ANDREY_RECUSA = [
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    '*Assente seriamente, ajusta os óculos e volta a ler o manual de instruções da torradeira.*'
+  ),
 ];
 
-export const CENA3_CEU_SE_PARTE = [
-  {
-    speaker: 'Marcos',
-    portrait: PORTRAITS.MARCOS,
-    color: PALETTE.BRIGHT_GREEN,
-    text: '...Puta que pariu, isso não é frente fria não, né?',
-  },
-  {
-    speaker: 'Felipe',
-    portrait: PORTRAITS.FELIPE,
-    color: PALETTE.SKY_HORIZON,
-    text: 'Gente... que porra é essa?! A minha sombra tá apontando pra dois lados diferentes!',
-  },
+export const CENA3_ENCONTRO_ANDREY_OUTRO = [
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    'Ei, se acontecer alguma coisa muito estranha hoje... me avisa uns cinco minutos antes pra eu ter tempo de processar, beleza?'
+  ),
 ];
 
-export const CENA3_ARQUITETO = [
-  {
-    speaker: 'O ARQUITETO',
-    portrait: PORTRAITS.ARQUITETO,
-    color: PALETTE.NEON_VIOLET,
-    text: 'Tantas variáveis em um espaço tão pequeno. O ponto de convergência reagiu antes do previsto. Interessante.',
-  },
-  {
-    speaker: 'Vitor',
-    portrait: PORTRAITS.VITOR_SPORT,
-    color: PALETTE.ORANGE,
-    text: 'Quem é você?! Como fez isso?!',
-  },
-  {
-    speaker: 'O ARQUITETO',
-    portrait: PORTRAITS.ARQUITETO,
-    color: PALETTE.NEON_VIOLET,
-    text: 'Vocês se apegam a rabiscos e memórias frágeis. Vamos testar a resistência dessa realidade.',
-  },
-  {
-    speaker: 'O ARQUITETO',
-    portrait: PORTRAITS.ARQUITETO,
-    color: PALETTE.NEON_VIOLET,
-    text: 'Vejamos quanto tempo levam para quebrar... por fora, e por dentro.',
-  },
+// ENCONTRO 4 — ACEROLA, JASON KRUEGER E MARYA (Quadra Poliesportiva)
+export const CENA3_ENCONTRO_QUADRA = [
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Essa bola tá viciada! A física desse jogo tá toda bugada, eu vou quebrar esse aro no soco!'
+  ),
+  ep1Line(
+    'Jason Krueger',
+    EP1_PORTRAITS.JASON,
+    PALETTE.BRIGHT_GREEN,
+    'Irmão, você tá chutando uma bola de basquete como se fosse cobrança de pênalti! Ainda bem que você não tá dirigindo hoje, senão a gente já tinha batido no poste da esquina!'
+  ),
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Cala a boca, Jason! Meu estilo de direção é arrojado, vocês que não têm reflexo! E aí, Lima! Chega mais!'
+  ),
+  ep1Line(
+    'Marya',
+    EP1_PORTRAITS.MARYA,
+    0x66f0ff,
+    'Oi, Lima. Se veio ver o Acerola passar vergonha, chegou na hora certa. É o único esporte em que ele é profissional.'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Vocês não têm jeito mesmo. Vamos bater uma bola de verdade antes que escureça?'
+  ),
 ];
 
-export const CENA3_FRAGMENTO_SURGE = [
-  {
-    speaker: 'O FRAGMENTO',
-    portrait: PORTRAITS.ARQUITETO,
-    color: PALETTE.BRIGHT_RED,
-    text: 'MEMÓRIAS... CORROMPIDAS... PRECISO... APAGAR... PRECISO... MAIS...',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Ei! Deixa eles em paz!',
-  },
+// =============================================================================
+// PRÓLOGO — CENA 4 & CENA 5: O CREPÚSCULO ROXO & O CÉU SE PARTE
+// =============================================================================
+export const CENA4_CREPUSCULO_ROXO = [
+  ep1Line(
+    'Jason Krueger',
+    EP1_PORTRAITS.JASON,
+    PALETTE.BRIGHT_GREEN,
+    'Olha que pôr do sol da hora! Parece filtro de Instagram!'
+  ),
+  ep1Line(
+    'Marya',
+    EP1_PORTRAITS.MARYA,
+    0x66f0ff,
+    '...Não é filtro, Jason. O ar tá carregado demais. Vai dar merda.'
+  ),
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    'Gente... nuvens não giram no sentido anti-horário desse jeito. A menos que... espera. O que tava falando na minha campanha mesmo?'
+  ),
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Seja lá o que for, se descer aqui embaixo eu meto a porrada!'
+  ),
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Todo mundo fica junto! Agora!'
+  ),
 ];
 
-export const CAP1_ATO1_DESPERTAR = [
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Puta merda, eu não sou lutador... eu não sou herói de RPG... Eu só sei desenhar, cacete!',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: '...Caralho, é leve! E tá igualzinha ao rascunho da página 12!',
-  },
-  {
-    speaker: 'Tutorial de Combate',
-    portrait: PORTRAITS.SISTEMA,
-    color: PALETTE.BRIGHT_GOLD,
-    text: '[Z/XBox X]: Combo 3 golpes | [X/Y]: Golpe Pesado | [C/B]: Esquiva | [V/RB]: Escudo (Parry). HP e Itens ficam no Menu [Esc/Start]!',
-  },
+export const CENA5_ARQUITETO = [
+  ep1Line(
+    'O Arquiteto',
+    EP1_PORTRAITS.ARQUITETO,
+    PALETTE.NEON_VIOLET,
+    'Sete variáveis reunidas no mesmo ponto de convergência.'
+  ),
+  ep1Line(
+    'O Arquiteto',
+    EP1_PORTRAITS.ARQUITETO,
+    PALETTE.NEON_VIOLET,
+    'Frágeis. Despreparados. Vamos ver quanto tempo levam para se quebrar.'
+  ),
 ];
 
-export const CAP1_ATO1_BARREIRA = [
-  {
-    speaker: 'Vitor',
-    portrait: PORTRAITS.VITOR_SPORT,
-    color: PALETTE.ORANGE,
-    text: 'Lima! Essa coisa tá drenando a energia do prédio! As portas trancaram! A gente vai tentar abrir caminho pela quadra, encontra a gente lá!',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Pode deixar! Eu seguro a atenção dele aqui!',
-  },
+export const CENA5_FRAGMENTO_QUEDA = [
+  ep1Line(
+    'O Fragmento',
+    EP1_PORTRAITS.FRAGMENTO,
+    PALETTE.BRIGHT_RED,
+    'MEMÓRIAS... CORROMPIDAS... PRECISO... APAGAR...'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Pessoal?! Vocês estão bem?!'
+  ),
+  ep1Line(
+    'O VIGIA',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'O momento chegou. Eles não têm armas. Não têm treinamento. Mas a energia dimensional despertou o potencial oculto em cada um deles.'
+  ),
+  ep1Line(
+    'O VIGIA',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'Sobreviva ao Fragmento, reúna seus amigos e descubra o que vocês realmente são capazes de fazer.'
+  ),
 ];
 
-export const CAP1_ATO2_ALVES_RESGATE = {
-  intro: [
-    {
-      speaker: 'Marcelo Alves',
-      portrait: PORTRAITS.ALVES,
-      color: PALETTE.BRIGHT_GOLD,
-      text: 'Lima! Me ajuda a segurar a barricada! Protege os alunos por 40 segundos enquanto eu reforço a passagem!',
-    },
-  ],
-  victory: [
-    {
-      speaker: 'Marcelo Alves',
-      portrait: PORTRAITS.ALVES,
-      color: PALETTE.BRIGHT_GOLD,
-      text: 'Valeu, Lima! Toma este Terço de Proteção e deixa eu restaurar sua energia. Ah... vi o Marcelo Vitor entrando na Biblioteca sozinho, resmungando uns negócios sinistros.',
-    },
-  ],
-};
-
-export const CAP1_ATO2_ANDREY_JAULA = {
-  intro: [
-    {
-      speaker: 'Andrey',
-      portrait: PORTRAITS.ANDREY,
-      color: PALETTE.SKY_HORIZON,
-      text: 'Lima! Que bom que você chegou! Essa jaula tem uma falha estrutural no vértice esquerdo. Bate com força lá usando Golpe Pesado [X/Y]!',
-    },
-  ],
-  victory: [
-    {
-      speaker: 'Andrey',
-      portrait: PORTRAITS.ANDREY,
-      color: PALETTE.SKY_HORIZON,
-      text: 'Isso! Agora deixa eu atualizar o seu caderno com o "Olho do Mestre" — você vai enxergar a vida e pontos fracos de todos os inimigos!',
-    },
-  ],
-};
-
-export const CAP1_ATO2_QUADRA_REENCONTRO = [
-  {
-    speaker: 'Marcos',
-    portrait: PORTRAITS.MARCOS,
-    color: PALETTE.BRIGHT_GREEN,
-    text: 'Cara, aquela espada de luz... você virou protagonista de anime mesmo!',
-  },
-  {
-    speaker: 'Vitor',
-    portrait: PORTRAITS.VITOR_SPORT,
-    color: PALETTE.ORANGE,
-    text: 'O monstro maior tá lá fora. Ele tá absorvendo toda a energia das fendas. Se a gente não parar ele agora, o Sesc inteiro vai sumir do mapa.',
-  },
-  {
-    speaker: 'Felipe',
-    portrait: PORTRAITS.FELIPE,
-    color: PALETTE.SKY_HORIZON,
-    text: 'E cadê o Marcelo Vitor? Alguém viu ele?',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Eu... eu acho que ele tá bem no meio disso tudo. Vamos!',
-  },
+// =============================================================================
+// CAPÍTULO 1 — ATO I: CENA 6 (O CADERNO GANHA VIDA)
+// =============================================================================
+export const CENA6_CADERNO_VIVO = [
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Eu não sei lutar! Eu só sei desenhar!'
+  ),
 ];
 
-export const CAP1_ATO4_CHEFE = {
-  intro: [
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Vitor! Sai daí! É perigoso!',
-    },
-    {
-      speaker: 'Marcelo Vitor',
-      portrait: PORTRAITS.VITOR,
-      color: PALETTE.BRIGHT_PURPLE,
-      text: 'Deixa eu ver do que vocês são capazes primeiro, Lima. Mostre que você não é só um espectador.',
-    },
-  ],
-  phase2: [
-    {
-      speaker: 'O Fragmento',
-      portrait: PORTRAITS.ARQUITETO,
-      color: PALETTE.BRIGHT_RED,
-      text: 'NÃO... VOCÊS NÃO VÃO... ME APAGAR...',
-    },
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Três contra um?! Isso não tá nas regras!',
-    },
-    {
-      speaker: 'Andrey',
-      portrait: PORTRAITS.ANDREY,
-      color: PALETTE.SKY_HORIZON,
-      text: 'Muda a estratégia, Lima! Quebra a guarda da Cópia Escudeira com [X/Y] e rebate a Arqueira com [V/RB]!',
-    },
-  ],
-  phase3: [
-    {
-      speaker: 'Sistema',
-      portrait: PORTRAITS.SISTEMA,
-      color: PALETTE.NEON_VIOLET,
-      text: 'O Fragmento convergiu em um leviatã de papel queimado e estática pura! Cuidado com os meteoros e o vórtice!',
-    },
-  ],
-  dragonPrompt: [
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Se você quer apagar o nosso mundo... eu desenho um novo! Vai, Dragaozinho!',
-    },
-  ],
-};
-
-export const CENA5_ENCERRAMENTO = [
-  {
-    speaker: 'Felipe',
-    portrait: PORTRAITS.FELIPE,
-    color: PALETTE.SKY_HORIZON,
-    text: 'A gente... a gente sobreviveu mesmo?',
-  },
-  {
-    speaker: 'Marcos',
-    portrait: PORTRAITS.MARCOS,
-    color: PALETTE.BRIGHT_GREEN,
-    text: 'Cara... ninguém nunca vai acreditar nisso se a gente contar.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Acho que a gente não vai precisar contar. Aquela coisa... O Arquiteto... ele não veio aqui por acaso.',
-  },
-  {
-    speaker: 'Vitor',
-    portrait: PORTRAITS.VITOR_SPORT,
-    color: PALETTE.ORANGE,
-    text: 'E você, Vitor? Ficou só assistindo lá de cima por quê?',
-  },
-  {
-    speaker: 'Marcelo Vitor',
-    portrait: PORTRAITS.VITOR,
-    color: PALETTE.BRIGHT_PURPLE,
-    text: 'Alguém precisava observar o padrão de ataque dele caso vocês falhassem. Sozinhos, quase não demos conta de um único monstro. Imagina quando o Arquiteto voltar.',
-  },
-  {
-    speaker: 'Marcelo Alves',
-    portrait: PORTRAITS.ALVES,
-    color: PALETTE.BRIGHT_GOLD,
-    text: 'Então a gente não vai ficar sozinho. Se o Multiverso tá quebrando, a gente vai precisar de ajuda.',
-  },
-  {
-    speaker: 'Andrey',
-    portrait: PORTRAITS.ANDREY,
-    color: PALETTE.SKY_HORIZON,
-    text: 'O Alves tem razão. Pela leitura de energia que vi na biblioteca... o Sesc não foi o único ponto afetado na cidade. Outras pessoas podem ter despertado habilidades também.',
-  },
-  {
-    speaker: 'Marcelo Lima',
-    portrait: PORTRAITS.LIMA,
-    color: PALETTE.CYAN,
-    text: 'Amanhã não vai ser um dia comum. Mas seja lá o que o Arquiteto esteja planejando... a gente vai escrever o final dessa história juntos.',
-  },
+export const CENA6_FRAGMENTO_FUGA = [
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Ele fugiu pro telhado... e aquelas sombras entraram no prédio! Preciso achar o pessoal antes que sejam cercados!'
+  ),
 ];
 
-export const FLASHBACKS_ORBES = {
+// =============================================================================
+// CAPÍTULO 1 — ATO II: REUNINDO O ESQUADRÃO (CENAS 7 A 11)
+// =============================================================================
+
+// CENA 7 — DEPÓSITO DE MATERIAIS: A LOUCURA CRIATIVA DE ACEROLA [2]
+export const CENA7_ACEROLA_INTRO = [
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Vem, seus fantasmas de nanquim! Eu não tenho medo de morrer não, eu já reprovei duas vezes mesmo!'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Abaixa, Acerola!'
+  ),
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Caralho, Lima! Tu virou protagonista de anime?! Arruma uma arma dessa pra mim agora!'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Não dá pra desenhar tudo de uma vez! Improvisa com o que tem aqui!'
+  ),
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Improvisar? Irmão, minha mente é uma fábrica de armas!'
+  ),
+];
+
+// CENA 8 — QUADRA COBERTA: O HOLOGRAMA DE JASON KRUEGER [3]
+export const CENA8_JASON_INTRO = [
+  ep1Line(
+    'Jason Krueger',
+    EP1_PORTRAITS.JASON,
+    PALETTE.BRIGHT_GREEN,
+    'Ô rapaziada, eu sou da paz! Não precisa correr atrás de mim não, eu nem tirei nota boa hoje!'
+  ),
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Para de correr e bate de volta, seu maluco!'
+  ),
+  ep1Line(
+    'Jason Krueger',
+    EP1_PORTRAITS.JASON,
+    PALETTE.BRIGHT_GREEN,
+    'Opa! O que é isso aqui? Parece um sabre de luz!'
+  ),
+  ep1Line(
+    'Jason Krueger',
+    EP1_PORTRAITS.JASON,
+    PALETTE.BRIGHT_GREEN,
+    'Mermão! Isso aqui vira qualquer coisa que eu pensar! Olha, virou uma frigideira! Agora virou uma lança!'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Foca em transformar isso em arma de verdade, Jason!'
+  ),
+];
+
+// CENA 9 — LABORATÓRIO DE INFORMÁTICA: A CORRENTE DE MARYA [4]
+export const CENA9_MARYA_INTRO = [
+  ep1Line(
+    'Marya',
+    EP1_PORTRAITS.MARYA,
+    0x66f0ff,
+    'Vocês realmente não têm instinto de sobrevivência. Encostam em fio desencapado e acham que vai dar bom.'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Marya! Você tá bem?!'
+  ),
+  ep1Line(
+    'Marya',
+    EP1_PORTRAITS.MARYA,
+    0x66f0ff,
+    'Tô viva. Infelizmente ainda temos aula amanhã se sobreviver. Mas acho que descobri como manter esses bichos longe.'
+  ),
+  ep1Line(
+    'Marya',
+    EP1_PORTRAITS.MARYA,
+    0x66f0ff,
+    'Pronto. Agora ninguém chega perto sem pedir permissão.'
+  ),
+];
+
+// CENA 10 — A CAPELA DO SESC: A FÉ DO SEMINARISTA ALVES [5]
+export const CENA10_ALVES_INTRO = [
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Olha, eu até rezaria pela conversão de vocês, mas vocês tão muito feios pra entrar na igreja desse jeito!'
+  ),
+];
+
+export const CENA10_ALVES_DESPERTAR = [
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Chegaram na hora da homilia, rapaziada! Valeu!'
+  ),
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Aí sim! Agora o pai tá equipado! Bora abençoar esses monstros na base da porrada!'
+  ),
+];
+
+// CENA 11 — BIBLIOTECA E CORREDOR NORTE: ANDREY [6] E MV [7]
+export const CENA11_ANDREY_INTRO = [
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    'Interessante... a estrutura rúnica desse grimório segue uma lógica binária. Se eu pronunciar essa sílaba...'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Andrey! Você pegou uma arma de verdade?! Cuidado com isso!'
+  ),
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    'Ah, oi, pessoal. Vocês demoraram. Eu já li três capítulos. Espera... por que o Acerola tá usando uma caixa de papelão no braço?'
+  ),
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'É tecnologia de ponta, irmão!'
+  ),
+];
+
+export const CENA11_MV_ENTRADA = [
+  ep1Line(
+    'Mv',
+    EP1_PORTRAITS.MV,
+    PALETTE.NEON_VIOLET,
+    'Patético ver vocês correndo pelo prédio feito baratas. Pelo menos eu encontrei algo à altura da minha inteligência.'
+  ),
+  ep1Line(
+    'Marya',
+    EP1_PORTRAITS.MARYA,
+    0x66f0ff,
+    'Que bom que sua humildade continua intacta, Mv.'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'Não importa como você achou isso, Mv. O monstro principal tá no Pátio Central absorvendo a energia do prédio. Precisamos lutar juntos.'
+  ),
+  ep1Line(
+    'Mv',
+    EP1_PORTRAITS.MV,
+    PALETTE.NEON_VIOLET,
+    'Eu luto pelos meus objetivos, Lima. E por acaso, eles incluem não deixar essa criatura destruir a minha cidade. Vamos acabar logo com isso.'
+  ),
+];
+
+// =============================================================================
+// CAPÍTULO 1 — ATO III: MISSÕES SECUNDÁRIAS (EXPLORAÇÃO LIVRE)
+// =============================================================================
+export const MISSAO1_DRAGAOZINHO = [
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'As três páginas rasgadas se encaixaram! Olha só... o desenho daquele pequeno dragão de origami acabou de piscar pra mim!'
+  ),
+];
+
+export const MISSAO2_RESENHA_INTRO = [
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Bora, rapaziada! Quem errar o combo paga o pastel depois que a gente salvar o mundo!'
+  ),
+  ep1Line(
+    'Jason Krueger',
+    EP1_PORTRAITS.JASON,
+    PALETTE.BRIGHT_GREEN,
+    'Fechado! Mas eu só como pastel de queijo!'
+  ),
+];
+
+export const MISSAO2_RESENHA_FIM = [
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Que sintonia abençoada! Podem preparar a carteira pro pastel! (Golpe da Graça aprimorado: +20% de cura em área!)'
+  ),
+];
+
+export const MISSAO3_VISOES_ORBES = {
   orbe_1: [
-    {
-      speaker: 'Flashback — Memória Perdida #1',
-      portrait: PORTRAITS.VITOR,
-      color: PALETTE.NEON_VIOLET,
-      text: 'Dias antes no telhado do Sesc, Marcelo Vitor conversa com uma sombra da sua própria silhueta...',
-    },
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Vitor... o que você prometeu praquela coisa?',
-    },
+    ep1Line(
+      'Visão do Orbe 1',
+      EP1_PORTRAITS.MV,
+      PALETTE.NEON_VIOLET,
+      '*Uma visão lampeja na fenda: Mv conversando em sussurros com um reflexo sombrio de si mesmo dentro de um espelho quebrado...*'
+    ),
   ],
   orbe_2: [
-    {
-      speaker: 'Flashback — Memória Perdida #2',
-      portrait: PORTRAITS.ALVES,
-      color: PALETTE.BRIGHT_GOLD,
-      text: 'Marcelo Alves ajoelhado na capela do bairro, segurando a Bíblia enquanto suas mãos brilham com luz dourada intensa...',
-    },
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Alves tem um poder escondido também...',
-    },
+    ep1Line(
+      'Visão do Orbe 2',
+      EP1_PORTRAITS.MARYA,
+      0x66f0ff,
+      '*Uma visão de um futuro distante: Marya e Acerola lutando lado a lado, costas com costas, no meio de uma cidade em ruínas...*'
+    ),
   ],
   orbe_3: [
-    {
-      speaker: 'Flashback — Visão Futura #3',
-      portrait: PORTRAITS.ANDREY,
-      color: PALETTE.SKY_HORIZON,
-      text: 'Uma visão do futuro: Andrey cai em um portal enquanto joga seu dado de 20 lados para Lima antes de desaparecer...',
-    },
-    {
-      speaker: 'Marcelo Lima',
-      portrait: PORTRAITS.LIMA,
-      color: PALETTE.CYAN,
-      text: 'Eu não vou deixar isso acontecer.',
-    },
+    ep1Line(
+      'Visão do Orbe 3',
+      EP1_PORTRAITS.ANDREY,
+      PALETTE.SKY_HORIZON,
+      '*Uma visão inquietante: Andrey desaparecendo dentro de uma fenda dimensional enquanto segura firmemente seu livro de magias...*'
+    ),
   ],
+};
+
+// =============================================================================
+// CAPÍTULO 1 — ATO IV: CENA 12 (CONFRONTO CONTRA O FRAGMENTO EM 3 FASES)
+// =============================================================================
+export const CENA12_CHEFE_INTRO = [
+  ep1Line(
+    'O Fragmento',
+    EP1_PORTRAITS.FRAGMENTO,
+    PALETTE.BRIGHT_RED,
+    'SETE ALMAS... MEMÓRIAS DELICIOSAS... VOU DEVORAR TODOS...'
+  ),
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Vem tranquilo, monstro feio! Hoje tem promoção de porrada!'
+  ),
+];
+
+export const CENA12_FASE1_ALVES = [
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Levanta a cabeça, time! A graça tá com a gente!'
+  ),
+];
+
+export const CENA12_FASE2_TRIADE = [
+  ep1Line(
+    'Marya',
+    EP1_PORTRAITS.MARYA,
+    0x66f0ff,
+    'Deixa que eu seguro elas no choque. Acabem com isso rápido.'
+  ),
+  ep1Line(
+    'Mv',
+    EP1_PORTRAITS.MV,
+    PALETTE.NEON_VIOLET,
+    'Não entrem na minha linha de tiro, amadores.'
+  ),
+];
+
+export const CENA12_FASE3_DRAGAOZINHO = [
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'A gente não vai deixar você apagar a nossa história! Vai, Dragaozinho!'
+  ),
+];
+
+// =============================================================================
+// CENA 13 — TRANSIÇÃO FINAL: O ALVORECER DE UMA NOVA GUERRA
+// =============================================================================
+export const CENA13_ENCERRAMENTO = [
+  ep1Line(
+    'Jason Krueger',
+    EP1_PORTRAITS.JASON,
+    PALETTE.BRIGHT_GREEN,
+    'Cara... a gente realmente acabou de derrotar um monstro gigante no pátio da escola. Alguém gravou isso pro TikTok?'
+  ),
+  ep1Line(
+    'Andrey',
+    EP1_PORTRAITS.ANDREY,
+    PALETTE.SKY_HORIZON,
+    'Pessoal... eu acabei de entender. A minha campanha de RPG... não era ficção. O Arquiteto é real.'
+  ),
+  ep1Line(
+    'Acerola',
+    EP1_PORTRAITS.ACEROLA,
+    PALETTE.ORANGE,
+    'Tu só entendeu isso agora, gênio?! A gente quase morreu faz dois minutos!'
+  ),
+  ep1Line(
+    'Mv',
+    EP1_PORTRAITS.MV,
+    PALETTE.NEON_VIOLET,
+    'O Arquiteto disse que isso era só um teste. Se ele voltar... e ele vai voltar... eu vou estar pronto para tomar o poder dele para mim.'
+  ),
+  ep1Line(
+    'Seminarista Alves',
+    EP1_PORTRAITS.ALVES,
+    PALETTE.BRIGHT_GOLD,
+    'Ninguém vai tomar poder nenhum sozinho, Mv. Se o Multiverso tá em guerra, a gente vai enfrentar isso como um time. Com fé e união.'
+  ),
+  ep1Line(
+    'Marcelo Lima',
+    EP1_PORTRAITS.LIMA,
+    PALETTE.CYAN,
+    'O último dia no Sesc acabou. Amanhã... a gente descobre até onde vai essa toca do coelho.'
+  ),
+];
+
+export const CENA13_VIGIA_VO = [
+  ep1Line(
+    'O VIGIA (V.O.)',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'O primeiro passo foi dado. Os estudantes tornaram-se guerreiros. Mas nas sombras de outras realidades... o verdadeiro inimigo já está movendo suas peças.'
+  ),
+];
+
+// =============================================================================
+// CENA PÓS-CRÉDITOS — O OLHAR DO ARQUITETO (GANCHO PARA O EPISÓDIO 2)
+// =============================================================================
+export const POS_CREDITOS_ARQUITETO_1 = [
+  ep1Line(
+    'O Arquiteto',
+    EP1_PORTRAITS.ARQUITETO,
+    PALETTE.NEON_VIOLET,
+    'Fascinante. Nenhum treinamento. Nenhuma preparação prévia. E ainda assim, adaptaram-se à energia da fenda em menos de uma hora.'
+  ),
+];
+
+export const POS_CREDITOS_ARQUITETO_2 = [
+  ep1Line(
+    'O Arquiteto',
+    EP1_PORTRAITS.ARQUITETO,
+    PALETTE.NEON_VIOLET,
+    'O desenhista cria ferramentas a partir da imaginação... e o narcisista já cobiça o trono antes mesmo de saber o tamanho do reino.'
+  ),
+  ep1Line(
+    'O Arquiteto',
+    EP1_PORTRAITS.ARQUITETO,
+    PALETTE.NEON_VIOLET,
+    'O tabuleiro deste universo ficou pequeno demais para peças tão interessantes.'
+  ),
+];
+
+export const POS_CREDITOS_ARQUITETO_3 = [
+  ep1Line(
+    'O Arquiteto',
+    EP1_PORTRAITS.ARQUITETO,
+    PALETTE.BRIGHT_RED,
+    'Se querem jogar... vamos elevar as apostas. Este santuário onde nasceram não servirá mais de abrigo. Que o Sesc queime... e que o caos os empurre para o próximo nível.'
+  ),
+];
+
+export const POS_CREDITOS_VIGIA_FINAL = [
+  ep1Line(
+    'O VIGIA (V.O.)',
+    EP1_PORTRAITS.VIGIA,
+    0xdbeeff,
+    'A primeira peça caiu. O colapso do Sesc começou. No próximo episódio: sem chão para pisar e sem casa para voltar, sete estudantes precisarão atravessar o vazio... rumo ao caos de Acrelândia.'
+  ),
+];
+
+// =============================================================================
+// OBJETOS INTERATIVOS DE AMBIENTAÇÃO DO SESC
+// =============================================================================
+export const HUMOR_OBJECTS = {
+  bebedouro: [
+    ep1Line(
+      'Marcelo Lima',
+      EP1_PORTRAITS.LIMA,
+      PALETTE.CYAN,
+      'Água trincando de gelada! Pelo menos o bebedouro do Sesc nunca decepciona antes do fim do semestre.'
+    ),
+  ],
+  mural_avisos: [
+    ep1Line(
+      'Mural de Avisos do Sesc',
+      EP1_PORTRAITS.SISTEMA,
+      PALETTE.BRIGHT_GOLD,
+      '"AVISO: Proibido chutar bola de basquete no placar (sim, Acerola, estamos falando de você) e proibido sessões de RPG após as 22h."'
+    ),
+  ],
+  maquina_salgadinhos: [
+    ep1Line(
+      'Marcelo Lima',
+      EP1_PORTRAITS.LIMA,
+      PALETTE.CYAN,
+      'Um pacote de salgadinho preso na mola B4 desde o semestre passado. Nem o Mv conseguiria destravar isso no argumento.'
+    ),
+  ],
+  lixeira: [
+    ep1Line(
+      'Marcelo Lima',
+      EP1_PORTRAITS.LIMA,
+      PALETTE.CYAN,
+      'Rascunhos amassados, provas antigas e copos de guaraná.'
+    ),
+  ],
+  nota_grimorio: ITEM_NOTA_RASGADA,
 };

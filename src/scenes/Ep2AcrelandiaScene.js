@@ -545,6 +545,9 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
   }
 
   showEpisodeCompleteOverlay() {
+    if ((this.ep2.cristais?.length || 0) >= 3 || (this.ep2.civisResgatados?.length || 0) >= 10) {
+      SaveSystem.unlockGoodEndingAndVigia?.();
+    }
     const d = 9800;
     const bg = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.86).setOrigin(0, 0).setScrollFactor(0).setDepth(d);
     const panel = UIBuilder.drawPanel(this, centerX() - 134, 42, 268, 154, { borderColor: PALETTE.BRIGHT_GOLD, depth: d + 1 });

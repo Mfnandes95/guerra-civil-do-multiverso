@@ -1,7 +1,7 @@
 /**
- * DiceMinigame: Minigame de RPG "Dados Táticos" com Andrey na Área Coberta.
- * 3 turnos contra "Sombras de Tinta" com rolagem de D20 animada na tela.
- * Vitória concede o item "Dado de 20 Lados da Sorte" (+10% de chance de crítico).
+ * DiceMinigame: Minigame rápido de D20 com Andrey na Mesa de Jogos (Área Coberta).
+ * Andrey narra uma cena absurda onde um goblin rouba um ônibus circular!
+ * Recompensa: Item "Dado da Sorte" (+5% de chance de crítico).
  */
 
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
@@ -15,14 +15,14 @@ export const DiceMinigame = {
       scene.player?.sprite?.body?.setVelocity?.(0, 0);
       let turn = 1;
       const maxTurns = 3;
-      let enemyHp = 36;
+      let busHp = 34;
       let playerHp = 30;
       let defending = false;
       let busy = false;
       const objs = [];
 
       const backdrop = scene.add
-        .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.8)
+        .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.82)
         .setOrigin(0, 0)
         .setScrollFactor(0)
         .setDepth(11800)
@@ -30,39 +30,59 @@ export const DiceMinigame = {
       objs.push(backdrop);
 
       const ox = Math.round((GAME_WIDTH - 320) / 2);
-      const panel = UIBuilder.drawPanel(scene, 24 + ox, 18, 272, 204, {
+      const panel = UIBuilder.drawPanel(scene, 16 + ox, 16, 288, 208, {
         borderColor: PALETTE.CYAN,
         depth: 11801,
       });
       objs.push(panel);
 
       objs.push(
-        UIBuilder.createText(scene, centerX(), 28, 'RPG DE MESA: SOMBRAS DE TINTA', {
+        UIBuilder.createText(scene, centerX(), 25, 'CAMPANHA DO ANDREY: O GOBLIN DO ÔNIBUS!', {
           color: PALETTE.BRIGHT_GOLD,
           originX: 0.5,
           depth: 11803,
         })
       );
 
-      const turnTxt = UIBuilder.createText(scene, centerX(), 42, 'TURNO 1 / 3', {
+      const narrationTxt = UIBuilder.createText(
+        scene,
+        centerX(),
+        39,
+        'Andrey: "Um goblin de boné roubou o ônibus 402!"',
+        {
+          color: PALETTE.SKY_HORIZON,
+          originX: 0.5,
+          depth: 11803,
+        }
+      );
+      objs.push(narrationTxt);
+
+      const turnTxt = UIBuilder.createText(scene, centerX(), 52, 'RODADA 1 / 3', {
         color: PALETTE.CYAN,
         originX: 0.5,
         depth: 11803,
       });
       objs.push(turnTxt);
 
-      // Visores de HP e Dado D20
-      const enemySprite = scene.add
-        .sprite(92 + ox, 86, 'enemy_eco_tinta', 0)
-        .setScale(1.4)
-        .setScrollFactor(0)
-        .setDepth(11804);
-      objs.push(enemySprite);
+      // Goblin Motorista & Ônibus 16-bit
+      const busGfx = scene.add.graphics().setScrollFactor(0).setDepth(11804);
+      busGfx.fillStyle(0xe6a119, 1);
+      busGfx.fillRect(58 + ox, 72, 62, 26);
+      busGfx.fillStyle(0x8be9fd, 1);
+      busGfx.fillRect(64 + ox, 76, 14, 10);
+      busGfx.fillRect(82 + ox, 76, 14, 10);
+      busGfx.fillRect(100 + ox, 76, 16, 10);
+      busGfx.fillStyle(0x5ec248, 1);
+      busGfx.fillRect(104 + ox, 78, 8, 8); // Goblin no volante!
+      busGfx.fillStyle(0x181a33, 1);
+      busGfx.fillCircle(72 + ox, 98, 5);
+      busGfx.fillCircle(106 + ox, 98, 5);
+      objs.push(busGfx);
 
       const barsGfx = scene.add.graphics().setScrollFactor(0).setDepth(11803);
       objs.push(barsGfx);
 
-      const enemyHpTxt = UIBuilder.createText(scene, 92 + ox, 114, 'Sombra HP: 36', {
+      const enemyHpTxt = UIBuilder.createText(scene, 90 + ox, 114, 'Goblin Bus: 34', {
         color: PALETTE.BRIGHT_RED,
         originX: 0.5,
         depth: 11804,
@@ -74,8 +94,7 @@ export const DiceMinigame = {
       });
       objs.push(enemyHpTxt, playerHpTxt);
 
-      // Caixa do D20 animado
-      const diceBox = UIBuilder.drawPanel(scene, 198 + ox, 62, 56, 44, {
+      const diceBox = UIBuilder.drawPanel(scene, 198 + ox, 62, 56, 42, {
         borderColor: PALETTE.BRIGHT_GOLD,
         depth: 11802,
       });
@@ -89,7 +108,7 @@ export const DiceMinigame = {
       });
       objs.push(d20Txt);
 
-      const logTxt = UIBuilder.createText(scene, centerX(), 130, 'Escolha sua ação nos dados!', {
+      const logTxt = UIBuilder.createText(scene, centerX(), 130, 'Role o D20 para parar o ônibus roubado!', {
         color: PALETTE.WHITE,
         originX: 0.5,
         depth: 11804,
@@ -98,11 +117,11 @@ export const DiceMinigame = {
 
       const refreshBars = () => {
         barsGfx.clear();
-        UIBuilder.drawBar(barsGfx, 48 + ox, 106, 88, 6, enemyHp / 36, PALETTE.BRIGHT_RED);
+        UIBuilder.drawBar(barsGfx, 46 + ox, 106, 88, 6, busHp / 34, PALETTE.BRIGHT_RED);
         UIBuilder.drawBar(barsGfx, 182 + ox, 106, 88, 6, playerHp / 30, PALETTE.BRIGHT_GREEN);
-        enemyHpTxt.setText(`Sombra HP: ${Math.max(0, enemyHp)}`);
+        enemyHpTxt.setText(`Goblin Bus: ${Math.max(0, busHp)}`);
         playerHpTxt.setText(`Lima HP: ${Math.max(0, playerHp)}`);
-        turnTxt.setText(`TURNO ${Math.min(turn, maxTurns)} / ${maxTurns}`);
+        turnTxt.setText(`RODADA ${Math.min(turn, maxTurns)} / ${maxTurns}`);
       };
       refreshBars();
 
@@ -119,14 +138,13 @@ export const DiceMinigame = {
           AudioSystem.playDice(scene);
           let ticks = 0;
           const ev = scene.time.addEvent({
-            delay: 55,
+            delay: 50,
             repeat: 7,
             callback: () => {
               ticks += 1;
-              const tmp = Phaser.Math.Between(1, 20);
-              d20Txt.setText(String(tmp)).setTint(PALETTE.WHITE);
+              d20Txt.setText(String(Phaser.Math.Between(1, 20))).setTint(PALETTE.WHITE);
               if (ticks >= 8) {
-                const finalRoll = Phaser.Math.Between(7, 20);
+                const finalRoll = Phaser.Math.Between(9, 20);
                 d20Txt
                   .setText(String(finalRoll))
                   .setTint(finalRoll >= 16 ? PALETTE.BRIGHT_GOLD : PALETTE.CYAN);
@@ -144,53 +162,59 @@ export const DiceMinigame = {
         defending = false;
 
         const roll = await rollD20();
-        if (actionId === 'attack') {
-          const dmg = roll >= 16 ? 18 : roll >= 10 ? 13 : 9;
-          enemyHp = Math.max(0, enemyHp - dmg);
-          logTxt.setText(`D20=${roll}! Corte causou ${dmg} de dano!`).setTint(PALETTE.BRIGHT_GOLD);
+        if (actionId === 'tire') {
+          const dmg = roll >= 16 ? 19 : 14;
+          busHp = Math.max(0, busHp - dmg);
+          narrationTxt.setText('Andrey: "Você desenhou uma lombada gigante!"');
+          logTxt.setText(`D20=${roll}! O ônibus derrapou (-${dmg} HP)!`).setTint(PALETTE.BRIGHT_GOLD);
           AudioSystem.playSlash(scene);
-        } else if (actionId === 'defend') {
-          defending = true;
-          const counter = roll >= 12 ? 9 : 5;
-          enemyHp = Math.max(0, enemyHp - counter);
-          logTxt.setText(`D20=${roll}! Guarda + ${counter} contra-dano!`).setTint(PALETTE.CYAN);
-          AudioSystem.playParry(scene);
-        } else {
-          const dmg = roll >= 13 ? 21 : 14;
-          enemyHp = Math.max(0, enemyHp - dmg);
-          logTxt.setText(`D20=${roll}! Traço Arcano: ${dmg} dano!`).setTint(PALETTE.LIME);
+        } else if (actionId === 'cord') {
+          const dmg = roll >= 14 ? 22 : 16;
+          busHp = Math.max(0, busHp - dmg);
+          narrationTxt.setText('Andrey: "Você puxou a cordinha da parada!"');
+          logTxt.setText(`D20=${roll}! Crítico moral no Goblin (-${dmg} HP)!`).setTint(PALETTE.LIME);
           AudioSystem.playHeavy(scene);
+        } else {
+          defending = true;
+          const counter = 12;
+          busHp = Math.max(0, busHp - counter);
+          narrationTxt.setText('Andrey: "Você mostrou o cartão estudantil!"');
+          logTxt.setText(`D20=${roll}! Goblin confuso na catraca (-${counter} HP)!`).setTint(PALETTE.CYAN);
+          AudioSystem.playParry(scene);
         }
 
         refreshBars();
+        await new Promise((r) => scene.time.delayedCall(700, r));
+
+        if (busHp <= 0) {
+          narrationTxt.setText('Andrey: "O Goblin estacionou e pediu desculpas!"');
+          logTxt.setText('Vitória! Ganhou o Dado da Sorte (+5% Crítico)!').setTint(PALETTE.LIME);
+          AudioSystem.playSave(scene);
+          await new Promise((r) => scene.time.delayedCall(1100, r));
+          cleanup(true);
+          return;
+        }
+
+        const eDmg = defending ? 3 : 7;
+        playerHp = Math.max(0, playerHp - eDmg);
+        narrationTxt.setText('Andrey: "O Goblin deu cavalo-de-pau na rotatória!"');
+        logTxt.setText(`Buzinaço arcano! (-${eDmg} HP)`).setTint(PALETTE.BRIGHT_RED);
+        AudioSystem.playHit(scene);
+        refreshBars();
         await new Promise((r) => scene.time.delayedCall(650, r));
 
-        if (enemyHp <= 0) {
-          logTxt.setText('Vitória! Ganhou Dado 20 Lados da Sorte!').setTint(PALETTE.LIME);
+        turn += 1;
+        if (turn > maxTurns || playerHp <= 0) {
+          narrationTxt.setText('Andrey: "A probabilidade do caos é linda!"');
+          logTxt.setText('Toma o Dado da Sorte (+5% Crítico) pela sessão!').setTint(PALETTE.BRIGHT_GOLD);
           AudioSystem.playSave(scene);
           await new Promise((r) => scene.time.delayedCall(1000, r));
           cleanup(true);
           return;
         }
 
-        // Turno da Sombra de Tinta
-        const eDmg = defending ? 3 : 8;
-        playerHp = Math.max(0, playerHp - eDmg);
-        logTxt.setText(`Sombra atacou! (-${eDmg} HP)`).setTint(PALETTE.BRIGHT_RED);
-        AudioSystem.playHit(scene);
         refreshBars();
-        await new Promise((r) => scene.time.delayedCall(620, r));
-
-        turn += 1;
-        if (turn > maxTurns || playerHp <= 0) {
-          logTxt.setText('Fim dos 3 turnos! Andrey recolhe os dados.').setTint(PALETTE.ORANGE);
-          await new Promise((r) => scene.time.delayedCall(900, r));
-          cleanup(false);
-          return;
-        }
-
-        refreshBars();
-        logTxt.setText('Sua vez! Escolha a ação:').setTint(PALETTE.WHITE);
+        logTxt.setText('Sua vez! Escolha sua ação no RPG:').setTint(PALETTE.WHITE);
         menu.setActive(true);
         busy = false;
       };
@@ -198,15 +222,15 @@ export const DiceMinigame = {
       menu = UIBuilder.createMenu(
         scene,
         [
-          { id: 'attack', label: 'ATACAR (Espada)', enabled: true },
-          { id: 'defend', label: 'DEFENDER (Contra)', enabled: true },
-          { id: 'skill', label: 'USAR HABILIDADE', enabled: true },
+          { id: 'cord', label: 'PUXAR CORDINHA DO PONTO', enabled: true },
+          { id: 'tire', label: 'DESENHAR LOMBADA ARCANA', enabled: true },
+          { id: 'card', label: 'MOSTRAR CARTEIRINHA SESC', enabled: true },
         ],
         {
-          startX: 94 + ox,
-          startY: 152,
+          startX: 66 + ox,
+          startY: 150,
           spacingY: 18,
-          hitWidth: 148,
+          hitWidth: 196,
           depth: 11808,
           onSelect: (opt) => handleAction(opt.id),
         }

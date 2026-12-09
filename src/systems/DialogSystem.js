@@ -272,7 +272,7 @@ class DialogSystemClass {
       portFrame.strokeRect(boxX + 7, 174, 36, 36);
 
       const portrait = scene.add
-        .sprite(boxX + 25, 192, 'portraits', promptPage.portrait ?? 5)
+        .sprite(boxX + 25, 192, promptPage.portraitSheet || 'portraits', promptPage.portrait ?? 5)
         .setDepth(12002)
         .setScrollFactor(0);
 

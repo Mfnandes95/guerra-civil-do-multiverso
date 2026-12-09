@@ -1,70 +1,69 @@
 /**
- * Mapa oficial de controles do jogo (Teclado + Controle Xbox 360)
- * preservando exatamente as teclas e mecânicas do roteiro do Capítulo 1.
+ * Mapa oficial de controles do jogo (GDD Episódio 1 — Teclado + Controle Xbox 360).
  */
 
 export const CONTROL_ROWS = [
   {
     action: 'Mover / Correr',
-    keysLabel: 'WASD + Shift',
+    keysLabel: 'WASD/Setas + Shift',
     xboxLabel: 'LS/D-Pad + LB',
     testKeyCodes: ['UP', 'DOWN', 'LEFT', 'RIGHT', 'W', 'A', 'S', 'D', 'SHIFT'],
     padActions: ['up', 'down', 'left', 'right', 'sword'],
   },
   {
-    action: 'Atq Leve / Somb.',
-    keysLabel: 'Z',
-    xboxLabel: 'Botão X',
-    testKeyCodes: ['Z'],
-    padActions: ['light'],
-  },
-  {
-    action: 'Pesado / Pacto',
-    keysLabel: 'X',
-    xboxLabel: 'Botão Y',
-    testKeyCodes: ['X'],
-    padActions: ['heavy'],
-  },
-  {
-    action: 'Esq. / Etéreo',
-    keysLabel: 'C',
-    xboxLabel: 'Botão B',
-    testKeyCodes: ['C'],
-    padActions: ['cancel'],
-  },
-  {
-    action: 'Escudo / Ilusão',
-    keysLabel: 'V',
-    xboxLabel: 'Botão RB',
-    testKeyCodes: ['V'],
-    padActions: ['shield'],
-  },
-  {
-    action: 'Drenar (Cap.2)',
-    keysLabel: 'F',
-    xboxLabel: 'LT',
-    testKeyCodes: ['F'],
-    padActions: ['potion'],
-  },
-  {
-    action: 'Ult / Supremo',
-    keysLabel: 'R / Q+E / Esp.',
-    xboxLabel: 'RT / LB+RB',
-    testKeyCodes: ['R', 'Q', 'SPACE'],
-    padActions: ['ultimate'],
-  },
-  {
-    action: 'Interagir / Agir',
+    action: 'Interagir / Texto',
     keysLabel: 'E ou Enter',
     xboxLabel: 'Botão A',
     testKeyCodes: ['E', 'ENTER'],
     padActions: ['confirm'],
   },
   {
-    action: 'Menu / HP / Itens',
-    keysLabel: 'Esc',
+    action: 'Ataque Leve (3x)',
+    keysLabel: 'Z',
+    xboxLabel: 'Botão X',
+    testKeyCodes: ['Z'],
+    padActions: ['light'],
+  },
+  {
+    action: 'Ataque Pesado',
+    keysLabel: 'X',
+    xboxLabel: 'Botão Y',
+    testKeyCodes: ['X'],
+    padActions: ['heavy'],
+  },
+  {
+    action: 'Esquiva (0.25s)',
+    keysLabel: 'C',
+    xboxLabel: 'Botão B',
+    testKeyCodes: ['C'],
+    padActions: ['cancel'],
+  },
+  {
+    action: 'Defesa / Habilidade',
+    keysLabel: 'V',
+    xboxLabel: 'Botão RB',
+    testKeyCodes: ['V'],
+    padActions: ['shield'],
+  },
+  {
+    action: 'Ultimate (100%)',
+    keysLabel: 'R',
+    xboxLabel: 'RT / LB+RB',
+    testKeyCodes: ['R'],
+    padActions: ['ultimate'],
+  },
+  {
+    action: 'Troca Personagem',
+    keysLabel: 'Teclas 1 a 7',
+    xboxLabel: 'LT / Select',
+    testKeyCodes: ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'Q'],
+    padActions: ['potion'],
+  },
+  {
+    action: 'Pausar / Status',
+    keysLabel: 'ESC ou TAB',
     xboxLabel: 'Start',
-    testKeyCodes: ['ESC'],
+    testKeyCodes: ['ESC', 'TAB'],
     padActions: ['start'],
   },
 ];

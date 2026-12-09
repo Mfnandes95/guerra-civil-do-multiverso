@@ -1,102 +1,113 @@
 /**
  * Sistema de salvamento persistente usando localStorage.
- * Gerencia criação, migração automática, leitura, atualização e limpeza
- * de todo o progresso do Prólogo ("O Último Dia no Sesc") e Capítulo 1 ("O Fragmento").
+ * Gerencia o progresso completo do Episódio 1 ("O Último Dia no Sesc"),
+ * os 7 personagens jogáveis (+ O Vigia no New Game+ via vigia_unlocked / good_ending),
+ * e mantém compatibilidade com o Episódio 2 ("Acrelândia").
  */
 
-import { getCharacterById } from '../data/characters.js';
+import { EP1_CHARACTERS, getCharacterById } from '../data/characters.js';
 
-const SAVE_STORAGE_KEY = 'gcm_ato1_save_v1';
+const SAVE_STORAGE_KEY = 'gcm_ep1_save_v5';
+const GLOBAL_META_KEY = 'gcm_global_meta_v1';
+
+function loadGlobalMeta() {
+  try {
+    const raw = window.localStorage.getItem(GLOBAL_META_KEY);
+    if (!raw) return { vigia_unlocked: false, good_ending: false };
+    const parsed = JSON.parse(raw);
+    return {
+      vigia_unlocked: Boolean(parsed?.vigia_unlocked),
+      good_ending: Boolean(parsed?.good_ending),
+    };
+  } catch (_e) {
+    return { vigia_unlocked: false, good_ending: false };
+  }
+}
+
+function saveGlobalMeta(meta) {
+  try {
+    window.localStorage.setItem(GLOBAL_META_KEY, JSON.stringify(meta));
+  } catch (_e) {
+    // Ignora ambiente sem storage
+  }
+}
+
+function defaultPartyState(vigiaUnlocked = false, isNewGamePlus = false) {
+  const party = {};
+  EP1_CHARACTERS.forEach((ch) => {
+    const isVigia = ch.numId === 8;
+    const unlockedAtStart = isVigia && vigiaUnlocked && isNewGamePlus;
+    party[ch.numId] = {
+      numId: ch.numId,
+      id: ch.id,
+      name: ch.name,
+      unlocked: unlockedAtStart,
+      has_weapon: unlockedAtStart,
+      combat_enabled: unlockedAtStart,
+      weapon: unlockedAtStart ? ch.weapon : 'Desarmado (Estudante)',
+      hp: ch.stats.hp,
+      maxHp: ch.stats.hp,
+      energy: ch.stats.energy ?? 100,
+      maxEnergy: ch.stats.energy ?? 100,
+    };
+  });
+  return party;
+}
 
 function defaultFlags() {
   return {
-    prologueComicSeen: false,
-    talkedVitor: false,
-    notaGrimorioColetada: false,
-    talkedAlves: false,
-    talkedAndrey: false,
+    // Prólogo — O Último Dia
+    prologueOpeningSeen: false,      // Cena 1 & Cena 2
+    talkedMv: false,                 // Cena 3 — Encontro 1 (Mv)
+    notaRasgadaColetada: false,      // Item Coletável #1 ("O ARQUITETO NÃO VEM DE FORA...")
+    talkedAlves: false,              // Cena 3 — Encontro 2 (Seminarista Alves)
+    talkedAndrey: false,             // Cena 3 — Encontro 3 (Andrey)
     playedDiceMinigame: false,
-    talkedQuadra: false,
+    talkedQuadra: false,             // Cena 3 — Encontro 4 (Acerola, Jason Krueger e Marya)
     playedSoccerMinigame: false,
-    prologueCompleted: false,
+    prologueCompleted: false,        // Cena 4 & Cena 5 concluídas
 
-    // Capítulo 1 — Atos I, II, III, IV
-    ato1SkirmishDone: false,
-    blocoAWaveDone: false,
-    ponteDesenhada: false,
-    alvesResgatado: false,
-    bibliotecaPaginas: [],
-    bibliotecaSentinelasDone: false,
-    andreyResgatado: false,
-    quadraTimeDone: false,
+    // Capítulo 1 — Ato I & Ato II (Despertar das Armas 1..7)
+    cena6SkirmishDone: false,        // Cena 6: Lima desperta Caderno & enfrenta O Fragmento
+    acerolaUnlocked: false,          // Cena 7: Depósito de Materiais [2]
+    jasonUnlocked: false,            // Cena 8: Quadra Coberta [3]
+    maryaUnlocked: false,            // Cena 9: Laboratório de Informática [4]
+    alvesUnlocked: false,            // Cena 10: Capela do Sesc [5]
+    andreyUnlocked: false,           // Cena 11: Biblioteca [6]
+    mvUnlocked: false,               // Cena 11: Biblioteca / Corredor Norte [7]
 
-    // Missões secundárias (Ato III)
-    paginasArranhadas: [],
-    escudoPerfeitoDone: false,
-    orbesMemoria: [],
+    // Capítulo 1 — Ato III (Missões Secundárias 1, 2 e 3)
+    paginasCaderno: [],              // Missão Sec. 1: 3 páginas rasgadas -> Lança de Grafite + 2 Poções
+    missao1CadernoDone: false,
+    missao2ResenhaDone: false,       // Missão Sec. 2: Treino de Combo na Quadra -> Golpe da Graça +20% cura
+    orbesMemoria: [],                // Missão Sec. 3: 3 orbes em 45s -> +25% Barra de Energia/Ultimate
+    missao3MemoriaDone: false,
 
-    // Itens coletados e finais
+    // Capítulo 1 — Ato IV & Pós-Créditos
+    bossDefeated: false,             // Cena 12
+    chapter1Complete: false,         // Cena 13 + Cena Pós-Créditos
+
+    // Coletáveis extras pelo campus
     collectedItems: [],
-    inspectedObjects: [],
-    chapter1Complete: false,
+    loreRiftsClosed: [],
   };
 }
 
 function defaultEquipment() {
   return {
-    luckyD20: false,
-    medalSesc: false,
-    tercoAlves: false,
-    olhoMestre: false,
-    lancaPerfurante: false,
-    contraAtaqueTinta: false,
+    dadoSorte: false,          // +5% Crítico (Encontro 3 — Andrey)
+    lancaGrafite: false,       // Evolução do [X] de Lima (Missão Secundária 1)
+    resenhaAbencoada: false,   // +20% Cura no Golpe da Graça de Alves (Missão Secundária 2)
+    memoriaEstabilizada: false,// +25% Barra de Energia/Ultimate da equipe (Missão Secundária 3)
   };
 }
 
 function defaultCap2Flags() {
-  return {
-    c2_introSeen: false,
-    c2_doorUnlocked: false,
-    c2_pactAwakened: false,
-    c2_lousaClueRead: false,
-    c2_lousaSeq: [],
-    c2_lousaPuzzleDone: false,
-    c2_setor1WavesDone: false,
-    c2_pagina1: false,
-    c2_labIntroSeen: false,
-    c2_mirrors: [1, 2, 1], // 0 = alinhado horizontalmente com o cofre!
-    c2_vaultOpened: false,
-    c2_pagina2: false,
-    c2_bloodThirst: false,
-    c2_pagina3: false,
-    c2_reflexoDefeated: false,
-    c2_drainUnlocked: false,
-    c2_sideLockers: [],
-    c2_sideReactors: [],
-    c2_sideDossiers: [],
-    c2_elixirs: 2,
-    c2_tonicos: 1,
-    c2_collectedItems: [],
-    c2_maxHpBonus: 0,
-    c2_atkBonusPct: 0,
-    c2_sacrificedMemory: null, // 'memoria_1' | 'memoria_2' | 'memoria_3'
-    c2_guardiaoDefeated: false,
-    c2_chapter2Complete: false,
-  };
+  return { c2_chapter2Complete: false };
 }
 
 function defaultCap3Flags() {
-  return {
-    c3_demonioDefeated: false,
-    c3_rosarioContas: [],
-    c3_rosarioDone: false,
-    c3_part2Started: false,
-    c3_caliceBonus: false,
-    c3_aurisdeteDefeated: false,
-    c3_interrogatorioDone: false,
-    c3_collectedItems: [],
-    c3_complete: false,
-  };
+  return { c3_complete: false };
 }
 
 function defaultEp2Flags() {
@@ -142,35 +153,70 @@ class SaveSystemClass {
     return this.load() !== null;
   }
 
-  createNewSave(characterId = 'marcelo_lima') {
+  getGlobalMeta() {
+    return loadGlobalMeta();
+  }
+
+  isVigiaUnlocked() {
+    const meta = loadGlobalMeta();
+    return Boolean(meta.vigia_unlocked || this.activeState?.vigia_unlocked);
+  }
+
+  /**
+   * Marca Final Bom da campanha completa (good_ending = true -> vigia_unlocked = true),
+   * desbloqueando O Vigia como 8º personagem jogável no New Game+ com atributos divinos.
+   */
+  unlockGoodEndingAndVigia() {
+    const meta = { vigia_unlocked: true, good_ending: true };
+    saveGlobalMeta(meta);
+    if (this.activeState) {
+      this.activeState.good_ending = true;
+      this.activeState.vigia_unlocked = true;
+      this.persist(this.activeState);
+    }
+    return meta;
+  }
+
+  createNewSave(characterId = 'marcelo_lima', options = {}) {
+    const meta = loadGlobalMeta();
+    const isNewGamePlus = Boolean(options.newGamePlus && meta.vigia_unlocked);
+    const vigiaUnlocked = Boolean(meta.vigia_unlocked);
     const hero = getCharacterById(characterId);
     const nowIso = new Date().toISOString();
 
-    const isCap2 = hero.id === 'marcelo_vitor';
+    const party = defaultPartyState(vigiaUnlocked, isNewGamePlus);
 
     const newState = {
-      version: 4,
-      part: 4,
-      activeChapter: isCap2 ? 2 : 1,
-      chapter: isCap2 ? 2 : 0,
-      chapterName: isCap2 ? 'Cap. 2 — O Grimório' : 'Prólogo — O Último Dia',
-      areaId: isCap2 ? 'bloco_b_corredor' : 'sesc_patio_central',
-      facing: isCap2 ? 'right' : 'down',
+      version: 5,
+      part: 1,
+      activeChapter: 1,
+      chapter: 0,
+      chapterName: 'Prólogo — O Último Dia no Sesc',
+      areaId: 'sesc_patio_central',
+      facing: 'down',
       selectedCharacterId: hero.id,
-      unlockedCharacters: ['marcelo_lima', 'marcelo_vitor'],
+      activeCharNum: 1,
+      combat_enabled: isNewGamePlus,
+      has_weapon: isNewGamePlus,
+      newGamePlus: isNewGamePlus,
+      good_ending: Boolean(meta.good_ending),
+      vigia_unlocked: vigiaUnlocked,
+      unlockedCharacters: isNewGamePlus ? ['marcelo_lima', 'vigia'] : ['marcelo_lima'],
+      party,
       hp: hero.stats.hp,
       maxHp: hero.stats.hp,
       ink: 100,
       maxInk: 100,
       ultimate: 0,
+      maxUltimate: 100,
       potions: 2,
-      isotonicos: 1,
+      isotonicos: 0,
       salgados: 1,
       cafes: 1,
       coins: 25,
-      difficulty: 'normal',
+      difficulty: this.getDifficulty(),
       freeRoamChapters: [],
-      position: isCap2 ? { x: 48, y: 112 } : { x: 240, y: 238 },
+      position: { x: 248, y: 222 },
       playTimeSeconds: 0,
       saveCount: 1,
       equipment: defaultEquipment(),
@@ -182,31 +228,73 @@ class SaveSystemClass {
       updatedAt: nowIso,
     };
 
+    if (isNewGamePlus) {
+      // No New Game+, Lima e O Vigia já podem ser alternados imediatamente após o Prólogo ou já têm armas divinas disponíveis
+      newState.party[1].unlocked = true;
+      newState.party[1].has_weapon = true;
+      newState.party[1].combat_enabled = true;
+      newState.party[1].weapon = EP1_CHARACTERS[0].weapon;
+    }
+
     this.activeState = newState;
     this.persist(newState);
     return newState;
   }
 
+  /**
+   * UnlockCharacter(char_id): Desbloqueia personagem (1 a 8) durante o Capítulo 1
+   * e equipa sua arma inicial conforme a seção 4 do GDD.
+   */
+  unlockEp1Character(charNumOrId) {
+    const st = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const def = typeof charNumOrId === 'number'
+      ? EP1_CHARACTERS.find((c) => c.numId === charNumOrId)
+      : EP1_CHARACTERS.find((c) => c.id === charNumOrId);
+    if (!def) return st;
+
+    if (!st.party) {
+      st.party = defaultPartyState(st.vigia_unlocked, st.newGamePlus);
+    }
+
+    const bonusMult = st.equipment?.memoriaEstabilizada ? 1.25 : 1.0;
+    const maxEnergy = Math.round((def.stats.energy ?? 100) * bonusMult);
+
+    st.party[def.numId] = {
+      numId: def.numId,
+      id: def.id,
+      name: def.name,
+      unlocked: true,
+      has_weapon: true,
+      combat_enabled: true,
+      weapon: def.weapon,
+      hp: def.stats.hp,
+      maxHp: def.stats.hp,
+      energy: maxEnergy,
+      maxEnergy,
+    };
+
+    st.combat_enabled = true;
+    st.has_weapon = true;
+    st.unlockedCharacters = Array.from(new Set([...(st.unlockedCharacters || []), def.id]));
+    this.activeState = st;
+    this.persist(st);
+    return st;
+  }
+
   startChapter2FromCurrent() {
     const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
     const hero = getCharacterById('marcelo_vitor');
-    const unlocked = Array.from(new Set([...(base.unlockedCharacters || []), 'marcelo_lima', 'marcelo_vitor']));
     const nextState = {
       ...base,
-      version: 4,
-      part: 4,
       activeChapter: 2,
       chapter: 2,
       chapterName: 'Cap. 2 — O Grimório',
       areaId: 'bloco_b_corredor',
       facing: 'right',
       selectedCharacterId: 'marcelo_vitor',
-      unlockedCharacters: unlocked,
       hp: hero.stats.hp,
       maxHp: hero.stats.hp,
-      ultimate: 0,
       position: { x: 48, y: 112 },
-      cap2: defaultCap2Flags(),
       updatedAt: new Date().toISOString(),
     };
     this.activeState = nextState;
@@ -215,25 +303,19 @@ class SaveSystemClass {
   }
 
   startChapter3FromCurrent() {
-    const base = this.activeState || this.load() || this.createNewSave('marcelo_alves');
+    const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
     const hero = getCharacterById('marcelo_alves');
-    const unlocked = Array.from(new Set([...(base.unlockedCharacters || []), 'marcelo_lima', 'marcelo_vitor', 'marcelo_alves']));
     const nextState = {
       ...base,
-      version: 4,
-      part: 4,
       activeChapter: 3,
       chapter: 3,
       chapterName: 'Cap. 3 — A Fé do Seminarista',
       areaId: 'corredor_vitrais',
       facing: 'right',
       selectedCharacterId: 'marcelo_alves',
-      unlockedCharacters: unlocked,
       hp: hero.stats.hp,
       maxHp: hero.stats.hp,
-      ultimate: 0,
       position: { x: 46, y: 84 },
-      cap3: defaultCap3Flags(),
       updatedAt: new Date().toISOString(),
     };
     this.activeState = nextState;
@@ -243,10 +325,9 @@ class SaveSystemClass {
 
   startEpisode2FromCurrent() {
     const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
-    const unlocked = Array.from(new Set([...(base.unlockedCharacters || []), 'marcelo_lima', 'marcelo_vitor', 'marcelo_alves', 'marcos']));
     const nextState = {
       ...base,
-      version: 4,
+      version: 5,
       part: 5,
       activeChapter: 4,
       chapter: 4,
@@ -254,10 +335,9 @@ class SaveSystemClass {
       areaId: 'ep2_sesc_patio',
       facing: 'up',
       selectedCharacterId: 'marcos',
-      unlockedCharacters: unlocked,
       hp: 160,
       maxHp: 160,
-      potions: 4,
+      potions: Math.max(4, base.potions || 4),
       ultimate: 0,
       position: { x: 184, y: 140 },
       ep2: defaultEp2Flags(),
@@ -274,39 +354,21 @@ class SaveSystemClass {
       if (!raw) return null;
 
       const parsed = JSON.parse(raw);
-      if (
-        !parsed ||
-        typeof parsed !== 'object' ||
-        typeof parsed.selectedCharacterId !== 'string' ||
-        !Array.isArray(parsed.unlockedCharacters)
-      ) {
-        return null;
-      }
+      if (!parsed || typeof parsed !== 'object') return null;
 
-      if (!parsed.version || parsed.version < 3) {
-        parsed.version = 4;
-        parsed.part = 4;
-        parsed.activeChapter = 1;
-        parsed.areaId = 'sesc_patio_central';
-        parsed.position = { x: 240, y: 238 };
-        parsed.facing = 'down';
-        parsed.ink = parsed.ink ?? 100;
-        parsed.maxInk = parsed.maxInk ?? 100;
-        parsed.isotonicos = parsed.isotonicos ?? 0;
-        parsed.equipment = { ...defaultEquipment(), ...(parsed.equipment || {}) };
-        parsed.flags = { ...defaultFlags(), ...(parsed.flags || {}) };
-        parsed.cap2 = { ...defaultCap2Flags(), ...(parsed.cap2 || {}) };
-        this.persist(parsed);
-      } else {
-        parsed.version = 4;
-        parsed.activeChapter = parsed.activeChapter || (parsed.selectedCharacterId === 'marcelo_vitor' ? 2 : 1);
-        parsed.unlockedCharacters = Array.from(new Set([...(parsed.unlockedCharacters || []), 'marcelo_lima', 'marcelo_vitor']));
-        parsed.equipment = { ...defaultEquipment(), ...(parsed.equipment || {}) };
-        parsed.flags = { ...defaultFlags(), ...(parsed.flags || {}) };
-        parsed.cap2 = { ...defaultCap2Flags(), ...(parsed.cap2 || {}) };
-        parsed.cap3 = { ...defaultCap3Flags(), ...(parsed.cap3 || {}) };
-        parsed.ep2 = { ...defaultEp2Flags(), ...(parsed.ep2 || {}) };
-      }
+      const meta = loadGlobalMeta();
+      parsed.version = 5;
+      parsed.vigia_unlocked = Boolean(parsed.vigia_unlocked || meta.vigia_unlocked);
+      parsed.good_ending = Boolean(parsed.good_ending || meta.good_ending);
+      parsed.party = {
+        ...defaultPartyState(parsed.vigia_unlocked, parsed.newGamePlus),
+        ...(parsed.party || {}),
+      };
+      parsed.equipment = { ...defaultEquipment(), ...(parsed.equipment || {}) };
+      parsed.flags = { ...defaultFlags(), ...(parsed.flags || {}) };
+      parsed.cap2 = { ...defaultCap2Flags(), ...(parsed.cap2 || {}) };
+      parsed.cap3 = { ...defaultCap3Flags(), ...(parsed.cap3 || {}) };
+      parsed.ep2 = { ...defaultEp2Flags(), ...(parsed.ep2 || {}) };
 
       this.activeState = parsed;
       return parsed;
@@ -317,14 +379,20 @@ class SaveSystemClass {
 
   save(updates = {}) {
     const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const meta = loadGlobalMeta();
     const merged = {
       ...base,
       ...updates,
-      version: 4,
-      part: 4,
+      version: 5,
+      vigia_unlocked: Boolean(updates.vigia_unlocked ?? base.vigia_unlocked ?? meta.vigia_unlocked),
+      good_ending: Boolean(updates.good_ending ?? base.good_ending ?? meta.good_ending),
       position: {
-        ...(base.position || { x: 240, y: 238 }),
+        ...(base.position || { x: 248, y: 222 }),
         ...(updates.position || {}),
+      },
+      party: {
+        ...(base.party || defaultPartyState()),
+        ...(updates.party || {}),
       },
       equipment: {
         ...defaultEquipment(),
@@ -336,19 +404,14 @@ class SaveSystemClass {
         ...(base.flags || {}),
         ...(updates.flags || {}),
       },
-      cap2: {
-        ...defaultCap2Flags(),
-        ...(base.cap2 || {}),
-        ...(updates.cap2 || {}),
-      },
-      cap3: {
-        ...defaultCap3Flags(),
-        ...(base.cap3 || {}),
-        ...(updates.cap3 || {}),
-      },
       saveCount: (base.saveCount || 0) + 1,
       updatedAt: new Date().toISOString(),
     };
+
+    if (merged.good_ending && !merged.vigia_unlocked) {
+      merged.vigia_unlocked = true;
+      saveGlobalMeta({ vigia_unlocked: true, good_ending: true });
+    }
 
     this.activeState = merged;
     this.persist(merged);
@@ -357,6 +420,10 @@ class SaveSystemClass {
 
   persist(state) {
     try {
+      if (state?.good_ending) {
+        state.vigia_unlocked = true;
+        saveGlobalMeta({ vigia_unlocked: true, good_ending: true });
+      }
       window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
       return true;
     } catch (_err) {
@@ -369,7 +436,7 @@ class SaveSystemClass {
     try {
       window.localStorage.removeItem(SAVE_STORAGE_KEY);
     } catch (_err) {
-      // Ignora erro em ambiente sem storage
+      // Ignora
     }
   }
 
@@ -377,9 +444,16 @@ class SaveSystemClass {
     return this.activeState;
   }
 
+  setActiveState(state) {
+    this.activeState = state;
+  }
+
   getDifficulty() {
-    const st = this.activeState || this.load();
-    return st?.difficulty || window.localStorage.getItem('gcm_difficulty') || 'normal';
+    try {
+      return this.activeState?.difficulty || window.localStorage.getItem('gcm_difficulty') || 'normal';
+    } catch (_e) {
+      return 'normal';
+    }
   }
 
   setDifficulty(diff) {
@@ -420,17 +494,15 @@ class SaveSystemClass {
     this.persist(st);
   }
 
-  setActiveState(state) {
-    this.activeState = state;
-  }
-
   isCharacterUnlocked(charId) {
-    if (charId === 'marcelo_lima' || charId === 'marcelo_vitor' || charId === 'marcelo_alves') return true;
-    const state = this.activeState;
-    if (state && Array.isArray(state.unlockedCharacters)) {
-      return state.unlockedCharacters.includes(charId);
-    }
-    return false;
+    if (charId === 'marcelo_lima') return true;
+    if (charId === 'vigia') return this.isVigiaUnlocked();
+    const st = this.activeState || this.load();
+    if (!st) return false;
+    if (st.flags?.chapter1Complete) return true;
+    if (Array.isArray(st.unlockedCharacters) && st.unlockedCharacters.includes(charId)) return true;
+    const found = Object.values(st.party || {}).find((p) => p.id === charId);
+    return Boolean(found?.unlocked);
   }
 
   formatPlayTime(totalSeconds = 0) {
@@ -453,3 +525,7 @@ class SaveSystemClass {
 }
 
 export const SaveSystem = new SaveSystemClass();
+
+if (typeof window !== 'undefined') {
+  window.UnlockCharacter = (charId) => SaveSystem.unlockEp1Character(charId);
+}

@@ -1,15 +1,18 @@
 /**
- * SescExploreScene: Cena principal Top-Down Action RPG (estilo Zelda: ALTTP & Chrono Trigger).
- * Gerencia os 8 mapas conectados do Sesc, NPCs da trama e aleatórios, eventos do Prólogo
- * e Cap. 1 (Setores Bloco A, Biblioteca, Quadra), missões secundárias do Ato III,
- * combate completo (HP, Tinta, Imaginação, Escudo/Parry, Dragaozinho) e Chefe em 3 fases.
+ * SescExploreScene: Cena principal Action-RPG / Beat 'em up 2D 16-bit SNES do
+ * EPISÓDIO 1: O ÚLTIMO DIA NO SESC.
+ * Inclui:
+ * - Parallax scrolling em 4 camadas (Céu/Nuvens/Fendas, Horizonte/Árvores, Arquitetura do Sesc, Chão/Props).
+ * - Sistema de Narração e Tutorial Onisciente ("O Vigia" — TriggerVigiaTutorial).
+ * - Troca rápida em tempo real [Teclas 1 a 7] entre os 7 protagonistas (+ [8] O Vigia no New Game+).
+ * - Prólogo completo (Cenas 1 a 5) + Capítulo 1 completo (Cenas 6 a 13 + 3 Missões Secundárias + Pós-Créditos).
  */
 
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
-import { getCharacterById } from '../data/characters.js';
+import { EP1_CHARACTERS, getCharacterById } from '../data/characters.js';
 import { SESC_MAPS, TILE_SIZE, SOLID_TILES } from '../data/maps/sescMaps.js';
 import { RANDOM_NPCS_BY_MAP } from '../data/randomNpcs.js';
-import { HUMOR_OBJECTS, PORTRAITS } from '../data/scriptCap1.js';
+import { HUMOR_OBJECTS } from '../data/scriptCap1.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
@@ -18,6 +21,8 @@ import { DialogSystem } from '../systems/DialogSystem.js';
 import { CutsceneSystem } from '../systems/CutsceneSystem.js';
 import { Cap1QuestController } from '../systems/Cap1QuestController.js';
 import { SescRoomRenderer } from '../systems/SescRoomRenderer.js';
+import { Ep1SpriteGenerator } from '../systems/Ep1SpriteGenerator.js';
+import { VigiaSystem, TriggerVigiaTutorial } from '../systems/VigiaSystem.js';
 import { BaseCharacter } from '../entities/BaseCharacter.js';
 import { PlayerTopDown } from '../entities/PlayerTopDown.js';
 
@@ -34,14 +39,15 @@ export class SescExploreScene extends Phaser.Scene {
 
   create() {
     AudioSystem.initGlobalMuteShortcut(this);
+    Ep1SpriteGenerator.ensureAll(this);
     BaseCharacter.ensureAnimations(this, 'marcelo_lima');
 
     let state = SaveSystem.getActiveState() || SaveSystem.load();
-    if (!state) {
+    if (!state || state.activeChapter > 1) {
       state = SaveSystem.createNewSave('marcelo_lima');
     }
     this.saveState = state;
-    this.heroData = getCharacterById(state.selectedCharacterId);
+    this.heroData = getCharacterById(state.selectedCharacterId || 'marcelo_lima');
 
     this.elapsedSessionMs = 0;
     this.isPaused = false;
@@ -50,7 +56,9 @@ export class SescExploreScene extends Phaser.Scene {
     this.isTransitioning = false;
     this.inputCooldownUntil = 0;
     this.lastBlockToastAt = 0;
+    this.activeHologramClone = null;
 
+    this.parallaxLayers = [];
     this.mapGroup = this.add.group();
     this.wallBodies = this.physics.add.staticGroup();
     this.npcs = [];
@@ -65,11 +73,9 @@ export class SescExploreScene extends Phaser.Scene {
     this.projectiles = [];
     this.pauseModalObjects = [];
     this.endOverlayObjects = [];
-    this.stickyNoteObjects = [];
 
     this.inBattle = false;
     this.activeEncounter = null;
-    this.alvesDefenseTriggered = false;
     this.currentMap = null;
     this.playerCollider = null;
 
@@ -93,24 +99,35 @@ export class SescExploreScene extends Phaser.Scene {
       v: 'V',
       one: 'ONE',
       two: 'TWO',
+      three: 'THREE',
+      four: 'FOUR',
+      five: 'FIVE',
+      six: 'SIX',
+      seven: 'SEVEN',
+      eight: 'EIGHT',
+      tab: 'TAB',
       space: 'SPACE',
     });
 
     this.createHud();
 
     const startMap = state.areaId && SESC_MAPS[state.areaId] ? state.areaId : 'sesc_patio_central';
-    const defaultPos = startMap === 'sesc_patio_central' ? { x: 240, y: 238 } : { x: 240, y: 238 };
-    const startX = state.position?.x ?? defaultPos.x;
-    const startY = state.position?.y ?? defaultPos.y;
+    const startX = state.position?.x ?? 248;
+    const startY = state.position?.y ?? 222;
     const startFacing = state.facing || 'down';
 
     this.loadMap(startMap, startX, startY, startFacing, true);
 
     const onKeyDown = (event) => {
+      if (event.code === 'Tab') {
+        event.preventDefault();
+      }
+
       if (
         this.isInteracting ||
         DialogSystem.isOpen ||
         DialogSystem.isRecentlyClosed(this) ||
+        VigiaSystem.isPausedModal ||
         CutsceneSystem.isPlaying ||
         this.inMinigame ||
         this.isTransitioning
@@ -119,7 +136,8 @@ export class SescExploreScene extends Phaser.Scene {
       }
       if (this.time.now < this.inputCooldownUntil) return;
 
-      if (event.code === 'Escape') {
+      // Pausar / Inventário / Status: ESC ou TAB (conforme GDD Seção 2)
+      if (event.code === 'Escape' || event.code === 'Tab') {
         if (this.endOverlayObjects.length > 0) return;
         if (this.isPaused) {
           this.closePauseMenu();
@@ -130,8 +148,6 @@ export class SescExploreScene extends Phaser.Scene {
       }
 
       if (this.isPaused || this.endOverlayObjects.length > 0) return;
-
-      if (event.code === 'KeyE' && this.keys.q?.isDown) return;
 
       if (event.code === 'KeyE' || event.code === 'Enter') {
         this.handleInteract();
@@ -144,123 +160,127 @@ export class SescExploreScene extends Phaser.Scene {
       AudioSystem.stopMusic();
     });
 
-    // Inicia Cena 1 em quadrinhos no primeiro Novo Jogo
-    if (!this.saveState.flags?.prologueComicSeen && startMap === 'sesc_patio_central') {
-      this.time.delayedCall(250, async () => {
+    // Inicia Cena 1 (Abertura Cósmica de O Vigia) + Cena 2 (Lima no Banco + Tutorial de O Vigia)
+    const fl = this.saveState.flags || {};
+    if (!fl.prologueOpeningSeen && startMap === 'sesc_patio_central') {
+      this.time.delayedCall(220, async () => {
         if (!this.sys.isActive()) return;
         await CutsceneSystem.playPrologueComicIntro(this, this.player);
-        this.saveState.flags.prologueComicSeen = true;
+        this.saveState.flags.prologueOpeningSeen = true;
         SaveSystem.persist(this.saveState);
-        this.showStickyNoteHint();
         AudioSystem.playMusic(this, 'calm');
         this.refreshHud();
-      });
-    } else if (this.saveState.flags?.prologueCompleted && !this.saveState.flags?.ato1SkirmishDone && startMap === 'sesc_patio_central') {
-      this.player.combatUnlocked = true;
-      this.time.delayedCall(200, () => {
-        if (this.sys.isActive() && !this.inBattle) {
-          Cap1QuestController.startAto1Skirmish(this);
+
+        // Tutorial inicial de O Vigia (Cena 2)
+        await TriggerVigiaTutorial(this, 'intro_exploracao');
+        if (this.saveState.newGamePlus && SaveSystem.isVigiaUnlocked()) {
+          this.time.delayedCall(600, () => TriggerVigiaTutorial(this, 'ng_plus_vigia'));
         }
       });
-    } else {
-      const fl = this.saveState.flags || {};
-      if (
-        startMap === 'sesc_patio_central' &&
-        !fl.prologueCompleted &&
-        fl.talkedVitor &&
-        fl.talkedAlves &&
-        fl.talkedAndrey &&
-        fl.talkedQuadra
-      ) {
-        this.time.delayedCall(220, () => {
-          if (this.sys.isActive() && !this.inBattle) {
-            Cap1QuestController.checkMapEntryEvents(this, startMap);
-          }
-        });
-      }
+    } else if (fl.prologueCompleted && !fl.cena6SkirmishDone && startMap === 'sesc_patio_central') {
+      SaveSystem.unlockEp1Character(1);
+      this.player.unlockCharacter(1);
+      this.time.delayedCall(220, () => {
+        if (this.sys.isActive() && !this.inBattle) {
+          Cap1QuestController.startCena6Skirmish(this);
+        }
+      });
+    } else if (
+      startMap === 'sesc_patio_central' &&
+      !fl.prologueCompleted &&
+      fl.talkedMv &&
+      fl.talkedAlves &&
+      fl.talkedAndrey &&
+      fl.talkedQuadra
+    ) {
+      this.time.delayedCall(220, () => {
+        if (this.sys.isActive() && !this.inBattle) {
+          Cap1QuestController.checkMapEntryEvents(this, startMap);
+        }
+      });
     }
   }
 
-  showStickyNoteHint() {
-    this.clearStickyNote();
-    const bg = this.add
-      .rectangle(138, 34, 176, 26, PALETTE.BRIGHT_GOLD, 0.96)
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(10020);
-    const border = this.add
-      .rectangle(138, 34, 176, 26)
-      .setOrigin(0, 0)
-      .setStrokeStyle(1, PALETTE.DARK_GOLD, 1)
-      .setScrollFactor(0)
-      .setDepth(10021);
-    const t1 = UIBuilder.createText(this, 144, 38, 'WASD/Setas | Shift: Correr', {
-      color: PALETTE.BLACK,
-      depth: 10022,
-      shadow: false,
-    });
-    const t2 = UIBuilder.createText(this, 144, 48, 'E / Enter / [A]: Interagir', {
-      color: PALETTE.DARK_GOLD,
-      depth: 10022,
-      shadow: false,
-    });
-    this.stickyNoteObjects = [bg, border, t1, t2];
-
-    this.time.delayedCall(12000, () => {
-      if (this.sys.isActive()) this.clearStickyNote();
-    });
-  }
-
-  clearStickyNote() {
-    this.stickyNoteObjects.forEach((o) => o?.destroy?.());
-    this.stickyNoteObjects = [];
-  }
-
   // ===========================================================================
-  // HUD MINIMALISTA SNES (SEM POLUIÇÃO — HP E ITENS FICAM NO MENU [ESC/START])
+  // HUD 16-BIT SNES (PERSONAGEM ATIVO, BARRAS HP/ULT, ESQUADRÃO [1-7] E OBJETIVO)
   // ===========================================================================
   createHud() {
-    const hudDepth = 10000;
+    const d = 10000;
 
     this.hudBg = this.add
-      .rectangle(0, 0, GAME_WIDTH, 14, PALETTE.DARK_NAVY, 0.78)
+      .rectangle(0, 0, GAME_WIDTH, 24, PALETTE.DARK_NAVY, 0.88)
       .setOrigin(0, 0)
       .setScrollFactor(0)
-      .setDepth(hudDepth);
+      .setDepth(d);
 
     this.hudLine = this.add
-      .rectangle(0, 14, GAME_WIDTH, 1, PALETTE.WHITE, 0.35)
+      .rectangle(0, 24, GAME_WIDTH, 1, PALETTE.BRIGHT_GOLD, 0.48)
       .setOrigin(0, 0)
       .setScrollFactor(0)
-      .setDepth(hudDepth);
+      .setDepth(d);
 
-    this.areaTxt = UIBuilder.createText(this, 6, 3, 'Sesc', {
-      color: PALETTE.BRIGHT_GOLD,
-      originX: 0,
-      depth: hudDepth + 2,
+    this.hudPortrait = this.add
+      .sprite(12, 12, 'portraits_ep1', 0)
+      .setScale(0.62)
+      .setScrollFactor(0)
+      .setDepth(d + 2);
+
+    this.hudHeroName = UIBuilder.createText(this, 24, 2, 'M. Lima', {
+      color: PALETTE.CYAN,
+      depth: d + 2,
     });
-    this.objectiveTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 3, '', {
+
+    this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
+
+    this.hudHpTxt = UIBuilder.createText(this, 24, 13, 'HP 120/120', {
+      color: PALETTE.WHITE,
+      depth: d + 2,
+    });
+
+    this.hudSquadTxt = UIBuilder.createText(this, 166, 2, '', {
+      color: PALETTE.LIGHT_SILVER,
+      depth: d + 2,
+    });
+
+    this.hudBadgeTxt = UIBuilder.createText(this, 166, 13, '', {
+      color: PALETTE.BRIGHT_GOLD,
+      depth: d + 2,
+    });
+
+    this.areaTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 2, 'Sesc', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 1,
+      depth: d + 2,
+    });
+
+    this.objectiveTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 13, '', {
       color: PALETTE.CYAN,
       originX: 1,
-      depth: hudDepth + 2,
+      depth: d + 2,
     });
 
     this.promptBg = this.add
-      .rectangle(0, GAME_HEIGHT - 14, GAME_WIDTH, 14, PALETTE.BLACK, 0.75)
+      .rectangle(0, GAME_HEIGHT - 14, GAME_WIDTH, 14, PALETTE.BLACK, 0.8)
       .setOrigin(0, 0)
       .setScrollFactor(0)
-      .setDepth(hudDepth)
+      .setDepth(d)
       .setVisible(false);
     this.promptTxt = UIBuilder.createText(this, centerX(), GAME_HEIGHT - 11, '', {
       color: PALETTE.WHITE,
       originX: 0.5,
-      depth: hudDepth + 2,
+      depth: d + 2,
     });
     this.promptTxt.setVisible(false);
 
     this.hudObjects = [
       this.hudBg,
       this.hudLine,
+      this.hudPortrait,
+      this.hudHeroName,
+      this.hudBarsGfx,
+      this.hudHpTxt,
+      this.hudSquadTxt,
+      this.hudBadgeTxt,
       this.areaTxt,
       this.objectiveTxt,
       this.promptBg,
@@ -283,35 +303,56 @@ export class SescExploreScene extends Phaser.Scene {
 
     const f = this.saveState?.flags || {};
     if (!f.prologueCompleted) {
-      const friendsMet = [f.talkedVitor, f.talkedAlves, f.talkedAndrey].filter(Boolean).length;
-      if (friendsMet < 3) {
-        const falta = [];
-        if (!f.talkedVitor) falta.push('Vitor');
-        if (!f.talkedAlves) falta.push('Alves');
-        if (!f.talkedAndrey) falta.push('Andrey');
-        return `Faltam (${friendsMet}/3): ${falta[0]}`;
-      }
-      if (!f.talkedQuadra) return 'Vá à Quadra (leste) [E/A]';
+      if (!f.talkedMv) return 'Prólogo: Fale c/ Mv (Pátio Norte)';
+      if (!f.talkedAlves) return 'Prólogo: Fale c/ Alves (Jardim)';
+      if (!f.talkedAndrey) return 'Prólogo: Fale c/ Andrey (Área Cob.)';
+      if (!f.talkedQuadra) return 'Prólogo: Vá à Quadra (Acerola/Jason/Marya)';
       return 'Volte ao Pátio Central!';
     }
-    if (!f.ato1SkirmishDone) return 'Detenha o Fragmento (Patio)';
-    if (!f.blocoAWaveDone) return 'Bloco A: Lute e faça Ponte';
-    if (!f.ponteDesenhada) return '[E/A] Desenhar Ponte';
-    if (!f.alvesResgatado) return 'Proteja M. Alves (leste)';
-    if (!f.andreyResgatado) return 'Biblioteca: Salve Andrey';
-    if (!f.quadraTimeDone) return 'Quadra: Reúna o Time!';
-    if (!f.chapter1Complete) return 'Pátio: Chefe ou Missões';
-    return 'Cap. 1 Concluído — Explore!';
+    if (!f.cena6SkirmishDone) return 'Ato I: Enfrente O Fragmento!';
+    if (!f.acerolaUnlocked) return 'Cena 7: Depósito (Bloco A Oeste)';
+    if (!f.jasonUnlocked) return 'Cena 8: Quadra Coberta (Leste)';
+    if (!f.maryaUnlocked) return 'Cena 9: Lab. Informática (Bloco A)';
+    if (!f.alvesUnlocked) return 'Cena 10: Capela (Norte do Jardim)';
+    if (!f.mvUnlocked) return 'Cena 11: Biblioteca (Bloco A Norte)';
+    if (!f.chapter1Complete) return 'Ato III/IV: Missões ou Chefe no Pátio!';
+    return 'Ep. 1 Concluído — Modo Livre!';
   }
 
   refreshHud() {
     if (!this.player) return;
 
+    const def = this.player.getActiveDef();
+    this.hudPortrait.setTexture('portraits_ep1', def.portraitFrame ?? 0);
+    this.hudHeroName.setText(`[${def.numId}] ${def.shortName}`).setTint(def.accentColor);
+    this.hudHpTxt.setText(`HP ${this.player.hp}/${this.player.maxHp}  ULT ${Math.floor(this.player.ultimate)}%`);
+
+    this.hudBarsGfx.clear();
+    UIBuilder.drawBar(this.hudBarsGfx, 92, 4, 58, 5, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+    UIBuilder.drawBar(this.hudBarsGfx, 92, 10, 58, 4, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
+
+    // Pílula dos slots de troca rápida [1 a 7] (+ [8] no NG+)
+    if (this.player.combatUnlocked) {
+      const maxSlots = this.player.party[8]?.unlocked ? 8 : 7;
+      const slotsStr = [];
+      for (let i = 1; i <= maxSlots; i += 1) {
+        const s = this.player.party[i];
+        if (i === this.player.activeCharNum) slotsStr.push(`<${i}>`);
+        else if (s?.unlocked) slotsStr.push(`${i}`);
+        else slotsStr.push('-');
+      }
+      this.hudSquadTxt.setText(`TIME: ${slotsStr.join(' ')}`).setTint(PALETTE.CREAM);
+    } else {
+      this.hudSquadTxt.setText('MODO PACÍFICO').setTint(PALETTE.LIGHT_SILVER);
+    }
+
+    const badge = this.player.getStatusBadgeText();
+    this.hudBadgeTxt.setText(badge || (this.player.combatUnlocked ? def.shortWeapon : 'Caderno & Lápis'));
+
     this.areaTxt.setText(this.currentMap?.title || 'Sesc');
-    const bossLowHp = this.enemies.some((e) => e.alive && e.isFinalBoss && e.hp <= e.maxHp * 0.14);
-    const ultReady = this.player.ultimate >= 100 || bossLowHp;
-    if (this.inBattle && ultReady) {
-      this.objectiveTxt.setText('ULT PRONTO! [R / RT]').setTint(PALETTE.BRIGHT_GOLD);
+    const bossReady = this.enemies.some((e) => e.alive && e.isFinalBoss && e.awaitingUltimateFinish);
+    if (this.inBattle && (this.player.ultimate >= 100 || bossReady)) {
+      this.objectiveTxt.setText('ULTIMATE PRONTA! PRESSIONE [R]!').setTint(PALETTE.BRIGHT_GOLD);
     } else {
       this.objectiveTxt.setText(this.getCurrentObjectiveText()).setTint(PALETTE.CYAN);
     }
@@ -322,9 +363,9 @@ export class SescExploreScene extends Phaser.Scene {
       this.promptBg.setVisible(true);
       this.promptTxt.setVisible(true);
       if (GamepadSystem.isConnected()) {
-        this.promptTxt.setText('[X]Atq [Y]Pes [B]Esq [RB]Esc [RT]Ult [Start]Menu');
+        this.promptTxt.setText('[X]Leve [Y]Pes [B]Esq [RB]Hab [RT]Ult [LT]Trocar [Start]Menu');
       } else {
-        this.promptTxt.setText('[Z]Atq [X]Pes [C]Esq [V]Esc [R]Ult [Esc]Menu');
+        this.promptTxt.setText('[Z]Leve [X]Pes [C]Esq [V]Hab/Parry [R]Ult [1-7]Trocar [ESC/TAB]Menu');
       }
       this.promptTxt.setTint(PALETTE.BRIGHT_GOLD);
       return;
@@ -345,8 +386,57 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   // ===========================================================================
-  // CONSTRUÇÃO DOS 8 MAPAS DO SESC + PONTE DINÂMICA + IPÊS AMARELOS
+  // SISTEMA DE CÂMERA & PARALLAX EM 4 CAMADAS + CARREGAMENTO DE MAPAS
   // ===========================================================================
+  setupParallaxBackdrop(mapData, worldW, flags) {
+    this.parallaxLayers = [];
+    if (!mapData.isExterior) return;
+
+    const isInvaded = Boolean(flags.prologueCompleted && !flags.chapter1Complete);
+
+    // Camada 1: Céu / Nuvens Alaranjadas-Roxas / Fendas Dimensionais (scrollFactor lento)
+    const skyStrip = this.add
+      .tileSprite(0, 24, GAME_WIDTH, 42, 'ep1_clouds_sunset')
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setAlpha(isInvaded ? 0.42 : 0.3)
+      .setTint(isInvaded ? PALETTE.NEON_VIOLET : 0xffffff)
+      .setDepth(1);
+    this.mapGroup.add(skyStrip);
+    this.parallaxLayers.push({ sprite: skyStrip, factorX: 0.14, autoDrift: 3.5 });
+
+    if (isInvaded) {
+      // Fendas verticais sutis no céu da Camada 1 durante a invasão
+      const skyRift = this.add
+        .rectangle(centerX() + 78, 38, 3, 24, PALETTE.NEON_VIOLET, 0.5)
+        .setScrollFactor(0)
+        .setDepth(1.2);
+      this.tweens.add({ targets: skyRift, alpha: 0.15, scaleX: 2.2, yoyo: true, repeat: -1, duration: 640 });
+      this.mapGroup.add(skyRift);
+    }
+
+    // Camada 2: Horizonte / Silhueta de Árvores do Sesc (scrollFactor intermediário)
+    const horizonStrip = this.add
+      .tileSprite(0, 24, GAME_WIDTH, 26, 'ep1_horizon_trees')
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setAlpha(0.24)
+      .setDepth(1.4);
+    this.mapGroup.add(horizonStrip);
+    this.parallaxLayers.push({ sprite: horizonStrip, factorX: 0.32, autoDrift: 0 });
+  }
+
+  updateParallax(delta) {
+    if (!this.parallaxLayers?.length) return;
+    const camX = this.cameras.main.scrollX;
+    const dt = delta / 1000;
+    this.parallaxLayers.forEach((layer) => {
+      if (!layer.sprite?.active) return;
+      layer.driftAcc = (layer.driftAcc || 0) + layer.autoDrift * dt;
+      layer.sprite.tilePositionX = camX * layer.factorX + layer.driftAcc;
+    });
+  }
+
   loadMap(mapId, spawnX, spawnY, facing = 'down', isInitialLoad = false, skipEntryEvents = false) {
     const mapData = SESC_MAPS[mapId] || SESC_MAPS.sesc_patio_central;
     this.currentMap = mapData;
@@ -359,6 +449,12 @@ export class SescExploreScene extends Phaser.Scene {
     this.waterTiles = [];
     this.wasInWater = false;
 
+    if (this.activeHologramClone) {
+      this.activeHologramClone.sprite?.destroy?.();
+      this.activeHologramClone.ring?.destroy?.();
+      this.activeHologramClone = null;
+    }
+
     this.enemies.forEach((e) => e.destroy?.());
     this.enemies = [];
     this.allies.forEach((a) => a.destroy?.());
@@ -367,7 +463,6 @@ export class SescExploreScene extends Phaser.Scene {
     this.projectiles = [];
     this.inBattle = false;
     this.activeEncounter = null;
-    this.alvesDefenseTriggered = false;
 
     const rows = mapData.grid.length;
     const cols = mapData.grid[0].length;
@@ -375,40 +470,27 @@ export class SescExploreScene extends Phaser.Scene {
     const worldH = rows * TILE_SIZE;
 
     const flags = this.saveState.flags || {};
+    const isInvaded = Boolean(flags.prologueCompleted && !flags.chapter1Complete);
+
     this.cameras.main.setBackgroundColor(
-      mapData.isExterior
-        ? (flags.prologueCompleted ? PALETTE.DARK_PURPLE : PALETTE.SKY_TOP)
-        : PALETTE.BLACK
+      mapData.isExterior ? (isInvaded ? PALETTE.DARK_PURPLE : PALETTE.SKY_TOP) : PALETTE.BLACK
     );
     this.physics.world.setBounds(0, 0, worldW, worldH);
     this.cameras.main.setBounds(0, 0, worldW, worldH);
 
+    // Camada 3: Arquitetura do Sesc (cenário dedicado ou tileset 16x16)
     const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey));
     const isBlocoCGaleria = !hasCustomBg && mapData.id === 'bloco_c_galeria';
-    const isCustomBlocoCRoom = !hasCustomBg && SescRoomRenderer.isCustomRoom(mapData.id);
+    const isCustomRoom = !hasCustomBg && SescRoomRenderer.isCustomRoom(mapData.id);
+
     if (hasCustomBg) {
-      let renderKey = mapData.customBgKey;
-      if (mapData.customBgCrop) {
-        const croppedKey = `${mapData.customBgKey}_cropped`;
-        if (!this.textures.exists(croppedKey)) {
-          const srcImg = this.textures.get(mapData.customBgKey).getSourceImage();
-          const sw = srcImg.width;
-          const sh = srcImg.height;
-          const sy = Math.round(sh * (mapData.customBgCrop.top || 0));
-          const ch = Math.round(sh * (1 - (mapData.customBgCrop.top || 0) - (mapData.customBgCrop.bottom || 0)));
-          const cTex = this.textures.createCanvas(croppedKey, sw, ch);
-          cTex.getContext().drawImage(srcImg, 0, sy, sw, ch, 0, 0, sw, ch);
-          cTex.refresh();
-        }
-        renderKey = croppedKey;
-      }
       const customBg = this.add
-        .image(0, 0, renderKey)
+        .image(0, 0, mapData.customBgKey)
         .setOrigin(0, 0)
         .setDisplaySize(worldW, worldH)
         .setDepth(0);
       this.mapGroup.add(customBg);
-    } else if (isCustomBlocoCRoom) {
+    } else if (isCustomRoom) {
       const roomTexKey = SescRoomRenderer.ensureRoomTexture(this, mapData.id);
       const roomBg = this.add
         .image(0, 0, roomTexKey)
@@ -418,13 +500,14 @@ export class SescExploreScene extends Phaser.Scene {
       this.mapGroup.add(roomBg);
     } else if (isBlocoCGaleria) {
       const galTexKey = SescRoomRenderer.ensureBlocoCGaleriaTexture(this, mapData);
-      const galBg = this.add
-        .image(0, 0, galTexKey)
-        .setOrigin(0, 0)
-        .setDepth(0);
+      const galBg = this.add.image(0, 0, galTexKey).setOrigin(0, 0).setDepth(0);
       this.mapGroup.add(galBg);
     }
 
+    // Camadas 1 & 2 de Parallax no topo das áreas externas
+    this.setupParallaxBackdrop(mapData, worldW, flags);
+
+    // Camada 4: Chão físico, colisões, pontes desenhadas e árvores
     for (let r = 0; r < rows; r += 1) {
       for (let c = 0; c < cols; c += 1) {
         const rawTile = mapData.grid[r][c];
@@ -434,18 +517,15 @@ export class SescExploreScene extends Phaser.Scene {
 
         let tileIdx = rawTile === -39 ? 12 : rawTile;
         if (tileIdx === 36 && (!flags.prologueCompleted || flags.ponteDesenhada || flags.chapter1Complete)) {
-          // Sem fenda durante o Prólogo ou após desenhar a Ponte / concluir Cap. 1
           tileIdx = 34;
         } else if (isBridgePos && flags.ponteDesenhada) {
           tileIdx = 37;
         }
 
         let tileSprite = null;
-        if (!hasCustomBg && !isBlocoCGaleria && !isCustomBlocoCRoom) {
+        if (!hasCustomBg && !isBlocoCGaleria && !isCustomRoom) {
           tileSprite = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
           this.mapGroup.add(tileSprite);
-
-          // Copas de árvores comuns (13) e Ipês Amarelos (39)
           if (rawTile === -39 || tileIdx === 12) {
             const canopyFrame = rawTile === -39 ? 39 : 13;
             const canopy = this.add.image(px, py - 16, 'sesc_topdown', canopyFrame).setDepth(py + 22);
@@ -453,22 +533,8 @@ export class SescExploreScene extends Phaser.Scene {
           }
         }
 
-        // Água com física e ondas animadas na Piscina (funciona com ou sem arte dedicada!)
         if (mapData.id === 'piscina_sesc' && tileIdx === 24) {
           this.waterTiles.push({ x: px, y: py });
-          if ((r + c) % 3 === 0) {
-            const wave = this.add.rectangle(px, py, 8, 2, PALETTE.WHITE, 0.28).setDepth(1);
-            this.tweens.add({
-              targets: wave,
-              x: px + 4,
-              alpha: 0.06,
-              yoyo: true,
-              repeat: -1,
-              duration: 950 + ((r * 7 + c * 13) % 400),
-              ease: 'Sine.easeInOut',
-            });
-            this.mapGroup.add(wave);
-          }
         }
 
         if (SOLID_TILES.has(tileIdx)) {
@@ -486,50 +552,25 @@ export class SescExploreScene extends Phaser.Scene {
     }
     this.wallBodies.refresh();
 
-    // Fenda roxa decorativa no centro do Pátio após início do Cap. 1
-    if (mapData.id === 'sesc_patio_central' && flags.prologueCompleted && !flags.chapter1Complete) {
+    // Fenda dimensional pulsante no centro do Pátio durante o Capítulo 1
+    if (mapData.id === 'sesc_patio_central' && isInvaded) {
       const aura = this.add.circle(272, 176, 26, PALETTE.NEON_VIOLET, 0.28).setDepth(2);
-      aura.setStrokeStyle(1, PALETTE.BRIGHT_PURPLE, 0.85);
+      aura.setStrokeStyle(1.5, PALETTE.BRIGHT_PURPLE, 0.9);
       this.mapGroup.add(aura);
     }
 
-    // Partículas sutis de ambiente + Iluminação atmosférica estilo GBA (Minish Cap / Golden Sun)
+    // Iluminação atmosférica (Entardecer no Prólogo / Crepúsculo Roxo na Invasão)
     if (mapData.isExterior) {
-      const sunTint = flags.prologueCompleted ? PALETTE.BRIGHT_PURPLE : PALETTE.BRIGHT_GOLD;
+      const sunTint = isInvaded ? PALETTE.BRIGHT_PURPLE : PALETTE.BRIGHT_GOLD;
       const atmo = this.add
-        .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, sunTint, flags.prologueCompleted ? 0.08 : 0.05)
+        .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, sunTint, isInvaded ? 0.1 : 0.05)
         .setOrigin(0, 0)
         .setScrollFactor(0)
         .setDepth(9500);
       this.mapGroup.add(atmo);
-
-      // Raios de sol diagonais sutis
-      const rayGfx = this.add.graphics().setScrollFactor(0).setDepth(9501);
-      rayGfx.fillStyle(flags.prologueCompleted ? PALETTE.NEON_VIOLET : PALETTE.CREAM, 0.05);
-      rayGfx.fillTriangle(40, 0, 110, 0, 20, GAME_HEIGHT);
-      rayGfx.fillTriangle(210, 0, 290, 0, 160, GAME_HEIGHT);
-      this.mapGroup.add(rayGfx);
-
-      const pColor = flags.prologueCompleted ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_GOLD;
-      for (let i = 0; i < 12; i += 1) {
-        const px = Phaser.Math.Between(24, Math.max(48, worldW - 24));
-        const py = Phaser.Math.Between(24, Math.max(48, worldH - 24));
-        const leaf = this.add.rectangle(px, py, 2, 2, pColor, 0.6).setDepth(9000);
-        this.tweens.add({
-          targets: leaf,
-          x: px + Phaser.Math.Between(-18, 18),
-          y: py + Phaser.Math.Between(14, 34),
-          alpha: 0.1,
-          yoyo: true,
-          repeat: -1,
-          duration: Phaser.Math.Between(2200, 3800),
-          ease: 'Sine.easeInOut',
-        });
-        this.mapGroup.add(leaf);
-      }
     }
 
-    // Placas informativas
+    // Placas indicativas do campus
     (mapData.signs || []).forEach((s) => {
       const signSpr = this.add.sprite(s.x, s.y, 'props_objects', 4).setDepth(s.y);
       const txt = UIBuilder.createText(this, s.x, s.y - 16, s.text, {
@@ -543,53 +584,22 @@ export class SescExploreScene extends Phaser.Scene {
       if (txt.shadow) this.mapGroup.add(txt.shadow);
     });
 
-    // Proteção anti-stuck: garante que o jogador nunca spawne dentro de parede/telhado (mesmo em saves antigos!)
-    const spawnCol = Math.floor(spawnX / TILE_SIZE);
-    const spawnRow = Math.floor(spawnY / TILE_SIZE);
-    const spawnTile = mapData.grid[spawnRow]?.[spawnCol];
-    let safeSpawned = false;
-    
-    if (spawnTile === undefined || SOLID_TILES.has(spawnTile)) {
-      if (mapData.id === 'sesc_patio_central') {
-        spawnX = 240;
-        spawnY = 210;
-        safeSpawned = true;
-      } else {
-        outer: for (let r = 2; r < rows - 2; r += 1) {
-          for (let c = 2; c < cols - 2; c += 1) {
-            if (!SOLID_TILES.has(mapData.grid[r][c])) {
-              spawnX = c * TILE_SIZE + 8;
-              spawnY = r * TILE_SIZE + 8;
-              safeSpawned = true;
-              break outer;
-            }
-          }
-        }
-      }
-    }
-    
-    // Fallback: se nenhuma posição segura foi encontrada, usar o centro do mapa
-    if (!safeSpawned) {
-      const centerCol = Math.floor(cols / 2);
-      const centerRow = Math.floor(rows / 2);
-      spawnX = centerCol * TILE_SIZE + 8;
-      spawnY = centerRow * TILE_SIZE + 8;
-    }
+    // Garantia de spawn seguro em piso caminhável
+    const safePos = this.findSafeWalkablePos(spawnX, spawnY);
+    spawnX = safePos.x;
+    spawnY = safePos.y;
 
-    // Cria ou reposiciona Marcelo Lima
     if (!this.player) {
       this.player = new PlayerTopDown(this, spawnX, spawnY, this.heroData, {
-        hp: this.saveState.hp,
-        maxHp: this.saveState.maxHp,
-        ink: this.saveState.ink ?? 100,
-        maxInk: this.saveState.maxInk ?? 100,
+        activeCharNum: this.saveState.activeCharNum || 1,
+        party: this.saveState.party,
         ultimate: this.saveState.ultimate ?? 0,
         potions: this.saveState.potions ?? 2,
-        isotonicos: this.saveState.isotonicos ?? 1,
+        isotonicos: this.saveState.isotonicos ?? 0,
         salgados: this.saveState.salgados ?? 1,
         cafes: this.saveState.cafes ?? 1,
         equipment: this.saveState.equipment || {},
-        combatUnlocked: Boolean(flags.prologueCompleted),
+        combatUnlocked: Boolean(flags.prologueCompleted || this.saveState.newGamePlus),
         facing,
       });
       this.playerCollider = this.physics.add.collider(this.player.sprite, this.wallBodies);
@@ -599,7 +609,7 @@ export class SescExploreScene extends Phaser.Scene {
       this.player.sprite.body.setVelocity(0, 0);
       this.player.setDirection(facing);
       this.player.playAction('idle', true);
-      this.player.combatUnlocked = Boolean(flags.prologueCompleted);
+      this.player.combatUnlocked = Boolean(flags.prologueCompleted || this.saveState.newGamePlus);
     }
 
     this.cameras.main.startFollow(this.player.sprite, true, 0.16, 0.16);
@@ -608,19 +618,17 @@ export class SescExploreScene extends Phaser.Scene {
     this.saveState.areaId = mapData.id;
     this.saveState.facing = facing;
     this.saveState.position = { x: spawnX, y: spawnY };
-
     if (!isInitialLoad) {
       SaveSystem.persist(this.saveState);
     }
 
-    AudioSystem.playMusic(this, flags.prologueCompleted ? 'corrupted' : 'calm');
+    // Trilha Chiptune Dinâmica: Exploração Pacífica vs Tensão/Alerta
+    AudioSystem.playMusic(this, isInvaded ? 'corrupted' : 'calm');
     this.refreshHud();
     this.updateBottomPrompt();
 
     if (!skipEntryEvents) {
-      if (!isInitialLoad) {
-        Cap1QuestController.checkMapEntryEvents(this, mapData.id);
-      } else if (flags.ato1SkirmishDone) {
+      if (!isInitialLoad || flags.cena6SkirmishDone) {
         Cap1QuestController.checkMapEntryEvents(this, mapData.id);
       }
     }
@@ -630,7 +638,6 @@ export class SescExploreScene extends Phaser.Scene {
     this.npcs.forEach((n) => {
       n.sprite?.destroy?.();
       n.badge?.destroy?.();
-      n.nameTxt?.destroy?.();
     });
     this.npcs = [];
 
@@ -648,202 +655,157 @@ export class SescExploreScene extends Phaser.Scene {
     const mapData = this.currentMap;
     const flags = this.saveState.flags || {};
 
-    // 1. Interativos base do mapa
+    // 1. Props e itens interativos do mapa
     (mapData.interactables || []).forEach((item) => {
-      if (item.requiresFlag && !flags[item.requiresFlag]) return;
-      if (item.id === 'nota_grimorio' && flags.notaGrimorioColetada) return;
-      if (item.id === 'ponte_rascunho' && (flags.ponteDesenhada || !flags.ato1SkirmishDone)) return;
+      if (item.id === 'nota_grimorio') {
+        // Item Coletável #1 cai no chão após conversar com Mv no Encontro 1!
+        if (!flags.talkedMv || flags.notaRasgadaColetada) return;
+      } else if (item.requiresFlag && !flags[item.requiresFlag]) {
+        return;
+      }
+      if (item.id === 'ponte_rascunho' && (flags.ponteDesenhada || !flags.cena6SkirmishDone)) return;
       if ((item.type === 'potion' || item.type === 'salgado' || item.type === 'cafe') && flags.collectedItems?.includes(item.id)) return;
 
       this.spawnInteractableProp(item);
     });
 
-    // 2. Interativos dinâmicos do Capítulo 1 (Ato II Biblioteca & Ato III Secundárias)
-    if (flags.ato1SkirmishDone) {
-      if (mapData.id === 'sesc_norte_jardim') {
-        if (!flags.paginasArranhadas?.includes('patio_norte')) {
-          this.spawnInteractableProp({
-            id: 'pagina_patio_norte',
-            type: 'scratched_page',
-            pageId: 'patio_norte',
-            frame: 14,
-            x: 116,
-            y: 174,
-            prompt: '[E] Página Arranhada',
-          });
-        }
-        if (!flags.orbesMemoria?.includes('orbe_2')) {
-          this.spawnInteractableProp({
-            id: 'orbe_2',
-            type: 'memory_orb',
-            orbId: 'orbe_2',
-            frame: 6,
-            x: 354,
-            y: 176,
-            prompt: '[E] Orbe de Memória',
-          });
-        }
+    // 2. Missões Secundárias do Ato III (após Cena 6)
+    if (flags.cena6SkirmishDone) {
+      // Missão Secundária 1: 3 Páginas Rasgadas do Caderno de Lima
+      if (mapData.id === 'sesc_norte_jardim' && !(flags.paginasCaderno || []).includes('patio_norte')) {
+        this.spawnInteractableProp({
+          id: 'pagina_patio_norte',
+          type: 'scratched_page',
+          pageId: 'patio_norte',
+          frame: 14,
+          x: 118,
+          y: 174,
+          prompt: '[E] Página Rasgada (1/3)',
+        });
       }
-
-      if (mapData.id === 'cantina' && !flags.paginasArranhadas?.includes('cantina')) {
+      if (mapData.id === 'cantina' && !(flags.paginasCaderno || []).includes('cantina')) {
         this.spawnInteractableProp({
           id: 'pagina_cantina',
           type: 'scratched_page',
           pageId: 'cantina',
           frame: 14,
           x: 144,
-          y: 168,
-          prompt: '[E] Página Arranhada',
+          y: 166,
+          prompt: '[E] Página Rasgada (2/3)',
+        });
+      }
+      if (mapData.id === 'vestiario' && !(flags.paginasCaderno || []).includes('vestiario')) {
+        this.spawnInteractableProp({
+          id: 'pagina_vestiario',
+          type: 'scratched_page',
+          pageId: 'vestiario',
+          frame: 14,
+          x: 204,
+          y: 166,
+          prompt: '[E] Página Rasgada (3/3)',
         });
       }
 
-      if (mapData.id === 'vestiario') {
-        if (!flags.paginasArranhadas?.includes('vestiario')) {
-          this.spawnInteractableProp({
-            id: 'pagina_vestiario',
-            type: 'scratched_page',
-            pageId: 'vestiario',
-            frame: 14,
-            x: 204,
-            y: 168,
-            prompt: '[E] Página Arranhada',
-          });
-        }
-        if (!flags.orbesMemoria?.includes('orbe_1')) {
-          this.spawnInteractableProp({
-            id: 'orbe_1',
-            type: 'memory_orb',
-            orbId: 'orbe_1',
-            frame: 6,
-            x: 84,
-            y: 168,
-            prompt: '[E] Orbe de Memória',
-          });
-        }
-      }
-
-      if (mapData.id === 'biblioteca') {
-        if (flags.alvesResgatado && !flags.andreyResgatado) {
-          const bibPages = [
-            { id: 'bib_pag_1', x: 68, y: 96 },
-            { id: 'bib_pag_2', x: 316, y: 96 },
-            { id: 'bib_pag_3', x: 294, y: 210 },
-          ];
-          bibPages.forEach((bp) => {
-            if (!flags.bibliotecaPaginas?.includes(bp.id)) {
-              this.spawnInteractableProp({
-                id: bp.id,
-                type: 'bib_page',
-                frame: 14,
-                x: bp.x,
-                y: bp.y,
-                prompt: '[E] Página da Biblioteca',
-              });
-            }
-          });
-        }
-
-        if (!flags.orbesMemoria?.includes('orbe_3')) {
-          this.spawnInteractableProp({
-            id: 'orbe_3',
-            type: 'memory_orb',
-            orbId: 'orbe_3',
-            frame: 6,
-            x: 64,
-            y: 212,
-            prompt: '[E] Orbe de Memória',
-          });
-        }
-      }
-
-      // 6 Fendas de Lore do Sesc (Expandem a duração e a história do Multiverso!)
-      const loreRiftsByMap = {
-        teatro_sesc: { id: 'lore_teatro', x: 192, y: 120, label: 'Fenda do Teatro' },
-        piscina_sesc: { id: 'lore_piscina', x: 208, y: 210, label: 'Fenda da Piscina' },
-        horta_sesc: { id: 'lore_horta', x: 192, y: 120, label: 'Fenda da Horta' },
-        terraco_sesc: { id: 'lore_terraco', x: 192, y: 120, label: 'Fenda do Terraço' },
-        atelie_artes: { id: 'lore_atelie', x: 160, y: 112, label: 'Fenda do Ateliê' },
-        bloco_c_galeria: { id: 'lore_bloco_c', x: 420, y: 96, label: 'Fenda do Bloco C' },
-      };
-      const rift = loreRiftsByMap[mapData.id];
-      if (rift && !(flags.loreRiftsClosed || []).includes(rift.id)) {
+      // Missão Secundária 3: 3 Orbes de Memória Instáveis (desafio de 45s!)
+      if (mapData.id === 'vestiario' && !(flags.orbesMemoria || []).includes('orbe_1')) {
         this.spawnInteractableProp({
-          id: rift.id,
-          type: 'lore_rift',
-          riftId: rift.id,
+          id: 'orbe_1',
+          type: 'memory_orb',
+          orbId: 'orbe_1',
           frame: 6,
-          x: rift.x,
-          y: rift.y,
-          prompt: `[E] ${rift.label}`,
+          x: 84,
+          y: 166,
+          prompt: '[E] Orbe de Memória #1 (45s)',
+        });
+      }
+      if (mapData.id === 'sesc_norte_jardim' && !(flags.orbesMemoria || []).includes('orbe_2')) {
+        this.spawnInteractableProp({
+          id: 'orbe_2',
+          type: 'memory_orb',
+          orbId: 'orbe_2',
+          frame: 6,
+          x: 354,
+          y: 176,
+          prompt: '[E] Orbe de Memória #2 (45s)',
+        });
+      }
+      if (mapData.id === 'biblioteca' && flags.mvUnlocked && !(flags.orbesMemoria || []).includes('orbe_3')) {
+        this.spawnInteractableProp({
+          id: 'orbe_3',
+          type: 'memory_orb',
+          orbId: 'orbe_3',
+          frame: 6,
+          x: 68,
+          y: 206,
+          prompt: '[E] Orbe de Memória #3 (45s)',
         });
       }
     }
 
-    // 3. NPCs da Trama Principal
+    // 3. NPCs da Trama Principal (Prólogo vs Capítulo 1)
     if (!flags.prologueCompleted) {
       if (mapData.id === 'sesc_norte_jardim') {
-        this.spawnStoryNpc('vitor_norte', 'Marcelo Vitor', 'npc_marcelo_vitor', 106, 84, !flags.talkedVitor);
-        this.spawnStoryNpc('alves_jardim', 'Marcelo Alves', 'npc_marcelo_alves', 222, 96, !flags.talkedAlves);
+        if (!flags.talkedMv) {
+          this.spawnStoryNpc('mv_norte', 'Mv', 'hero_mv', 106, 84, true);
+        }
+        this.spawnStoryNpc('alves_jardim', 'Seminarista Alves', 'hero_alves', 222, 96, !flags.talkedAlves);
       } else if (mapData.id === 'area_coberta') {
-        this.spawnStoryNpc('andrey_coberta', 'Andrey', 'npc_andrey', 206, 98, !flags.talkedAndrey);
+        this.spawnStoryNpc('andrey_coberta', 'Andrey', 'hero_andrey', 206, 98, !flags.talkedAndrey);
       } else if (mapData.id === 'quadra_sesc') {
-        this.spawnStoryNpc('quadra_amigos', 'Vitor', 'npc_vitor', 230, 128, !flags.talkedQuadra);
-        this.spawnDecorativeNpc('npc_marcos', 248, 156);
-        this.spawnDecorativeNpc('npc_felipe', 190, 142);
+        this.spawnStoryNpc('quadra_amigos', 'Acerola, Jason e Marya', 'hero_acerola', 228, 128, !flags.talkedQuadra);
+        this.spawnDecorativeNpc('hero_jason', 254, 152);
+        this.spawnDecorativeNpc('hero_marya', 196, 84);
       }
     } else {
-      if (mapData.id === 'corredores_bloco_a' && flags.ato1SkirmishDone) {
-        this.spawnStoryNpc('alves_corredor', 'Marcelo Alves', 'npc_marcelo_alves', 324, 116, !flags.alvesResgatado);
+      // Missão Secundária 2 na Quadra Coberta: Seminarista Alves & Jason Krueger
+      if (mapData.id === 'quadra_sesc' && flags.jasonUnlocked && flags.alvesUnlocked && !flags.chapter1Complete) {
+        this.spawnStoryNpc('missao2_resenha_npc', 'Alves & Jason (Treino Combo)', 'hero_alves', 184, 140, !flags.missao2ResenhaDone);
+        this.spawnDecorativeNpc('hero_jason', 214, 144);
       }
-      if (mapData.id === 'biblioteca' && flags.alvesResgatado && !flags.andreyResgatado) {
-        this.spawnDecorativeNpc('npc_andrey', 192, 126);
-      }
-      if (mapData.id === 'quadra_sesc' && flags.quadraTimeDone && !flags.chapter1Complete) {
-        this.spawnStoryNpc('felipe_parry_quest', 'Felipe', 'npc_felipe', 160, 140, !flags.escudoPerfeitoDone);
-      }
-      if (mapData.id === 'sesc_patio_central' && flags.quadraTimeDone && !flags.chapter1Complete) {
-        this.spawnStoryNpc('final_boss_trigger', 'Batalha Final', 'npc_vitor', 272, 200, true);
+
+      // Gatilho do Confronto Final contra O Fragmento no Pátio Central (Cena 12)
+      if (mapData.id === 'sesc_patio_central' && flags.mvUnlocked && !flags.chapter1Complete) {
+        this.spawnStoryNpc('final_boss_trigger', 'O Fragmento (Batalha Final)', 'boss_fragmento', 272, 184, true);
       }
     }
 
-    // 4. NPCs Aleatórios do Sesc (Campus vivo!)
+    // 4. Calouros protegidos na Capela (Cena 10) e estudantes pelo campus
+    if (mapData.id === 'capela_patio' && flags.prologueCompleted && !flags.chapter1Complete) {
+      this.spawnDecorativeNpc('npc_random', 96, 174);
+      this.spawnDecorativeNpc('npc_random', 224, 174);
+    }
+
     const randomList = RANDOM_NPCS_BY_MAP[mapData.id] || [];
     randomList.forEach((npcCfg) => {
       if (npcCfg.onlyInPrologue && flags.prologueCompleted) return;
-      if (npcCfg.onlyInChapter1 && !flags.ato1SkirmishDone) return;
+      if (npcCfg.onlyInChapter1 && !flags.cena6SkirmishDone) return;
       this.spawnRandomNpc(npcCfg);
     });
   }
 
   spawnInteractableProp(item) {
     const frame = item.type === 'crystal' ? 5 : (item.frame ?? 0);
+    const labelPrompt = item.id === 'nota_grimorio' ? '[E] Nota Rasgada' : item.prompt;
     const sprite = this.add.sprite(item.x, item.y, 'props_objects', frame).setDepth(item.y);
-    if (item.type === 'crystal') {
-      sprite.setTint(PALETTE.CYAN);
-    } else if (item.type === 'memory_orb') {
-      sprite.setTint(PALETTE.NEON_VIOLET);
-    }
+    if (item.type === 'crystal') sprite.setTint(PALETTE.CYAN);
+    else if (item.type === 'memory_orb') sprite.setTint(PALETTE.NEON_VIOLET);
 
     let glow = null;
-    if (item.type === 'crystal' || item.type === 'memory_orb' || item.type === 'scratched_page' || item.type === 'bib_page' || item.type === 'bridge') {
-      glow = this.add
-        .circle(item.x, item.y, 10, item.type === 'memory_orb' ? PALETTE.NEON_VIOLET : PALETTE.CYAN, 0.22)
-        .setDepth(item.y - 1);
+    if (['crystal', 'memory_orb', 'scratched_page', 'bridge', 'note'].includes(item.type)) {
+      const gColor = item.type === 'memory_orb' || item.type === 'note' ? PALETTE.NEON_VIOLET : PALETTE.CYAN;
+      glow = this.add.circle(item.x, item.y, 10, gColor, 0.24).setDepth(item.y - 1);
       this.tweens.add({
         targets: [sprite, glow],
         y: '-=2',
         yoyo: true,
         repeat: -1,
-        duration: 850,
+        duration: 820,
       });
     }
 
-    this.interactables.push({ ...item, sprite, glow });
+    this.interactables.push({ ...item, prompt: labelPrompt, sprite, glow });
   }
 
-  /**
-   * Garante que nenhum NPC spawne em cima de telhados, paredes, mesas, bancos ou estantes.
-   */
   findSafeWalkablePos(x, y) {
     const grid = this.currentMap?.grid;
     if (!grid) return { x, y };
@@ -877,23 +839,17 @@ export class SescExploreScene extends Phaser.Scene {
 
   spawnStoryNpc(id, name, spriteKey, x, y, showBadge = false) {
     const safe = this.findSafeWalkablePos(x, y);
-    x = safe.x;
-    y = safe.y;
-    const sprite = this.add.sprite(x, y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(y);
+    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(safe.y);
     if (this.anims.exists(`${spriteKey}_down_idle`)) {
       sprite.play(`${spriteKey}_down_idle`);
+    } else if (this.anims.exists(`${spriteKey}_idle`)) {
+      sprite.play(`${spriteKey}_idle`);
     }
 
     let badge = null;
     if (showBadge) {
-      badge = this.add.sprite(x, y - 34, 'props_objects', 7).setDepth(y + 10);
-      this.tweens.add({
-        targets: badge,
-        y: badge.y - 3,
-        yoyo: true,
-        repeat: -1,
-        duration: 500,
-      });
+      badge = this.add.sprite(safe.x, safe.y - 36, 'props_objects', 7).setDepth(safe.y + 10);
+      this.tweens.add({ targets: badge, y: badge.y - 3, yoyo: true, repeat: -1, duration: 480 });
     }
 
     this.npcs.push({ id, name, kind: 'story', sprite, badge, lines: null });
@@ -901,9 +857,7 @@ export class SescExploreScene extends Phaser.Scene {
 
   spawnDecorativeNpc(spriteKey, x, y) {
     const safe = this.findSafeWalkablePos(x, y);
-    x = safe.x;
-    y = safe.y;
-    const sprite = this.add.sprite(x, y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(y);
+    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(safe.y);
     if (this.anims.exists(`${spriteKey}_down_idle`)) {
       sprite.play(`${spriteKey}_down_idle`);
     }
@@ -937,7 +891,6 @@ export class SescExploreScene extends Phaser.Scene {
     this.npcs.forEach((n) => {
       if (n.kind !== 'random' || !n.patrol || n.patrol.length < 2 || !n.sprite?.active) return;
       n.sprite.setDepth(n.sprite.y);
-
       if (time < n.waitUntil) return;
 
       const target = n.patrol[n.patrolIdx];
@@ -970,7 +923,7 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   // ===========================================================================
-  // INTERAÇÕES & GATILHOS
+  // INTERAÇÃO [E / ENTER] & PORTAS DE TRANSIÇÃO
   // ===========================================================================
   findNearestInteractTarget() {
     if (!this.player?.sprite) return null;
@@ -978,7 +931,7 @@ export class SescExploreScene extends Phaser.Scene {
     const py = this.player.sprite.y - 6;
 
     let best = null;
-    let bestDist = 34;
+    let bestDist = 36;
 
     this.npcs.forEach((npc) => {
       if (npc.kind === 'deco' || !npc.sprite?.active) return;
@@ -1006,6 +959,7 @@ export class SescExploreScene extends Phaser.Scene {
       this.isInteracting ||
       DialogSystem.isOpen ||
       DialogSystem.isRecentlyClosed(this) ||
+      VigiaSystem.isPausedModal ||
       CutsceneSystem.isPlaying ||
       this.inMinigame ||
       this.isTransitioning
@@ -1018,7 +972,6 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.isInteracting = true;
     GamepadSystem.consumeAction('confirm');
-    this.clearStickyNote();
     this.player.sprite.body.setVelocity(0, 0);
     this.player.playAction('idle');
 
@@ -1043,10 +996,11 @@ export class SescExploreScene extends Phaser.Scene {
       } else if (item.type === 'shop') {
         this.openCantinaShop();
       } else if (item.type === 'note') {
-        await DialogSystem.show(this, HUMOR_OBJECTS[item.dialogKey] || HUMOR_OBJECTS.nota_grimorio);
-        flags.notaGrimorioColetada = true;
+        await DialogSystem.show(this, HUMOR_OBJECTS.nota_grimorio);
+        flags.notaRasgadaColetada = true;
         SaveSystem.persist(this.saveState);
         AudioSystem.playPage(this);
+        UIBuilder.showToast(this, 'Coletável #1 registrado: Nota Rasgada!', PALETTE.NEON_VIOLET, 46);
         this.rebuildMapEntitiesOnly();
       } else if (item.type === 'potion') {
         this.player.potions += 1;
@@ -1054,7 +1008,7 @@ export class SescExploreScene extends Phaser.Scene {
         flags.collectedItems = [...(flags.collectedItems || []), item.id];
         SaveSystem.persist(this.saveState);
         AudioSystem.playPotion(this);
-        UIBuilder.showToast(this, '+1 Poção de Cura! (Use no Menu)', PALETTE.LIME, 48);
+        UIBuilder.showToast(this, '+1 Poção de Cura! (Use em [ESC/TAB])', PALETTE.LIME, 48);
         this.rebuildMapEntitiesOnly();
       } else if (item.type === 'salgado') {
         this.player.salgados += 1;
@@ -1062,7 +1016,7 @@ export class SescExploreScene extends Phaser.Scene {
         flags.collectedItems = [...(flags.collectedItems || []), item.id];
         SaveSystem.persist(this.saveState);
         AudioSystem.playPotion(this);
-        UIBuilder.showToast(this, '+1 Salgado do Sesc! (Use no Menu)', PALETTE.BRIGHT_GOLD, 48);
+        UIBuilder.showToast(this, '+1 Salgado do Sesc!', PALETTE.BRIGHT_GOLD, 48);
         this.rebuildMapEntitiesOnly();
       } else if (item.type === 'cafe') {
         this.player.cafes += 1;
@@ -1070,56 +1024,32 @@ export class SescExploreScene extends Phaser.Scene {
         flags.collectedItems = [...(flags.collectedItems || []), item.id];
         SaveSystem.persist(this.saveState);
         AudioSystem.playPotion(this);
-        UIBuilder.showToast(this, '+1 Café Preto! (Use no Menu)', PALETTE.ORANGE, 48);
+        UIBuilder.showToast(this, '+1 Café Energético!', PALETTE.ORANGE, 48);
         this.rebuildMapEntitiesOnly();
       } else if (item.type === 'crystal') {
-        this.player.hp = this.player.maxHp;
-        this.player.ink = this.player.maxInk;
+        this.player.reviveAllParty();
         this.saveCurrentProgress();
       } else if (item.type === 'bridge') {
-        if (!flags.blocoAWaveDone) {
-          AudioSystem.playCancel(this);
-          UIBuilder.showToast(this, 'Derrote os monstros do corredor antes!', PALETTE.ORANGE, 48);
-        } else {
-          this.bridgeEntries.forEach(({ zone, tileSprite }) => {
-            tileSprite.setFrame(37);
-            this.wallBodies.remove(zone, true, true);
-          });
-          this.bridgeEntries = [];
-          flags.ponteDesenhada = true;
-          SaveSystem.persist(this.saveState);
-          AudioSystem.playPage(this);
-          this.cameras.main.flash(200, 92, 225, 230);
-          UIBuilder.showToast(this, 'Ponte de Rascunho criada! Atravesse!', PALETTE.CYAN, 48);
-          this.rebuildMapEntitiesOnly();
-        }
+        this.bridgeEntries.forEach(({ zone, tileSprite }) => {
+          tileSprite?.setFrame?.(37);
+          this.wallBodies.remove(zone, true, true);
+        });
+        this.bridgeEntries = [];
+        flags.ponteDesenhada = true;
+        SaveSystem.persist(this.saveState);
+        AudioSystem.playPage(this);
+        this.cameras.main.flash(200, 92, 225, 230);
+        UIBuilder.showToast(this, 'Ponte de Grafite desenhada! Caminho livre!', PALETTE.CYAN, 48);
+        this.rebuildMapEntitiesOnly();
       } else if (item.type === 'scratched_page') {
         await Cap1QuestController.collectScratchedPage(this, item.pageId, { x: item.x, y: item.y });
       } else if (item.type === 'memory_orb') {
         await Cap1QuestController.runMemoryOrbChallenge(this, item.orbId, { x: item.x, y: item.y });
-      } else if (item.type === 'lore_rift') {
-        await Cap1QuestController.runLoreRiftEncounter(this, item.riftId, { x: item.x, y: item.y });
-      } else if (item.type === 'bib_page') {
-        const bibPages = flags.bibliotecaPaginas || [];
-        if (!bibPages.includes(item.id)) {
-          bibPages.push(item.id);
-          flags.bibliotecaPaginas = bibPages;
-          AudioSystem.playPage(this);
-          if (bibPages.length >= 3) {
-            this.player.potions += 1;
-            this.saveState.potions = this.player.potions;
-            UIBuilder.showToast(this, '3/3 Páginas recuperadas! +1 Poção!', PALETTE.BRIGHT_GOLD, 48);
-          } else {
-            UIBuilder.showToast(this, `Página da Biblioteca (${bibPages.length}/3)`, PALETTE.CYAN, 48);
-          }
-          SaveSystem.persist(this.saveState);
-          this.rebuildMapEntitiesOnly();
-        }
       }
       this.refreshHud();
     } finally {
       this.isInteracting = false;
-      this.inputCooldownUntil = (this.time?.now || 0) + 160;
+      this.inputCooldownUntil = (this.time?.now || 0) + 150;
       GamepadSystem.consumeAction('confirm');
     }
   }
@@ -1129,7 +1059,6 @@ export class SescExploreScene extends Phaser.Scene {
     if (this.time.now < (this.entranceCooldownUntil || 0)) return;
     const px = this.player.sprite.x;
     const py = this.player.sprite.y;
-    const flags = this.saveState.flags || {};
 
     for (let i = 0; i < this.entrances.length; i += 1) {
       const ent = this.entrances[i];
@@ -1137,14 +1066,7 @@ export class SescExploreScene extends Phaser.Scene {
         if (this.inBattle) {
           if (this.time.now - this.lastBlockToastAt > 2000) {
             this.lastBlockToastAt = this.time.now;
-            UIBuilder.showToast(this, 'Vença o combate antes de sair!', PALETTE.BRIGHT_RED, 48);
-          }
-          return;
-        }
-        if (ent.requiresChapter1 && !flags.ato1SkirmishDone) {
-          if (this.time.now - this.lastBlockToastAt > 2000) {
-            this.lastBlockToastAt = this.time.now;
-            UIBuilder.showToast(this, 'Bloco A fechado durante o Prólogo!', PALETTE.ORANGE, 48);
+            UIBuilder.showToast(this, 'Derrote os inimigos da sala antes de sair!', PALETTE.BRIGHT_RED, 48);
           }
           return;
         }
@@ -1156,7 +1078,6 @@ export class SescExploreScene extends Phaser.Scene {
 
   transitionToEntrance(ent) {
     this.isTransitioning = true;
-    this.clearStickyNote();
     this.player.sprite.body.setVelocity(0, 0);
     AudioSystem.playDoor(this);
 
@@ -1167,14 +1088,14 @@ export class SescExploreScene extends Phaser.Scene {
       this.cameras.main.fadeIn(140, 15, 14, 23);
       this.cameras.main.once('camerafadeincomplete', () => {
         this.isTransitioning = false;
-        this.entranceCooldownUntil = this.time.now + 450;
+        this.entranceCooldownUntil = this.time.now + 420;
         Cap1QuestController.checkMapEntryEvents(this, ent.targetMap);
       });
     });
   }
 
   // ===========================================================================
-  // GERENCIAMENTO DE ENCONTROS, PROJÉTEIS & CHEFE EM 3 FASES
+  // ENCONTROS DE COMBATE, PROJÉTEIS & GANCHOS DO CHEFE "O FRAGMENTO"
   // ===========================================================================
   startEncounter(cfg) {
     this.enemies.forEach((e) => e.destroy?.());
@@ -1212,11 +1133,11 @@ export class SescExploreScene extends Phaser.Scene {
   spawnEnemyProjectile(x, y, vx, vy, damage, owner) {
     const sprite = this.add
       .sprite(x, y, 'props_objects', 6)
-      .setScale(0.9)
+      .setScale(0.95)
       .setTint(PALETTE.BRIGHT_RED)
       .setDepth(8000);
 
-    const proj = {
+    this.projectiles.push({
       active: true,
       reflected: false,
       x,
@@ -1226,9 +1147,8 @@ export class SescExploreScene extends Phaser.Scene {
       damage,
       owner,
       sprite,
-      setTint: (color) => sprite.setTint(color),
-    };
-    this.projectiles.push(proj);
+      setTint: (c) => sprite.setTint(c),
+    });
   }
 
   updateProjectiles(delta) {
@@ -1256,11 +1176,11 @@ export class SescExploreScene extends Phaser.Scene {
 
       if (!p.reflected && this.player?.sprite?.active) {
         const dist = Phaser.Math.Distance.Between(p.x, p.y, this.player.sprite.x, this.player.sprite.y - 6);
-        if (dist <= 15) {
-          if (this.player.isShieldActive() && this.player.isParryWindow()) {
+        if (dist <= 16) {
+          if (this.player.isParryWindow()) {
             p.reflected = true;
-            p.vx *= -1.65;
-            p.vy *= -1.65;
+            p.vx *= -1.7;
+            p.vy *= -1.7;
             p.setTint(PALETTE.CYAN);
             this.player.triggerParryFeedback(this.enemies);
             this.refreshHud();
@@ -1277,8 +1197,8 @@ export class SescExploreScene extends Phaser.Scene {
           const enemy = this.enemies[j];
           if (!enemy?.alive || enemy.state === 'hidden_in_triad') continue;
           const dist = Phaser.Math.Distance.Between(p.x, p.y, enemy.sprite.x, enemy.sprite.y - 6);
-          if (dist <= 18) {
-            enemy.takeDamage(p.damage * 2, p.vx, p.vy, 160, true, true);
+          if (dist <= 19) {
+            enemy.takeDamage(p.damage * 2.4, p.vx, p.vy, 160, true, true);
             p.active = false;
             p.sprite.destroy();
             this.projectiles.splice(i, 1);
@@ -1301,13 +1221,19 @@ export class SescExploreScene extends Phaser.Scene {
     Cap1QuestController.triggerBossPhase3(this, boss);
   }
 
+  onBossReadyForUltimate(boss) {
+    Cap1QuestController.onBossReadyForUltimate(this, boss);
+  }
+
+  onUltimateExecuted() {
+    Cap1QuestController.onBossUltimateSpeech(this);
+  }
+
   async onEnemyDefeated(enemy) {
-    // Recompensa de moedas por vilão derrotado!
     if (enemy && enemy.damage > 0) {
-      const reward = enemy.isFinalBoss ? 60 : 12;
+      const reward = enemy.isFinalBoss ? 80 : 12;
       this.saveState.coins = (this.saveState.coins ?? 25) + reward;
       SaveSystem.persist(this.saveState);
-      this.player?.showFloatingTag(`+${reward} MOEDAS`, PALETTE.BRIGHT_GOLD);
     }
 
     const enc = this.activeEncounter;
@@ -1316,14 +1242,11 @@ export class SescExploreScene extends Phaser.Scene {
     if (enc.onEnemyKilled) {
       enc.pendingTransition = true;
       await enc.onEnemyKilled(enemy);
-      if (this.activeEncounter === enc) {
-        enc.pendingTransition = false;
-      }
+      if (this.activeEncounter === enc) enc.pendingTransition = false;
     }
-    if (
-      enc.triadRefs &&
-      enc.triadRefs.every((e) => !e.alive)
-    ) {
+
+    // Fase 2 de O Fragmento: ao derrotar as 3 Cópias Ágeis, retorna à forma principal (Fase 3)!
+    if (enc.triadRefs && enc.triadRefs.every((e) => !e.alive)) {
       const boss = enc.bossRef;
       enc.pendingTransition = true;
       enc.triadRefs = null;
@@ -1346,7 +1269,7 @@ export class SescExploreScene extends Phaser.Scene {
     if (isFailure) {
       AudioSystem.playCancel(this);
       AudioSystem.playMusic(this, 'corrupted');
-      UIBuilder.showToast(this, 'Tempo esgotado! Tente o Orbe de novo!', PALETTE.ORANGE, 48);
+      UIBuilder.showToast(this, '45s esgotados! Interaja com o Orbe p/ tentar de novo!', PALETTE.ORANGE, 48);
       this.refreshHud();
       this.updateBottomPrompt();
       return;
@@ -1365,7 +1288,6 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.inBattle = false;
     this.activeEncounter = null;
-    this.alvesDefenseTriggered = false;
     this.enemies.forEach((e) => e.destroy?.());
     this.enemies = [];
     this.allies.forEach((a) => a.destroy?.());
@@ -1375,24 +1297,24 @@ export class SescExploreScene extends Phaser.Scene {
 
     AudioSystem.playCancel(this);
     const backdrop = this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.78)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.8)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(11600)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this, centerX() - 116, 62, 232, 114, {
+    const panel = UIBuilder.drawPanel(this, centerX() - 122, 62, 244, 114, {
       borderColor: PALETTE.BRIGHT_RED,
       depth: 11601,
     });
 
-    const t1 = UIBuilder.createText(this, centerX(), 74, 'MARCELO LIMA CAIU!', {
+    const t1 = UIBuilder.createText(this, centerX(), 74, 'ESQUADRÃO DERROTADO!', {
       color: PALETTE.BRIGHT_RED,
       originX: 0.5,
       depth: 11603,
     });
-    const t2 = UIBuilder.createText(this, centerX(), 92, 'A tinta escura venceu desta vez...', {
-      color: PALETTE.CREAM,
+    const t2 = UIBuilder.createText(this, centerX(), 92, 'O Vigia rebobina este fio do tempo...', {
+      color: 0xdbeeff,
       originX: 0.5,
       depth: 11603,
     });
@@ -1413,10 +1335,9 @@ export class SescExploreScene extends Phaser.Scene {
           this.endOverlayObjects.forEach((o) => o?.destroy?.());
           this.endOverlayObjects = [];
           if (opt.id === 'retry') {
-            this.player.hp = this.player.maxHp;
-            this.player.ink = this.player.maxInk;
-            this.saveState.hp = this.player.hp;
-            this.saveState.ink = this.player.ink;
+            this.player.reviveAllParty();
+            this.saveState.party = this.player.party;
+            SaveSystem.persist(this.saveState);
             this.loadMap(this.currentMap.id, this.saveState.position.x, this.saveState.position.y, this.player.facing, true);
           } else {
             this.scene.start('TitleScene');
@@ -1431,62 +1352,76 @@ export class SescExploreScene extends Phaser.Scene {
   showChapterCompleteOverlay() {
     if (this.endOverlayObjects.length > 0) return;
 
+    const f = this.saveState.flags || {};
+    const sideCount = [f.missao1CadernoDone, f.missao2ResenhaDone, f.missao3MemoriaDone].filter(Boolean).length;
+    const vigiaReady = SaveSystem.isVigiaUnlocked();
+
     const backdrop = this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.84)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(11500)
       .setInteractive();
 
-    const panel = UIBuilder.drawPanel(this, centerX() - 134, 46, 268, 148, {
+    const panel = UIBuilder.drawPanel(this, centerX() - 146, 32, 292, 176, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: 11501,
     });
 
-    const t1 = UIBuilder.createText(this, centerX(), 56, 'CAPÍTULO 1 CONCLUÍDO!', {
+    const t1 = UIBuilder.createText(this, centerX(), 42, 'EPISÓDIO 1 CONCLUÍDO!', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: 11503,
     });
-    const t2 = UIBuilder.createText(this, centerX(), 72, 'O Fragmento — Sesc Unido', {
+    const t2 = UIBuilder.createText(this, centerX(), 58, 'O Último Dia no Sesc — 7/7 Heróis Despertados', {
       color: PALETTE.CYAN,
       originX: 0.5,
       depth: 11503,
     });
-    const t3 = UIBuilder.createText(this, centerX(), 88, 'Novas fendas surgem no Bloco B...', {
-      color: PALETTE.CREAM,
-      originX: 0.5,
-      depth: 11503,
-    });
-
-    const menu = UIBuilder.createMenu(
+    const t3 = UIBuilder.createText(
       this,
-      [
-        { id: 'cap2', label: 'IR PARA CAP. 2 — O GRIMÓRIO', enabled: true },
-        { id: 'explore', label: 'CONTINUAR EXPLORANDO', enabled: true },
-        { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
-      ],
+      centerX(),
+      74,
+      `Missões Secundárias: ${sideCount}/3 • ${vigiaReady ? 'O VIGIA LIBERADO NO NG+!' : 'Complete 3/3 p/ O Vigia NG+'}`,
       {
-        startX: 60,
-        startY: 110,
-        spacingY: 22,
-        hitWidth: 204,
-        depth: 11505,
-        onSelect: (opt) => {
-          this.endOverlayObjects.forEach((o) => o?.destroy?.());
-          this.endOverlayObjects = [];
-          if (opt.id === 'cap2') {
-            SaveSystem.startChapter2FromCurrent();
-            this.scene.start('Cap2GrimorioScene', { fromChapter1: true });
-          } else if (opt.id === 'explore') {
-            this.rebuildMapEntitiesOnly();
-            this.refreshHud();
-          } else {
-            this.scene.start('TitleScene');
-          }
-        },
+        color: vigiaReady ? PALETTE.LIME : PALETTE.CREAM,
+        originX: 0.5,
+        depth: 11503,
       }
     );
+
+    const options = [
+      { id: 'ep2', label: 'IR PARA EP. 2 — ACRELÂNDIA', enabled: true },
+      { id: 'explore', label: 'EXPLORAR SESC (MODO LIVRE)', enabled: true },
+    ];
+    if (vigiaReady) {
+      options.push({ id: 'ng_plus', label: 'NEW GAME+ (JOGAR C/ O VIGIA)', enabled: true });
+    }
+    options.push({ id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true });
+
+    const menu = UIBuilder.createMenu(this, options, {
+      startX: centerX() - 114,
+      startY: 98,
+      spacingY: 20,
+      hitWidth: 232,
+      depth: 11505,
+      onSelect: (opt) => {
+        this.endOverlayObjects.forEach((o) => o?.destroy?.());
+        this.endOverlayObjects = [];
+        if (opt.id === 'ep2') {
+          SaveSystem.startEpisode2FromCurrent();
+          this.scene.start('Ep2AcrelandiaScene');
+        } else if (opt.id === 'explore') {
+          this.rebuildMapEntitiesOnly();
+          this.refreshHud();
+        } else if (opt.id === 'ng_plus') {
+          SaveSystem.createNewSave('marcelo_lima', { newGamePlus: true });
+          this.scene.restart({ fromNewGame: true });
+        } else {
+          this.scene.start('TitleScene');
+        }
+      },
+    });
 
     this.endOverlayObjects = [backdrop, panel, t1, t2, t3, menu];
   }
@@ -1495,11 +1430,17 @@ export class SescExploreScene extends Phaser.Scene {
   // LOOP PRINCIPAL (60 FPS)
   // ===========================================================================
   update(time, delta) {
-    if (this.inMinigame) {
-      return;
-    }
+    if (this.inMinigame) return;
 
-    if (this.isPaused || this.isTransitioning || DialogSystem.isOpen || CutsceneSystem.isPlaying) {
+    this.updateParallax(delta);
+
+    if (
+      this.isPaused ||
+      this.isTransitioning ||
+      DialogSystem.isOpen ||
+      VigiaSystem.isPausedModal ||
+      CutsceneSystem.isPlaying
+    ) {
       if (this.player?.sprite?.body) this.player.sprite.body.setVelocity(0, 0);
       if (GamepadSystem.justPressed('start') && !DialogSystem.isOpen && !CutsceneSystem.isPlaying && this.isPaused) {
         this.closePauseMenu();
@@ -1528,10 +1469,9 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.elapsedSessionMs += delta;
 
-    // Atualiza jogador e combate
     this.player.update(time, this.keys, this.enemies, this.projectiles, () => this.refreshHud());
 
-    // Física da água na Piscina (resistência, leve submersão e ondinhas dinâmicas!)
+    // Física da água na Piscina do Sesc
     if (this.waterTiles.length > 0 && this.player?.sprite?.body) {
       const px = this.player.sprite.x;
       const py = this.player.sprite.y;
@@ -1540,18 +1480,11 @@ export class SescExploreScene extends Phaser.Scene {
         const b = this.player.sprite.body;
         b.setVelocity(b.velocity.x * 0.62, b.velocity.y * 0.62);
         this.player.sprite.setTint(0x88ddff);
-        const moving = Math.hypot(b.velocity.x, b.velocity.y) > 8;
-        if ((moving || !this.wasInWater) && time >= this.nextRippleAt) {
-          this.nextRippleAt = time + (moving ? 220 : 450);
+        if (time >= this.nextRippleAt) {
+          this.nextRippleAt = time + 260;
           const ripple = this.add.circle(px, py + 2, 4, PALETTE.CYAN, 0).setDepth(py - 2);
           ripple.setStrokeStyle(1, PALETTE.WHITE, 0.75);
-          this.tweens.add({
-            targets: ripple,
-            scale: 2.8,
-            alpha: 0,
-            duration: 420,
-            onComplete: () => ripple.destroy(),
-          });
+          this.tweens.add({ targets: ripple, scale: 2.6, alpha: 0, duration: 400, onComplete: () => ripple.destroy() });
         }
         this.wasInWater = true;
       } else if (this.wasInWater) {
@@ -1560,32 +1493,13 @@ export class SescExploreScene extends Phaser.Scene {
       }
     }
 
-    if (this.player.hp <= 0) {
+    if (!this.player.hasAnyHeroAlive()) {
       this.showGameOverRetryOverlay();
       return;
     }
 
-    // NPCs aleatórios patrulhando
     this.updatePatrollingNpcs(time, delta);
 
-    // Gatilho automático da barricada do Alves após cruzar Ponte de Rascunho no Bloco A
-    const f = this.saveState.flags || {};
-    if (
-      this.currentMap?.id === 'corredores_bloco_a' &&
-      f.ato1SkirmishDone &&
-      f.ponteDesenhada &&
-      !f.alvesResgatado &&
-      !this.alvesDefenseTriggered &&
-      !this.inBattle &&
-      this.player.sprite.x >= 256
-    ) {
-      this.alvesDefenseTriggered = true;
-      this.player.sprite.body.setVelocity(0, 0);
-      Cap1QuestController.startAlvesBarricadeDefense(this);
-      return;
-    }
-
-    // Encontro ativo: aliados, inimigos, projéteis, temporizador e vitória
     if (this.inBattle) {
       this.allies.forEach((ally) => ally.update(time, delta, this.enemies));
       this.enemies.forEach((enemy) => enemy.update(time, this.player, this.enemies));
@@ -1598,13 +1512,18 @@ export class SescExploreScene extends Phaser.Scene {
         if (curSec !== prevSec) this.refreshHud();
 
         if (this.activeEncounter.timerLeft <= 0) {
-          const isAlvesDefense = this.activeEncounter.id === 'alves_60s_defense';
-          this.finishActiveEncounter(!isAlvesDefense);
+          this.finishActiveEncounter(true);
           return;
         }
       }
 
-      if (this.inBattle && !DialogSystem.isOpen && !CutsceneSystem.isPlaying && !this.activeEncounter?.pendingTransition) {
+      if (
+        this.inBattle &&
+        !DialogSystem.isOpen &&
+        !VigiaSystem.isPausedModal &&
+        !CutsceneSystem.isPlaying &&
+        !this.activeEncounter?.pendingTransition
+      ) {
         const aliveEnemies = this.enemies.filter((e) => e.alive && e.state !== 'hidden_in_triad');
         if (aliveEnemies.length === 0 && !this.activeEncounter?.triadRefs) {
           this.finishActiveEncounter(false);
@@ -1618,7 +1537,7 @@ export class SescExploreScene extends Phaser.Scene {
   }
 
   // ===========================================================================
-  // SALVAMENTO & MENU DE PAUSA
+  // SALVAMENTO, MENU DE STATUS / ESQUADRÃO / INVENTÁRIO [ESC / TAB] & CANTINA
   // ===========================================================================
   saveCurrentProgress() {
     const extraSec = Math.floor(this.elapsedSessionMs / 1000);
@@ -1627,6 +1546,8 @@ export class SescExploreScene extends Phaser.Scene {
     this.saveState = SaveSystem.save({
       areaId: this.currentMap.id,
       facing: this.player.facing,
+      activeCharNum: this.player.activeCharNum,
+      party: this.player.party,
       hp: this.player.hp,
       maxHp: this.player.maxHp,
       ink: this.player.ink,
@@ -1644,7 +1565,7 @@ export class SescExploreScene extends Phaser.Scene {
 
     AudioSystem.playSave(this);
     this.refreshHud();
-    UIBuilder.showToast(this, 'Progresso salvo em localStorage!', PALETTE.BRIGHT_GOLD, 48);
+    UIBuilder.showToast(this, 'Progresso do Episódio 1 salvo!', PALETTE.BRIGHT_GOLD, 48);
   }
 
   openPauseMenu() {
@@ -1654,128 +1575,151 @@ export class SescExploreScene extends Phaser.Scene {
 
     const d = 11500;
     const backdrop = this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.65)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.72)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(d)
       .setInteractive();
 
-    // Painel superior largo (2 colunas: PLAYER STATUS | ITENS) fiel à referência
-    const topW = 340;
-    const topH = 104;
+    const topW = 384;
+    const topH = 122;
     const topX = Math.round(centerX() - topW / 2);
-    const topY = 26;
+    const topY = 18;
     const topPanel = UIBuilder.drawPanel(this, topX, topY, topW, topH, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: d + 1,
     });
 
-    // Banner dourado de título no topo do painel
-    const titleBanner = UIBuilder.drawPanel(this, centerX() - 88, topY - 12, 176, 18, {
+    const activeDef = this.player.getActiveDef();
+    const activeSlot = this.player.getActiveSlot();
+    const titleBanner = UIBuilder.drawPanel(this, centerX() - 108, topY - 11, 216, 17, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: d + 2,
     });
-    const title = UIBuilder.createText(this, centerX(), topY - 7, 'MENU — MARCELO LIMA', {
+    const title = UIBuilder.createText(this, centerX(), topY - 6, `ESQUADRÃO SESC — ${activeDef.name.toUpperCase()}`, {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: d + 4,
     });
 
-    // Divisória vertical dourada entre Status e Itens
     const statusGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    const midX = topX + 166;
-    statusGfx.lineStyle(1, PALETTE.BRIGHT_GOLD, 0.75);
-    statusGfx.lineBetween(midX, topY + 12, midX, topY + topH - 8);
+    const midX = topX + 212;
+    statusGfx.lineStyle(1, PALETTE.BRIGHT_GOLD, 0.7);
+    statusGfx.lineBetween(midX, topY + 10, midX, topY + topH - 8);
 
-    // Moldura do retrato à esquerda
+    // Retrato e atributos do personagem ativo
     statusGfx.fillStyle(PALETTE.DARK_NAVY, 1);
-    statusGfx.fillRect(topX + 10, topY + 14, 38, 38);
-    statusGfx.lineStyle(1, PALETTE.BRIGHT_GOLD, 1);
-    statusGfx.strokeRect(topX + 10, topY + 14, 38, 38);
+    statusGfx.fillRect(topX + 8, topY + 12, 36, 36);
+    statusGfx.lineStyle(1, activeDef.accentColor, 1);
+    statusGfx.strokeRect(topX + 8, topY + 12, 36, 36);
 
     const portrait = this.add
-      .sprite(topX + 29, topY + 33, 'portraits', 0)
-      .setScale(1.05)
+      .sprite(topX + 26, topY + 30, 'portraits_ep1', activeDef.portraitFrame ?? 0)
       .setScrollFactor(0)
       .setDepth(d + 3);
-    const lvTxt = UIBuilder.createText(this, topX + 29, topY + 54, 'Lv. 01', {
-      color: PALETTE.CREAM,
-      originX: 0.5,
-      depth: d + 3,
-    });
 
-    const stHdr = UIBuilder.createText(this, topX + 56, topY + 14, 'PLAYER STATUS', {
-      color: PALETTE.BRIGHT_GOLD,
-      depth: d + 3,
-    });
-    const hpLbl = UIBuilder.createText(this, topX + 56, topY + 28, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
-    const hpVal = UIBuilder.createText(this, topX + 160, topY + 28, '', { color: PALETTE.WHITE, originX: 1, depth: d + 3 });
-    const tnLbl = UIBuilder.createText(this, topX + 56, topY + 41, 'TN', { color: PALETTE.CYAN, depth: d + 3 });
-    const tnVal = UIBuilder.createText(this, topX + 160, topY + 41, '', { color: PALETTE.CYAN, originX: 1, depth: d + 3 });
-    const imLbl = UIBuilder.createText(this, topX + 56, topY + 54, 'IM', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
-    const imVal = UIBuilder.createText(this, topX + 160, topY + 54, '', { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 });
-
-    const eq = this.saveState?.equipment || {};
-    const badges = [];
-    if (eq.luckyD20) badges.push('D20');
-    if (eq.medalSesc) badges.push('Med');
-    if (eq.tercoAlves) badges.push('Ter');
-    if (eq.olhoMestre) badges.push('Olho');
-    if (eq.lancaPerfurante) badges.push('Lan');
-    if (eq.contraAtaqueTinta) badges.push('Par');
-    const eqTxt = UIBuilder.createText(
+    const wpnTxt = UIBuilder.createText(
       this,
-      topX + 12,
-      topY + 72,
-      badges.length ? `EQ: ${badges.join(' ')}` : 'EQ: Nenhum',
-      { color: PALETTE.LIME, depth: d + 3 }
+      topX + 50,
+      topY + 12,
+      activeSlot.has_weapon ? activeDef.shortWeapon : 'Desarmado (Prólogo)',
+      { color: activeDef.accentColor, depth: d + 3 }
     );
-    const coinsTxt = UIBuilder.createText(
+    const hpTxt = UIBuilder.createText(
       this,
-      topX + 12,
-      topY + 86,
-      `MOEDAS: ${this.saveState.coins ?? 25}`,
+      topX + 50,
+      topY + 24,
+      `HP: ${this.player.hp}/${this.player.maxHp}  EN: ${this.player.ink}/${this.player.maxInk}`,
+      { color: PALETTE.WHITE, depth: d + 3 }
+    );
+    const ultTxt = UIBuilder.createText(
+      this,
+      topX + 50,
+      topY + 36,
+      `ULTIMATE [R]: ${Math.round(this.player.ultimate)}%  MOEDAS: ${this.saveState.coins ?? 25}`,
       { color: PALETTE.BRIGHT_GOLD, depth: d + 3 }
     );
 
-    const barsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 3);
-    const drawStatusBars = () => {
-      barsGfx.clear();
-      UIBuilder.drawBar(barsGfx, topX + 74, topY + 29, 44, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
-      UIBuilder.drawBar(barsGfx, topX + 74, topY + 42, 44, 5, this.player.ink / Math.max(1, this.player.maxInk), PALETTE.CYAN);
-      UIBuilder.drawBar(barsGfx, topX + 74, topY + 55, 44, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
-      hpVal.setText(`${this.player.hp}/${this.player.maxHp}`);
-      tnVal.setText(`${this.player.ink}/${this.player.maxInk}`);
-      imVal.setText(`${Math.round(this.player.ultimate)}%`);
-    };
-    drawStatusBars();
+    // Grade clicável dos 7 Heróis (+ O Vigia se NG+)
+    const squadObjs = [];
+    const maxRoster = this.player.party[8]?.unlocked ? 8 : 7;
+    for (let num = 1; num <= maxRoster; num += 1) {
+      const cDef = EP1_CHARACTERS.find((c) => c.numId === num);
+      const cSlot = this.player.party[num];
+      const col = (num - 1) % 4;
+      const row = Math.floor((num - 1) / 4);
+      const sx = topX + 8 + col * 50;
+      const sy = topY + 54 + row * 24;
+      const isCur = num === this.player.activeCharNum;
+      const isUnl = Boolean(cSlot?.unlocked);
 
-    // Coluna direita: ITENS (clicáveis para usar direto!)
-    const itemsHdr = UIBuilder.createText(this, midX + 10, topY + 14, 'ITENS (Clique p/ usar)', {
+      statusGfx.fillStyle(isCur ? 0x2b3a6e : 0x131830, 1);
+      statusGfx.fillRect(sx, sy, 47, 20);
+      statusGfx.lineStyle(1, isCur ? PALETTE.BRIGHT_GOLD : (isUnl ? cDef.accentColor : PALETTE.DARK_SLATE), 1);
+      statusGfx.strokeRect(sx, sy, 47, 20);
+
+      const sLbl = UIBuilder.createText(
+        this,
+        sx + 3,
+        sy + 2,
+        isUnl ? `${num}.${cDef.shortName.slice(0, 6)}` : `${num}.???`,
+        { color: isUnl ? (isCur ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE) : PALETTE.MID_SLATE, depth: d + 3 }
+      );
+      const sHp = UIBuilder.createText(
+        this,
+        sx + 3,
+        sy + 11,
+        isUnl ? `${cSlot.hp}HP` : 'BLOQ',
+        { color: isUnl ? PALETTE.LIME : PALETTE.DARK_SLATE, depth: d + 3 }
+      );
+
+      if (isUnl && this.player.combatUnlocked) {
+        const z = this.add.zone(sx, sy, 47, 20).setOrigin(0, 0).setScrollFactor(0).setDepth(d + 6).setInteractive({ useHandCursor: true });
+        z.on('pointerdown', () => {
+          if (this.player.switchCharacter(num)) {
+            this.closePauseMenu();
+            this.openPauseMenu();
+          }
+        });
+        squadObjs.push(z);
+      }
+      squadObjs.push(sLbl, sHp);
+    }
+
+    // Progresso das 3 Missões Secundárias do Ato III
+    const fl = this.saveState.flags || {};
+    const qStr = `MISSÕES: Caderno ${fl.paginasCaderno?.length || 0}/3 | Combo ${fl.missao2ResenhaDone ? 'OK' : '0/1'} | Orbes ${fl.orbesMemoria?.length || 0}/3`;
+    const questProgTxt = UIBuilder.createText(this, topX + 8, topY + 106, qStr, {
+      color: PALETTE.CYAN,
+      depth: d + 3,
+    });
+
+    // Coluna direita: ITENS USÁVEIS
+    const itemsHdr = UIBuilder.createText(this, midX + 8, topY + 12, 'INVENTÁRIO (Clique p/ usar)', {
       color: PALETTE.BRIGHT_GOLD,
       depth: d + 3,
     });
     const itemRows = [
-      { id: 'use_potion', label: 'POÇÃO (+55 HP)', qty: this.player.potions },
-      { id: 'use_iso', label: 'ISOTÔNICO (+50%)', qty: this.player.isotonicos },
-      { id: 'use_salgado', label: 'SALGADO (+40HP)', qty: this.player.salgados },
-      { id: 'use_cafe', label: 'CAFÉ (+60TN)', qty: this.player.cafes },
+      { id: 'use_potion', label: 'POÇÃO (+65 HP)', qty: this.player.potions },
+      { id: 'use_iso', label: 'ISOTÔNICO (+50% TIME)', qty: this.player.isotonicos },
+      { id: 'use_salgado', label: 'SALGADO (+45HP/+EN)', qty: this.player.salgados },
+      { id: 'use_cafe', label: 'CAFÉ (+EN/+40% ULT)', qty: this.player.cafes },
     ];
     const itemObjs = [];
     itemRows.forEach((it, i) => {
-      const iy = topY + 30 + i * 16;
+      const iy = topY + 28 + i * 17;
       const enabled = it.qty > 0;
-      const lbl = UIBuilder.createText(this, midX + 12, iy, it.label, {
+      const lbl = UIBuilder.createText(this, midX + 10, iy, it.label, {
         color: enabled ? PALETTE.WHITE : PALETTE.MID_SLATE,
         depth: d + 3,
       });
-      const qtyTxt = UIBuilder.createText(this, topX + topW - 10, iy, `x${it.qty}`, {
+      const qtyTxt = UIBuilder.createText(this, topX + topW - 8, iy, `x${it.qty}`, {
         color: enabled ? PALETTE.BRIGHT_GOLD : PALETTE.DARK_SLATE,
         originX: 1,
         depth: d + 3,
       });
       const izone = this.add
-        .zone(midX + 8, iy - 2, topW - (midX - topX) - 14, 14)
+        .zone(midX + 6, iy - 2, topW - (midX - topX) - 12, 15)
         .setOrigin(0, 0)
         .setInteractive({ useHandCursor: enabled })
         .setDepth(d + 6)
@@ -1786,11 +1730,24 @@ export class SescExploreScene extends Phaser.Scene {
       itemObjs.push(lbl, qtyTxt, izone);
     });
 
-    // Painel inferior centralizado de ações
-    const botW = 166;
-    const botH = 88;
+    const eq = this.saveState.equipment || {};
+    const eqBadges = [];
+    if (eq.dadoSorte) eqBadges.push('Dado+5%');
+    if (eq.lancaGrafite) eqBadges.push('Lança');
+    if (eq.resenhaAbencoada) eqBadges.push('Graça+20%');
+    if (eq.memoriaEstabilizada) eqBadges.push('Ult+25%');
+    const eqTxt = UIBuilder.createText(
+      this,
+      midX + 8,
+      topY + 102,
+      eqBadges.length ? `BÔNUS: ${eqBadges.join(' ')}` : 'BÔNUS: Nenhum',
+      { color: PALETTE.LIME, depth: d + 3 }
+    );
+
+    const botW = 178;
+    const botH = 86;
     const botX = Math.round(centerX() - botW / 2);
-    const botY = topY + topH + 6;
+    const botY = topY + topH + 5;
     const botPanel = UIBuilder.drawPanel(this, botX, botY, botW, botH, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: d + 1,
@@ -1799,26 +1756,26 @@ export class SescExploreScene extends Phaser.Scene {
     const menu = UIBuilder.createMenu(
       this,
       [
-        { id: 'resume', label: 'CONTINUAR', enabled: true },
-        { id: 'map', label: 'VER MAPA DO SESC', enabled: true },
+        { id: 'resume', label: 'CONTINUAR [ESC/TAB]', enabled: true },
+        { id: 'map', label: 'MAPA DO SESC', enabled: true },
         { id: 'save', label: 'SALVAR PROGRESSO', enabled: true },
         { id: 'controls', label: 'CONTROLES', enabled: true },
         { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
       ],
       {
-        startX: botX + 24,
-        startY: botY + 8,
+        startX: botX + 22,
+        startY: botY + 7,
         spacingY: 15,
-        hitWidth: botW - 32,
+        hitWidth: botW - 30,
         depth: d + 5,
         onSelect: (opt) => this.handlePauseOption(opt.id),
       }
     );
 
     this.pauseModalObjects = [
-      backdrop, topPanel, titleBanner, title, statusGfx, barsGfx, portrait, lvTxt,
-      stHdr, hpLbl, hpVal, tnLbl, tnVal, imLbl, imVal, eqTxt, coinsTxt, itemsHdr,
-      ...itemObjs, botPanel, menu,
+      backdrop, topPanel, titleBanner, title, statusGfx, portrait,
+      wpnTxt, hpTxt, ultTxt, ...squadObjs, questProgTxt, itemsHdr,
+      ...itemObjs, eqTxt, botPanel, menu,
     ];
   }
 
@@ -1828,7 +1785,7 @@ export class SescExploreScene extends Phaser.Scene {
 
     const d = 11500;
     const backdrop = this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.76)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(d)
@@ -1840,23 +1797,23 @@ export class SescExploreScene extends Phaser.Scene {
     });
 
     const coins = this.saveState.coins ?? 25;
-    const title = UIBuilder.createText(this, centerX(), 44, 'CANTINA DA TIA SANDRA', {
+    const title = UIBuilder.createText(this, centerX(), 44, 'CANTINA DO SESC', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: d + 3,
     });
-    const coinLbl = UIBuilder.createText(this, centerX(), 58, `SUAS MOEDAS: ${coins}`, {
+    const coinLbl = UIBuilder.createText(this, centerX(), 58, `MOEDAS: ${coins}`, {
       color: PALETTE.CYAN,
       originX: 0.5,
       depth: d + 3,
     });
 
     const items = [
-      { id: 'buy_salgado', label: 'SALGADO (+40HP +25TN)', tag: '15$', cost: 15, enabled: coins >= 15 },
-      { id: 'buy_cafe', label: 'CAFÉ PRETO (+60TN +IM)', tag: '15$', cost: 15, enabled: coins >= 15 },
-      { id: 'buy_potion', label: 'POÇÃO DE CURA (+55HP)', tag: '20$', cost: 20, enabled: coins >= 20 },
-      { id: 'buy_iso', label: 'ISOTÔNICO (+50%HP/TN)', tag: '30$', cost: 30, enabled: coins >= 30 },
-      { id: 'close', label: 'SAIR DA CANTINA', enabled: true },
+      { id: 'buy_salgado', label: 'SALGADO (+45HP +30EN)', tag: '15$', cost: 15, enabled: coins >= 15 },
+      { id: 'buy_cafe', label: 'CAFÉ PRETO (+EN +40%ULT)', tag: '15$', cost: 15, enabled: coins >= 15 },
+      { id: 'buy_potion', label: 'POÇÃO DE CURA (+65HP)', tag: '20$', cost: 20, enabled: coins >= 20 },
+      { id: 'buy_iso', label: 'ISOTÔNICO (+50% TIME)', tag: '30$', cost: 30, enabled: coins >= 30 },
+      { id: 'close', label: 'FECHAR', enabled: true },
     ];
 
     const menu = UIBuilder.createMenu(this, items, {
@@ -1873,26 +1830,15 @@ export class SescExploreScene extends Phaser.Scene {
         const curCoins = this.saveState.coins ?? 25;
         if (curCoins < opt.cost) {
           AudioSystem.playCancel(this);
-          UIBuilder.showToast(this, 'Moedas insuficientes!', PALETTE.BRIGHT_RED, 20);
           return;
         }
         this.saveState.coins = curCoins - opt.cost;
-        if (opt.id === 'buy_salgado') {
-          this.player.salgados += 1;
-          this.saveState.salgados = this.player.salgados;
-        } else if (opt.id === 'buy_cafe') {
-          this.player.cafes += 1;
-          this.saveState.cafes = this.player.cafes;
-        } else if (opt.id === 'buy_potion') {
-          this.player.potions += 1;
-          this.saveState.potions = this.player.potions;
-        } else if (opt.id === 'buy_iso') {
-          this.player.isotonicos += 1;
-          this.saveState.isotonicos = this.player.isotonicos;
-        }
+        if (opt.id === 'buy_salgado') this.saveState.salgados = (this.player.salgados += 1);
+        else if (opt.id === 'buy_cafe') this.saveState.cafes = (this.player.cafes += 1);
+        else if (opt.id === 'buy_potion') this.saveState.potions = (this.player.potions += 1);
+        else if (opt.id === 'buy_iso') this.saveState.isotonicos = (this.player.isotonicos += 1);
         SaveSystem.persist(this.saveState);
         AudioSystem.playPotion(this);
-        UIBuilder.showToast(this, 'Comprado! Use pelo Menu [Esc]!', PALETTE.LIME, 20);
         this.closePauseMenu();
         this.openCantinaShop();
       },
@@ -1915,7 +1861,6 @@ export class SescExploreScene extends Phaser.Scene {
 
     const objs = [backdrop];
 
-    // Arte isométrica 16-bit do Mapa do Sesc (recortando a barra inferior da referência)
     if (this.textures.exists('bg_mapa_sesc')) {
       const croppedKey = 'bg_mapa_sesc_clean';
       if (!this.textures.exists(croppedKey)) {
@@ -1935,15 +1880,13 @@ export class SescExploreScene extends Phaser.Scene {
       objs.push(mapImg);
     }
 
-    // Faixa limpa na base para substituir o texto estático pela localização real do jogador
     const footerMask = this.add
-      .rectangle(centerX(), 212, 260, 38, 0x0e203d, 0.96)
+      .rectangle(centerX(), 212, 280, 38, 0x0e203d, 0.96)
       .setOrigin(0.5, 0.5)
       .setScrollFactor(0)
       .setDepth(d + 3);
     objs.push(footerMask);
 
-    // Marcador dinâmico pulsante alinhado à lógica real das áreas do Sesc
     const curId = this.currentMap?.id || 'sesc_patio_central';
     const pinCoords = {
       capela_patio: { x: 98, y: 66 },
@@ -1955,8 +1898,8 @@ export class SescExploreScene extends Phaser.Scene {
       sesc_patio_central: { x: 213, y: 122 },
       piscina_sesc: { x: 184, y: 168 },
       corredores_bloco_a: { x: 256, y: 112 },
-      sala_aula_1: { x: 256, y: 112 },
-      sala_aula_2: { x: 256, y: 112 },
+      deposito_materiais: { x: 242, y: 112 },
+      lab_bloco_a: { x: 274, y: 112 },
       biblioteca: { x: 312, y: 92 },
       terraco_sesc: { x: 298, y: 64 },
       quadra_sesc: { x: 304, y: 148 },
@@ -1966,30 +1909,17 @@ export class SescExploreScene extends Phaser.Scene {
     };
     const pos = pinCoords[curId] || pinCoords.bloco_c_galeria;
 
-    const pinHalo = this.add
-      .circle(pos.x, pos.y, 10, PALETTE.BRIGHT_GOLD, 0.35)
-      .setScrollFactor(0)
-      .setDepth(d + 4);
-    const pinDot = this.add
-      .circle(pos.x, pos.y, 4.5, PALETTE.BRIGHT_GOLD, 1)
-      .setStrokeStyle(1.5, PALETTE.BRIGHT_RED, 1)
-      .setScrollFactor(0)
-      .setDepth(d + 5);
-    this.tweens.add({
-      targets: [pinHalo, pinDot],
-      scale: { from: 0.9, to: 1.35 },
-      yoyo: true,
-      repeat: -1,
-      duration: 420,
-    });
+    const pinHalo = this.add.circle(pos.x, pos.y, 10, PALETTE.BRIGHT_GOLD, 0.35).setScrollFactor(0).setDepth(d + 4);
+    const pinDot = this.add.circle(pos.x, pos.y, 4.5, PALETTE.BRIGHT_GOLD, 1).setStrokeStyle(1.5, PALETTE.BRIGHT_RED, 1).setScrollFactor(0).setDepth(d + 5);
+    this.tweens.add({ targets: [pinHalo, pinDot], scale: { from: 0.9, to: 1.35 }, yoyo: true, repeat: -1, duration: 420 });
     objs.push(pinHalo, pinDot);
 
-    const locTxt = UIBuilder.createText(this, centerX(), 198, `VOCÊ ESTÁ EM: ${this.currentMap?.title || 'Sesc'}`, {
+    const locTxt = UIBuilder.createText(this, centerX(), 198, `LOCAL ATUAL: ${this.currentMap?.title || 'Sesc'}`, {
       color: PALETTE.CYAN,
       originX: 0.5,
       depth: d + 5,
     });
-    const closeMenu = UIBuilder.createMenu(this, [{ id: 'back', label: 'FECHAR MAPA [ESC]', enabled: true }], {
+    const closeMenu = UIBuilder.createMenu(this, [{ id: 'back', label: 'VOLTAR AO MENU', enabled: true }], {
       startX: centerX() - 56,
       startY: 208,
       spacingY: 16,
@@ -2008,50 +1938,41 @@ export class SescExploreScene extends Phaser.Scene {
     this.pauseModalObjects.forEach((o) => o?.destroy?.());
     this.pauseModalObjects = [];
     this.isPaused = false;
+    this.refreshHud();
   }
 
   handlePauseOption(optionId) {
-    if (optionId === 'use_potion') {
-      if (this.player.usePotion()) {
-        this.saveState.potions = this.player.potions;
-        this.saveState.hp = this.player.hp;
-        SaveSystem.persist(this.saveState);
-        this.closePauseMenu();
-        this.openPauseMenu();
-      }
+    if (optionId === 'use_potion' && this.player.usePotion()) {
+      this.saveState.potions = this.player.potions;
+      this.saveState.party = this.player.party;
+      SaveSystem.persist(this.saveState);
+      this.closePauseMenu();
+      this.openPauseMenu();
       return;
     }
-    if (optionId === 'use_iso') {
-      if (this.player.useIsotonico()) {
-        this.saveState.isotonicos = this.player.isotonicos;
-        this.saveState.hp = this.player.hp;
-        this.saveState.ink = this.player.ink;
-        SaveSystem.persist(this.saveState);
-        this.closePauseMenu();
-        this.openPauseMenu();
-      }
+    if (optionId === 'use_iso' && this.player.useIsotonico()) {
+      this.saveState.isotonicos = this.player.isotonicos;
+      this.saveState.party = this.player.party;
+      SaveSystem.persist(this.saveState);
+      this.closePauseMenu();
+      this.openPauseMenu();
       return;
     }
-    if (optionId === 'use_salgado') {
-      if (this.player.useSalgado()) {
-        this.saveState.salgados = this.player.salgados;
-        this.saveState.hp = this.player.hp;
-        this.saveState.ink = this.player.ink;
-        SaveSystem.persist(this.saveState);
-        this.closePauseMenu();
-        this.openPauseMenu();
-      }
+    if (optionId === 'use_salgado' && this.player.useSalgado()) {
+      this.saveState.salgados = this.player.salgados;
+      this.saveState.party = this.player.party;
+      SaveSystem.persist(this.saveState);
+      this.closePauseMenu();
+      this.openPauseMenu();
       return;
     }
-    if (optionId === 'use_cafe') {
-      if (this.player.useCafe()) {
-        this.saveState.cafes = this.player.cafes;
-        this.saveState.ink = this.player.ink;
-        this.saveState.ultimate = this.player.ultimate;
-        SaveSystem.persist(this.saveState);
-        this.closePauseMenu();
-        this.openPauseMenu();
-      }
+    if (optionId === 'use_cafe' && this.player.useCafe()) {
+      this.saveState.cafes = this.player.cafes;
+      this.saveState.party = this.player.party;
+      this.saveState.ultimate = this.player.ultimate;
+      SaveSystem.persist(this.saveState);
+      this.closePauseMenu();
+      this.openPauseMenu();
       return;
     }
 
