@@ -451,9 +451,9 @@ export class FragmentoBoss extends BaseEnemy {
   constructor(scene, x, y, mode = 'skirmish') {
     const isFinal = mode === 'final';
     super(scene, x, y, 'boss_fragmento', 'boss_fragmento', {
-      maxHp: isFinal ? 290 : 145,
-      damage: isFinal ? 15 : 12,
-      speed: isFinal ? 52 : 44,
+      maxHp: isFinal ? 560 : 180,
+      damage: isFinal ? 20 : 14,
+      speed: isFinal ? 64 : 48,
       isFinalBoss: true,
       weaknessHint: isFinal ? 'Chefe: O Fragmento' : 'Fragmento',
       size: 48,
@@ -511,11 +511,11 @@ export class FragmentoBoss extends BaseEnemy {
         player.sprite.y -= (dy / dist) * 0.42;
       }
       if (time >= this.nextMeteorAt) {
-        this.nextMeteorAt = time + 1450;
+        this.nextMeteorAt = time + 1050;
         this.spawnMeteorAt(player.sprite.x, player.sprite.y, player, enemies);
       }
       if (time >= this.nextActionAt) {
-        this.nextActionAt = time + 1700;
+        this.nextActionAt = time + 1300;
         this.fireRadialShards(player);
       }
       return;
@@ -523,22 +523,36 @@ export class FragmentoBoss extends BaseEnemy {
 
     // Ataques Fase 1 / Escaramuça
     if (time >= this.nextActionAt) {
-      this.nextActionAt = time + (this.mode === 'final' ? 1850 : 2200);
+      this.nextActionAt = time + (this.mode === 'final' ? 1350 : 1900);
       this.sprite.play('boss_fragmento_attack', true);
 
-      if (dist < 64) {
-        // Onda de choque no chão
-        const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 8, 12, PALETTE.NEON_VIOLET, 0.35).setDepth(3);
+      if (dist < 68) {
+        // Onda de choque no chão (com chance de golpe crítico!)
+        const isCrit = this.mode === 'final' && Math.random() < 0.28;
+        const dmg = isCrit ? Math.round(this.damage * 1.5) : this.damage;
+        const ring = this.scene.add.circle(
+          this.sprite.x,
+          this.sprite.y - 8,
+          12,
+          isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.NEON_VIOLET,
+          0.42
+        ).setDepth(3);
         this.scene.tweens.add({
           targets: ring,
-          scale: 4.2,
+          scale: isCrit ? 4.6 : 4.2,
           alpha: 0,
           duration: 360,
           onComplete: () => {
             ring.destroy();
             if (!this.alive || !player?.sprite?.active) return;
             const dNow = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y);
-            if (dNow <= 58) player.takeDamage(this.damage, false, this, enemies);
+            if (dNow <= 62) {
+              if (isCrit) {
+                AudioSystem.playHeavy(this.scene);
+                this.scene.cameras.main.shake(180, 0.01);
+              }
+              player.takeDamage(dmg, false, this, enemies);
+            }
           },
         });
       } else {

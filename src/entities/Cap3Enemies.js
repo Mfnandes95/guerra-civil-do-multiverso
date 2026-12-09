@@ -303,21 +303,21 @@ export class SoldadoSantinaEnemy extends Cap3BaseEnemy {
 export class GeneralAurisdeteBoss extends Cap3BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'boss_fragmento', 'boss_fragmento', {
-      maxHp: 680,
-      damage: 20,
-      speed: 60,
+      maxHp: 950,
+      damage: 24,
+      speed: 68,
       isBoss: true,
       tint: PALETTE.ORANGE,
       size: 48,
-      scale: 1.28,
+      scale: 1.32,
     });
     this.isAurisdeteBoss = true;
     this.phase = 1;
-    this.nextActionAt = scene.time.now + 1350;
+    this.nextActionAt = scene.time.now + 1150;
   }
 
   rollBossDamage(baseDmg) {
-    const critChance = this.phase === 3 ? 0.35 : this.phase === 2 ? 0.28 : 0.20;
+    const critChance = this.phase === 3 ? 0.42 : this.phase === 2 ? 0.33 : 0.25;
     const isCrit = Math.random() < critChance;
     return {
       dmg: isCrit ? Math.round(baseDmg * 1.5) : baseDmg,
@@ -357,7 +357,7 @@ export class GeneralAurisdeteBoss extends Cap3BaseEnemy {
     const dist = Math.hypot(dx, dy);
 
     if (time >= this.nextActionAt) {
-      this.nextActionAt = time + (this.phase === 3 ? 1200 : this.phase === 2 ? 1450 : 1600);
+      this.nextActionAt = time + (this.phase === 3 ? 950 : this.phase === 2 ? 1150 : 1300);
       if (dist < 68) {
         // Martelo de Guerra em área (com chance de golpe crítico!)
         const { dmg, isCrit } = this.rollBossDamage(this.damage);

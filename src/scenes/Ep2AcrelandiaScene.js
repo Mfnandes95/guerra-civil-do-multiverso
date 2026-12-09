@@ -113,6 +113,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
     this.loadMap(startMap, spawnX, spawnY, this.saveState.facing || 'up');
     this.refreshHud();
+    this.cameras.main.fadeIn(400, 0, 0, 0);
   }
 
   setupKeys() {
@@ -212,9 +213,10 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
     (def.signs || []).forEach((s) => {
       const txt = UIBuilder.createText(this, s.x, s.y, s.text, {
-        color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 5000,
+        color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 5000, scrollFactor: 1,
       });
-      this.mapGroup.add(txt);
+      this.mapGroup.add(txt.main);
+      if (txt.shadow) this.mapGroup.add(txt.shadow);
     });
 
     this.entrances = def.entrances || [];
