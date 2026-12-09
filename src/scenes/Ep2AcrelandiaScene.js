@@ -53,6 +53,7 @@ import {
   GeneralVexBoss,
 } from '../entities/Ep2Enemies.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
+import { AcrelandiaRenderer } from '../systems/AcrelandiaRenderer.js';
 import { DialogSystem } from '../systems/DialogSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
@@ -210,6 +211,10 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
         }
       }
     }
+
+    // Camada visual pixel-art detalhada da cidade de Acrelândia
+    const cityObjs = AcrelandiaRenderer.decorateMap(this, mapId, worldW, worldH);
+    cityObjs.forEach((o) => this.mapGroup.add(o));
 
     (def.signs || []).forEach((s) => {
       const txt = UIBuilder.createText(this, s.x, s.y, s.text, {

@@ -138,11 +138,11 @@ export const EP2_MAPS = {
       'WWWWWWWWWEEEEWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 184, y: 18, text: '^ BAIRRO NORTE / PREFEITURA' },
-      { x: 46, y: 78, text: '< MERCADO' },
-      { x: 332, y: 78, text: 'HOSPITAL / ESTAÇÃO >' },
-      { x: 184, y: 188, text: 'v AVENIDA COMERCIAL SUL' },
-      { x: 330, y: 146, text: 'IGREJA VELHA' },
+      { x: 184, y: 34, text: 'BAIRRO NORTE / PREFEITURA' },
+      { x: 52, y: 80, text: '< MERCADO' },
+      { x: 326, y: 80, text: 'HOSPITAL / ESTAÇÃO >' },
+      { x: 184, y: 184, text: 'v AVENIDA COMERCIAL SUL' },
+      { x: 324, y: 130, text: 'IGREJA VELHA' },
     ],
     entrances: [
       { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 176, targetFacing: 'up', label: 'Bairro Norte & Prefeitura' },
