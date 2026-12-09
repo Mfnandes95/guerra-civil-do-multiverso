@@ -929,27 +929,32 @@ const EXTRA_SESC_ROOMS = [
 
   const midOpen = 'P' + 'c'.repeat(cols - 2) + '#';
   const midRow = '#' + 'c'.repeat(cols - 2) + '#';
+  // Fileiras centrais com colisões reais para bancos (B), armários (L) e vitrines/murais (M)
+  const midFurnTop = '#ccccccccccccBBBccMMMccccBBBccMccLLLLLLLLccMMMccBBBcccccc#';
+  const midFurnBot = 'PccccccccccccccBBBccLLLLccMccccccMMMccccMMMccBBBccbbbcccc#';
   const blank = ' '.repeat(cols);
 
   SESC_MAPS.bloco_c_galeria = {
     id: 'bloco_c_galeria',
     title: 'Galeria Bloco C (25 Salas)',
     isExterior: false,
+    customBgKey: 'bg_bloco_c_galeria',
+    customBgCrop: { top: 0.06, bottom: 0.045 },
     grid: parseGrid([
       blank,
       topWall.join(''),
       topFloor.join(''),
       midRow,
-      midRow,
+      midFurnTop,
       midOpen,
-      midOpen,
+      midFurnBot,
       midRow,
       midRow,
       botFloor.join(''),
       botWall.join(''),
       blank,
     ]),
-    signs,
+    signs: [],
     entrances,
     interactables: [
       { id: 'cristal_bloco_c', type: 'crystal', x: 460, y: 96, prompt: '[E] Salvar Progresso' },
