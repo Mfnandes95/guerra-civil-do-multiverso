@@ -33,6 +33,7 @@ export class PlayerVitor extends BaseCharacter {
     this.combatUnlocked = Boolean(initialState.combatUnlocked);
     this.bloodThirst = Boolean(initialState.bloodThirst);
     this.drainUnlocked = Boolean(initialState.drainUnlocked);
+    this.etherealUnlocked = Boolean(initialState.etherealUnlocked);
     this.sacrificedMemory = initialState.sacrificedMemory || null; // 'memoria_1' | 'memoria_2' | 'memoria_3'
     this.atkBonusPct = initialState.atkBonusPct || 0;
 

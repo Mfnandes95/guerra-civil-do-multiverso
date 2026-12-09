@@ -80,10 +80,11 @@ export class Cap2GrimorioScene extends Phaser.Scene {
       ultimate: this.saveState.ultimate || 0,
       elixirs: c2.c2_elixirs ?? 2,
       tonicos: c2.c2_tonicos ?? 1,
-      combatUnlocked: Boolean(c2.c2_pactAwakened),
-      bloodThirst: Boolean(c2.c2_bloodThirst),
-      drainUnlocked: Boolean(c2.c2_drainUnlocked),
-      sacrificedMemory: c2.c2_sacrificedMemory || null,
+combatUnlocked: Boolean(c2.c2_pactAwakened),
+  bloodThirst: Boolean(c2.c2_bloodThirst),
+  drainUnlocked: Boolean(c2.c2_drainUnlocked),
+  etherealUnlocked: Boolean(c2.c2_etherealUnlocked),
+  sacrificedMemory: c2.c2_sacrificedMemory || null,
       facing: this.saveState.facing || 'right',
     });
 
@@ -303,7 +304,7 @@ export class Cap2GrimorioScene extends Phaser.Scene {
           this.acidTiles.push({ x: px, y: py });
         }
 
-        if (C2_SOLID_TILES.has(tileIdx) || C2_ETHEREAL_GAPS.has(tileIdx)) {
+        if (C2_SOLID_TILES.has(tileIdx) || (C2_ETHEREAL_GAPS.has(tileIdx) && !this.player.etherealUnlocked)) {
           const wallZone = this.add.zone(px, py, TILE_SIZE_C2, TILE_SIZE_C2);
           this.wallBodies.add(wallZone);
         }
@@ -470,6 +471,7 @@ export class Cap2GrimorioScene extends Phaser.Scene {
     this.saveState.ultimate = this.player.ultimate;
     this.saveState.cap2.c2_elixirs = this.player.elixirs;
     this.saveState.cap2.c2_tonicos = this.player.tonicos;
+    this.saveState.cap2.c2_etherealUnlocked = this.player.etherealUnlocked;
     SaveSystem.persist(this.saveState);
   }
 
