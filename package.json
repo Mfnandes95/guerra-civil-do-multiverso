@@ -1,6 +1,6 @@
 {
   "name": "guerra-civil-do-multiverso",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "Marcos Fernandes",
   "main": "electron-main.js",
   "description": "RPG de ação 16-bit SNES/GBA em Phaser 3 — Guerra Civil do Multiverso (Ato 1: Universo Sesc)",
