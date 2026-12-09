@@ -99,8 +99,9 @@ export class SescExploreScene extends Phaser.Scene {
     this.createHud();
 
     const startMap = state.areaId && SESC_MAPS[state.areaId] ? state.areaId : 'sesc_patio_central';
-    const startX = state.position?.x ?? 240;
-    const startY = state.position?.y ?? 238;
+    const defaultPos = startMap === 'sesc_patio_central' ? { x: 240, y: 238 } : { x: 240, y: 238 };
+    const startX = state.position?.x ?? defaultPos.x;
+    const startY = state.position?.y ?? defaultPos.y;
     const startFacing = state.facing || 'down';
 
     this.loadMap(startMap, startX, startY, startFacing, true);
@@ -546,21 +547,33 @@ export class SescExploreScene extends Phaser.Scene {
     const spawnCol = Math.floor(spawnX / TILE_SIZE);
     const spawnRow = Math.floor(spawnY / TILE_SIZE);
     const spawnTile = mapData.grid[spawnRow]?.[spawnCol];
+    let safeSpawned = false;
+    
     if (spawnTile === undefined || SOLID_TILES.has(spawnTile)) {
       if (mapData.id === 'sesc_patio_central') {
         spawnX = 240;
         spawnY = 210;
+        safeSpawned = true;
       } else {
         outer: for (let r = 2; r < rows - 2; r += 1) {
           for (let c = 2; c < cols - 2; c += 1) {
             if (!SOLID_TILES.has(mapData.grid[r][c])) {
               spawnX = c * TILE_SIZE + 8;
               spawnY = r * TILE_SIZE + 8;
+              safeSpawned = true;
               break outer;
             }
           }
         }
       }
+    }
+    
+    // Fallback: se nenhuma posição segura foi encontrada, usar o centro do mapa
+    if (!safeSpawned) {
+      const centerCol = Math.floor(cols / 2);
+      const centerRow = Math.floor(rows / 2);
+      spawnX = centerCol * TILE_SIZE + 8;
+      spawnY = centerRow * TILE_SIZE + 8;
     }
 
     // Cria ou reposiciona Marcelo Lima

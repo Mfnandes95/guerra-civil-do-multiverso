@@ -474,7 +474,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   update(_time, delta) {
-    const dt = delta / 16.6667;
+    const dt = delta / 1000;
 
     if (this.sunsetMotes) {
       this.sunsetMotes.forEach((m) => {

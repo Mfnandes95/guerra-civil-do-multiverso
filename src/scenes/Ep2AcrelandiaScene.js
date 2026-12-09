@@ -336,6 +336,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     this.physics.add.collider(m1.sprite, this.wallBodies);
     this.physics.add.collider(m2.sprite, this.wallBodies);
     this.enemies.push(m1, m2);
+    this.inBattle = true;
   }
 
   async onWaveCleared(tag) {
