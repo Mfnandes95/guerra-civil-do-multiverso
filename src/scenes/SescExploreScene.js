@@ -225,7 +225,7 @@ export class SescExploreScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(d + 2);
 
-    this.hudHpTxt = UIBuilder.createText(this, 28, 12, '', {
+    this.hudHpTxt = UIBuilder.createText(this, 28, 12, 'IN', {
       color: PALETTE.WHITE,
       depth: d + 2,
     });
@@ -1591,7 +1591,7 @@ export class SescExploreScene extends Phaser.Scene {
       this,
       topX + 50,
       topY + 24,
-      `HP: ${this.player.hp}/${this.player.maxHp}  EN: ${this.player.ink}/${this.player.maxInk}`,
+      `HP: ${this.player.hp}/${this.player.maxHp}  IN: ${this.player.ink}/${this.player.maxInk}`,
       { color: PALETTE.WHITE, depth: d + 3 }
     );
     const ultTxt = UIBuilder.createText(
@@ -1664,8 +1664,8 @@ export class SescExploreScene extends Phaser.Scene {
     const itemRows = [
       { id: 'use_potion', label: 'POÇÃO (+65 HP)', qty: this.player.potions },
       { id: 'use_iso', label: 'ISOTÔNICO (+50% TIME)', qty: this.player.isotonicos },
-      { id: 'use_salgado', label: 'SALGADO (+45HP/+EN)', qty: this.player.salgados },
-      { id: 'use_cafe', label: 'CAFÉ (+EN/+40% ULT)', qty: this.player.cafes },
+{ id: 'use_salgado', label: 'SALGADO (+45HP/+IN)', qty: this.player.salgados },
+  { id: 'use_cafe', label: 'CAFÉ (+IN/+40% ULT)', qty: this.player.cafes },
     ];
     const itemObjs = [];
     itemRows.forEach((it, i) => {

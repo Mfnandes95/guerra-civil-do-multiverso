@@ -577,7 +577,7 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
     const statusGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
     const hpLbl = UIBuilder.createText(this, 28 + ox, 38, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
     const hpVal = UIBuilder.createText(this, 146 + ox, 38, `${this.player.hp}/${this.player.maxHp}`, { color: PALETTE.WHITE, depth: d + 3 });
-    const abLbl = UIBuilder.createText(this, 28 + ox, 50, 'AB', { color: PALETTE.NEON_VIOLET, depth: d + 3 });
+    const abLbl = UIBuilder.createText(this, 28 + ox, 50, 'ULT', { color: PALETTE.NEON_VIOLET, depth: d + 3 });
     const abVal = UIBuilder.createText(this, 146 + ox, 50, `${Math.round(this.player.ultimate)}%`, { color: PALETTE.NEON_VIOLET, depth: d + 3 });
 
     const fren = this.player.getFrenesiInfo();
