@@ -17,6 +17,7 @@ import { UIBuilder, centerX } from '../systems/UIBuilder.js';
 import { DialogSystem } from '../systems/DialogSystem.js';
 import { CutsceneSystem } from '../systems/CutsceneSystem.js';
 import { Cap1QuestController } from '../systems/Cap1QuestController.js';
+import { SescRoomRenderer } from '../systems/SescRoomRenderer.js';
 import { BaseCharacter } from '../entities/BaseCharacter.js';
 import { PlayerTopDown } from '../entities/PlayerTopDown.js';
 
@@ -383,6 +384,7 @@ export class SescExploreScene extends Phaser.Scene {
 
     const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey));
     const isBlocoCGaleria = mapData.id === 'bloco_c_galeria';
+    const isCustomBlocoCRoom = !hasCustomBg && SescRoomRenderer.isCustomRoom(mapData.id);
     if (hasCustomBg) {
       const customBg = this.add
         .image(0, 0, mapData.customBgKey)
@@ -390,6 +392,14 @@ export class SescExploreScene extends Phaser.Scene {
         .setDisplaySize(worldW, worldH)
         .setDepth(0);
       this.mapGroup.add(customBg);
+    } else if (isCustomBlocoCRoom) {
+      const roomTexKey = SescRoomRenderer.ensureRoomTexture(this, mapData.id);
+      const roomBg = this.add
+        .image(0, 0, roomTexKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(worldW, worldH)
+        .setDepth(0);
+      this.mapGroup.add(roomBg);
     } else if (isBlocoCGaleria) {
       // Visual remodelado do Corredor das 25 Salas no mesmo padrão estético do Bloco A
       const galGfx = this.add.graphics().setDepth(0);
@@ -450,7 +460,7 @@ export class SescExploreScene extends Phaser.Scene {
         }
 
         let tileSprite = null;
-        if (!hasCustomBg && !isBlocoCGaleria) {
+        if (!hasCustomBg && !isBlocoCGaleria && !isCustomBlocoCRoom) {
           tileSprite = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
           this.mapGroup.add(tileSprite);
 

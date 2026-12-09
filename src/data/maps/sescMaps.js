@@ -833,8 +833,8 @@ export const SESC_MAPS = {
     entrances: [
       {
         x: 174, y: 190, w: 36, h: 26,
-        targetMap: 'biblioteca', targetX: 192, targetY: 50, targetFacing: 'down',
-        label: 'Biblioteca',
+        targetMap: 'corredores_bloco_a', targetX: 392, targetY: 112, targetFacing: 'left',
+        label: 'Corredores Bloco A',
       },
     ],
     interactables: [

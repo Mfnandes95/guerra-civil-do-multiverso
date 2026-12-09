@@ -1,0 +1,619 @@
+/**
+ * SescRoomRenderer: Renderizador 16-bit SNES dedicado para cada uma das 25 salas
+ * da Galeria Bloco C do Sesc, mantendo o padrão estético quente de tijolo/creme/madeira
+ * dos demais cenários remodelados do Episódio 1.
+ */
+
+const ROOM_IDS = new Set([
+  'sala_musica',
+  'sala_danca',
+  'academia_sesc',
+  'enfermaria_sesc',
+  'secretaria_sesc',
+  'diretoria_sesc',
+  'sala_professores',
+  'lab_informatica',
+  'lab_robotica',
+  'lab_quimica',
+  'sala_jogos',
+  'brinquedoteca',
+  'auditorio_sesc',
+  'sala_cinema',
+  'galeria_arte',
+  'cafeteria_sesc',
+  'livraria_sesc',
+  'sala_estudos_1',
+  'sala_estudos_2',
+  'sala_aula_103',
+  'sala_aula_104',
+  'sala_aula_105',
+  'deposito_esportes',
+  'estufa_horta',
+  'praca_convivencia',
+]);
+
+export const SescRoomRenderer = {
+  isCustomRoom(mapId) {
+    return ROOM_IDS.has(mapId);
+  },
+
+  ensureRoomTexture(scene, mapId) {
+    const key = `room_bg_${mapId}`;
+    if (scene.textures.exists(key)) return key;
+
+    const tex = scene.textures.createCanvas(key, 320, 240);
+    const ctx = tex.getContext();
+    ctx.imageSmoothingEnabled = false;
+
+    this.drawRoom(ctx, mapId);
+    tex.refresh();
+    return key;
+  },
+
+  // Utilitários de desenho 16-bit com contorno escuro
+  box(ctx, x, y, w, h, fill, stroke = '#2b2018') {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, w, h);
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    }
+  },
+
+  shadow(ctx, x, y, w, h, alpha = 0.22) {
+    ctx.fillStyle = `rgba(20, 14, 10, ${alpha})`;
+    ctx.fillRect(x, y, w, h);
+  },
+
+  drawBaseShell(ctx, opts = {}) {
+    const {
+      wallColor = '#dfd3bc',
+      wallShade = '#c9baa0',
+      trimColor = '#7d5a3c',
+      floorA = '#e3d8c1',
+      floorB = '#d8ccb2',
+      floorStyle = 'tile', // 'tile' | 'wood' | 'dark' | 'grass' | 'rubber' | 'mint'
+      hasWindows = true,
+    } = opts;
+
+    // Fundo externo escuro
+    ctx.fillStyle = '#1b1f26';
+    ctx.fillRect(0, 0, 320, 240);
+
+    // Moldura externa de paredes (16px margem)
+    this.box(ctx, 16, 16, 288, 192, wallColor, '#261e18');
+
+    // Parede superior (y = 16..52)
+    ctx.fillStyle = wallColor;
+    ctx.fillRect(17, 17, 286, 35);
+    ctx.fillStyle = wallShade;
+    ctx.fillRect(17, 45, 286, 6);
+    ctx.fillStyle = trimColor;
+    ctx.fillRect(17, 50, 286, 3);
+
+    // Piso interno (x = 24..296, y = 53..200)
+    const fx = 24;
+    const fy = 53;
+    const fw = 272;
+    const fh = 147;
+
+    if (floorStyle === 'wood') {
+      for (let y = fy; y < fy + fh; y += 8) {
+        ctx.fillStyle = ((y / 8) % 2 === 0) ? '#c99762' : '#bc8954';
+        ctx.fillRect(fx, y, fw, 8);
+        ctx.fillStyle = 'rgba(60,35,15,0.18)';
+        ctx.fillRect(fx, y + 7, fw, 1);
+      }
+    } else if (floorStyle === 'dark') {
+      ctx.fillStyle = '#2c2633';
+      ctx.fillRect(fx, fy, fw, fh);
+      for (let x = fx; x < fx + fw; x += 16) {
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        ctx.fillRect(x, fy, 1, fh);
+      }
+    } else if (floorStyle === 'rubber') {
+      ctx.fillStyle = '#3f4754';
+      ctx.fillRect(fx, fy, fw, fh);
+      for (let x = fx; x < fx + fw; x += 16) {
+        for (let y = fy; y < fy + fh; y += 16) {
+          ctx.fillStyle = ((x / 16 + y / 16) % 2 === 0) ? '#46505e' : '#3d4552';
+          ctx.fillRect(x, y, 16, 16);
+        }
+      }
+    } else if (floorStyle === 'grass') {
+      ctx.fillStyle = '#6da84e';
+      ctx.fillRect(fx, fy, fw, fh);
+      for (let x = fx + 8; x < fx + fw - 8; x += 18) {
+        for (let y = fy + 8; y < fy + fh - 8; y += 18) {
+          ctx.fillStyle = '#5c9440';
+          ctx.fillRect(x, y, 3, 2);
+        }
+      }
+    } else {
+      const cA = floorStyle === 'mint' ? '#e6f2ee' : floorA;
+      const cB = floorStyle === 'mint' ? '#d7e8e2' : floorB;
+      for (let x = fx; x < fx + fw; x += 16) {
+        for (let y = fy; y < fy + fh; y += 16) {
+          ctx.fillStyle = ((Math.floor(x / 16) + Math.floor(y / 16)) % 2 === 0) ? cA : cB;
+          ctx.fillRect(x, y, 16, 16);
+          ctx.strokeStyle = 'rgba(80,70,55,0.14)';
+          ctx.strokeRect(x + 0.5, y + 0.5, 15, 15);
+        }
+      }
+    }
+
+    // Sombra superior da parede no piso
+    this.shadow(ctx, fx, fy, fw, 6, 0.16);
+
+    // Paredes laterais internas
+    this.box(ctx, 16, 16, 8, 192, wallShade, '#261e18');
+    this.box(ctx, 296, 16, 8, 192, wallShade, '#261e18');
+    this.box(ctx, 16, 200, 128, 8, wallShade, '#261e18');
+    this.box(ctx, 176, 200, 128, 8, wallShade, '#261e18');
+
+    // Saída sul (x = 144..176, y = 198..218)
+    ctx.fillStyle = '#d4c6ab';
+    ctx.fillRect(144, 196, 32, 24);
+    ctx.strokeStyle = '#5e442c';
+    ctx.strokeRect(144.5, 196.5, 31, 23);
+
+    // Janelas iluminadas na parede esquerda
+    if (hasWindows) {
+      [74, 122].forEach((wy) => {
+        this.box(ctx, 17, wy, 6, 32, '#9fd8f0', '#4a3d30');
+        ctx.fillStyle = 'rgba(255, 248, 210, 0.13)';
+        ctx.fillRect(24, wy + 2, 26, 28);
+      });
+    }
+  },
+
+  drawDesk(ctx, x, y, w = 28, h = 16, topColor = '#b8834b') {
+    this.shadow(ctx, x + 2, y + 3, w, h, 0.25);
+    this.box(ctx, x, y, w, h, topColor);
+    ctx.fillStyle = '#8a5d32';
+    ctx.fillRect(x + 1, y + h - 4, w - 2, 3);
+  },
+
+  drawChair(ctx, x, y, color = '#8f5d34') {
+    this.box(ctx, x, y, 10, 8, color);
+  },
+
+  drawBookshelf(ctx, x, y, w = 44, h = 24) {
+    this.shadow(ctx, x + 2, y + 3, w, h, 0.25);
+    this.box(ctx, x, y, w, h, '#6e4726');
+    const bookColors = ['#c9423a', '#3b73b8', '#4d9c53', '#d9a438', '#8c4fa6'];
+    for (let row = 0; row < 2; row += 1) {
+      const sy = y + 3 + row * 10;
+      ctx.fillStyle = '#4a2e17';
+      ctx.fillRect(x + 3, sy, w - 6, 7);
+      for (let bx = x + 4; bx < x + w - 7; bx += 4) {
+        ctx.fillStyle = bookColors[(bx + row) % bookColors.length];
+        ctx.fillRect(bx, sy + 1, 3, 6);
+      }
+    }
+  },
+
+  drawPlant(ctx, x, y) {
+    this.shadow(ctx, x + 1, y + 10, 12, 5, 0.22);
+    this.box(ctx, x + 2, y + 7, 10, 7, '#a85a38');
+    this.box(ctx, x, y, 14, 9, '#448f3e', '#21471e');
+    ctx.fillStyle = '#6ec25a';
+    ctx.fillRect(x + 3, y + 2, 8, 4);
+  },
+
+  drawRoom(ctx, mapId) {
+    switch (mapId) {
+      case 'sala_musica': {
+        this.drawBaseShell(ctx, { floorStyle: 'wood' });
+        // Painéis acústicos na parede
+        for (let x = 44; x <= 252; x += 26) {
+          this.box(ctx, x, 22, 18, 18, '#4e5669', '#2b303b');
+        }
+        // Piano de cauda à esquerda
+        this.shadow(ctx, 44, 78, 54, 42, 0.28);
+        this.box(ctx, 42, 74, 54, 38, '#232329');
+        this.box(ctx, 46, 104, 46, 7, '#f5f5f5', '#232329');
+        for (let kx = 49; kx < 90; kx += 5) {
+          ctx.fillStyle = '#1a1a1f';
+          ctx.fillRect(kx, 104, 2, 4);
+        }
+        // Bateria à direita
+        this.box(ctx, 212, 82, 22, 16, '#c73a3a');
+        this.box(ctx, 200, 76, 12, 12, '#e8c454');
+        this.box(ctx, 234, 76, 12, 12, '#e8c454');
+        this.box(ctx, 216, 98, 14, 10, '#e3e3e3');
+        // Violões e estantes de partitura
+        [130, 164, 198].forEach((x) => {
+          this.box(ctx, x, 136, 14, 10, '#2e2b29');
+          ctx.fillStyle = '#f5f0dc';
+          ctx.fillRect(x + 2, 138, 10, 6);
+        });
+        this.drawPlant(ctx, 274, 58);
+        break;
+      }
+
+      case 'sala_danca': {
+        this.drawBaseShell(ctx, { floorStyle: 'wood', wallColor: '#e8e2d8' });
+        // Espelho panorâmico na parede norte
+        this.box(ctx, 36, 20, 248, 26, '#bfe6f5', '#5a6e7a');
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillRect(46, 24, 30, 18);
+        ctx.fillRect(140, 24, 42, 18);
+        ctx.fillRect(230, 24, 28, 18);
+        // Barra de balé de madeira
+        ctx.fillStyle = '#a66d3b';
+        ctx.fillRect(36, 42, 248, 3);
+        // Caixas de som nos cantos
+        this.box(ctx, 30, 56, 16, 22, '#2a2d36');
+        this.box(ctx, 274, 56, 16, 22, '#2a2d36');
+        // Holofotes suaves no piso
+        ctx.fillStyle = 'rgba(255, 245, 190, 0.16)';
+        ctx.beginPath();
+        ctx.arc(110, 126, 36, 0, Math.PI * 2);
+        ctx.arc(210, 126, 36, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+
+      case 'academia_sesc': {
+        this.drawBaseShell(ctx, { floorStyle: 'rubber', wallColor: '#d0d7e0' });
+        // Espelho superior
+        this.box(ctx, 56, 20, 208, 24, '#b8dfee', '#4b5a69');
+        // Esteiras à esquerda
+        [44, 78, 112].forEach((x) => {
+          this.box(ctx, x, 68, 24, 44, '#262a33');
+          this.box(ctx, x + 3, 78, 18, 30, '#4f5766');
+          this.box(ctx, x + 2, 68, 20, 8, '#3f7ec2');
+        });
+        // Banco de supino + halteres à direita
+        this.box(ctx, 206, 76, 46, 14, '#c43b3b');
+        ctx.fillStyle = '#d4dce6';
+        ctx.fillRect(196, 81, 66, 3);
+        this.box(ctx, 194, 76, 6, 13, '#222');
+        this.box(ctx, 258, 76, 6, 13, '#222');
+        // Colchonetes
+        this.box(ctx, 50, 146, 52, 24, '#3d7ec7');
+        this.box(ctx, 214, 146, 52, 24, '#47a362');
+        break;
+      }
+
+      case 'enfermaria_sesc': {
+        this.drawBaseShell(ctx, { floorStyle: 'mint', wallColor: '#edf5f2' });
+        // Cruz vermelha na parede
+        this.box(ctx, 146, 22, 28, 22, '#ffffff', '#7a8f88');
+        ctx.fillStyle = '#d93636';
+        ctx.fillRect(157, 26, 6, 14);
+        ctx.fillRect(153, 30, 14, 6);
+        // Macas / leitos
+        [44, 100].forEach((x) => {
+          this.box(ctx, x, 70, 36, 58, '#f7faf9', '#5a6e6a');
+          this.box(ctx, x + 4, 74, 28, 12, '#cde6f2', '#7a9aa8');
+          this.box(ctx, x + 2, 94, 32, 30, '#8cc7b8', '#4f8577');
+        });
+        // Armário de remédios & mesa médica à direita
+        this.box(ctx, 224, 58, 56, 20, '#ffffff', '#637873');
+        this.drawDesk(ctx, 214, 114, 58, 24, '#e3ebe8');
+        this.drawChair(ctx, 238, 142, '#4a7f9c');
+        break;
+      }
+
+      case 'secretaria_sesc': {
+        this.drawBaseShell(ctx, { floorStyle: 'tile' });
+        // Balcão de atendimento central
+        this.drawDesk(ctx, 64, 78, 192, 22, '#a87749');
+        // Computadores no balcão
+        [86, 150, 214].forEach((x) => {
+          this.box(ctx, x, 80, 18, 12, '#2d3542');
+          ctx.fillStyle = '#6ec6f0';
+          ctx.fillRect(x + 2, 82, 14, 8);
+        });
+        // Arquivos metálicos ao fundo
+        [44, 72, 224, 252].forEach((x) => this.box(ctx, x, 54, 20, 16, '#7f8c99'));
+        // Cadeiras de espera
+        [52, 76, 100, 210, 234, 258].forEach((x) => this.drawChair(ctx, x, 146, '#3d6ea8'));
+        this.drawPlant(ctx, 30, 168);
+        this.drawPlant(ctx, 276, 168);
+        break;
+      }
+
+      case 'diretoria_sesc': {
+        this.drawBaseShell(ctx, { floorStyle: 'wood', wallColor: '#d9c7ad' });
+        // Tapete bordô
+        this.box(ctx, 76, 78, 168, 92, '#7d2834', '#d4a64a');
+        // Mesa executiva
+        this.drawDesk(ctx, 108, 86, 104, 28, '#6e4222');
+        this.drawChair(ctx, 154, 72, '#2b2421');
+        // Estantes de livros
+        this.drawBookshelf(ctx, 36, 54, 54, 22);
+        this.drawBookshelf(ctx, 230, 54, 54, 22);
+        // Quadro/diplomas na parede
+        this.box(ctx, 134, 22, 52, 20, '#f2e8cf', '#7d5a3c');
+        this.drawPlant(ctx, 34, 166);
+        this.drawPlant(ctx, 272, 166);
+        break;
+      }
+
+      case 'sala_professores': {
+        this.drawBaseShell(ctx, { floorStyle: 'tile' });
+        // Mesa longa de reuniões
+        this.drawDesk(ctx, 88, 92, 144, 44, '#ad7a48');
+        [100, 134, 168, 202].forEach((x) => {
+          this.drawChair(ctx, x, 80, '#594132');
+          this.drawChair(ctx, x, 140, '#594132');
+        });
+        // Cantinho do café à esquerda
+        this.drawDesk(ctx, 34, 56, 44, 18, '#8a5d32');
+        this.box(ctx, 42, 58, 12, 12, '#333');
+        // Mural na parede
+        this.box(ctx, 118, 22, 84, 22, '#c9975b', '#5e3d1e');
+        // Sofá à direita
+        this.box(ctx, 252, 84, 34, 62, '#3c6e8f');
+        break;
+      }
+
+      case 'lab_informatica': {
+        this.drawBaseShell(ctx, { floorStyle: 'tile', wallColor: '#d8dee6' });
+        // Tela de projeção
+        this.box(ctx, 108, 20, 104, 24, '#f5f8fa', '#47525e');
+        // Fileiras de PCs
+        [72, 122].forEach((rowY) => {
+          [44, 108, 174, 238].forEach((x) => {
+            this.drawDesk(ctx, x, rowY, 44, 22, '#8b96a3');
+            this.box(ctx, x + 5, rowY + 3, 14, 10, '#232a36');
+            ctx.fillStyle = '#5ee0f5';
+            ctx.fillRect(x + 7, rowY + 5, 10, 6);
+            this.box(ctx, x + 24, rowY + 3, 14, 10, '#232a36');
+            ctx.fillStyle = '#5ee0f5';
+            ctx.fillRect(x + 26, rowY + 5, 10, 6);
+            this.drawChair(ctx, x + 8, rowY + 25, '#3b4859');
+            this.drawChair(ctx, x + 26, rowY + 25, '#3b4859');
+          });
+        });
+        break;
+      }
+
+      case 'lab_robotica': {
+        this.drawBaseShell(ctx, { floorStyle: 'rubber', wallColor: '#d4dbe3' });
+        // Painel de ferramentas
+        this.box(ctx, 64, 20, 192, 24, '#5a6573', '#2a3038');
+        // Bancadas de robótica
+        [48, 184].forEach((x) => {
+          this.drawDesk(ctx, x, 72, 88, 32, '#8a6b48');
+          this.box(ctx, x + 12, 78, 18, 14, '#369c65');
+          this.box(ctx, x + 48, 76, 20, 18, '#d98a2b');
+        });
+        // Arena de testes de robôs no centro inferior
+        this.box(ctx, 96, 128, 128, 52, '#2d3745', '#f0c43c');
+        this.box(ctx, 148, 146, 22, 16, '#c74646');
+        break;
+      }
+
+      case 'lab_quimica': {
+        this.drawBaseShell(ctx, { floorStyle: 'mint', wallColor: '#e4edea' });
+        // Tabela periódica na parede
+        this.box(ctx, 92, 20, 136, 24, '#f5f2e6', '#4a5753');
+        // Bancadas com frascos coloridos
+        [74, 132].forEach((ry) => {
+          [48, 184].forEach((x) => {
+            this.drawDesk(ctx, x, ry, 88, 26, '#39424a');
+            ctx.fillStyle = '#52e078';
+            ctx.fillRect(x + 12, ry + 6, 6, 10);
+            ctx.fillStyle = '#e0527c';
+            ctx.fillRect(x + 26, ry + 6, 6, 10);
+            ctx.fillStyle = '#52b8e0';
+            ctx.fillRect(x + 40, ry + 6, 6, 10);
+            ctx.fillStyle = '#f2d04e';
+            ctx.fillRect(x + 58, ry + 6, 6, 10);
+          });
+        });
+        break;
+      }
+
+      case 'sala_jogos': {
+        this.drawBaseShell(ctx, { floorStyle: 'tile', floorA: '#d4dbe8', floorB: '#c2cce0' });
+        // Mesa de ping-pong à esquerda
+        this.box(ctx, 44, 76, 92, 52, '#2669a8', '#f5f5f5');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(89, 76, 2, 52);
+        // Mesa de pebolim à direita
+        this.box(ctx, 186, 78, 84, 46, '#2f8a4c', '#5e3d1e');
+        // Fliperamas na parede norte
+        [52, 84, 212, 244].forEach((x) => {
+          this.box(ctx, x, 46, 22, 22, '#5a3280');
+          ctx.fillStyle = '#5ce1e6';
+          ctx.fillRect(x + 4, 50, 14, 10);
+        });
+        // Pufes coloridos
+        this.box(ctx, 56, 152, 22, 18, '#e04f4f');
+        this.box(ctx, 236, 152, 22, 18, '#f0b83c');
+        break;
+      }
+
+      case 'brinquedoteca': {
+        this.drawBaseShell(ctx, { floorStyle: 'wood', wallColor: '#f5ebd6' });
+        // Tapetes coloridos de EVA
+        this.box(ctx, 44, 72, 104, 104, '#59a6e8', '#336da1');
+        this.box(ctx, 172, 72, 104, 104, '#f2c94c', '#b89124');
+        // Baús de brinquedos e blocos
+        this.box(ctx, 56, 84, 34, 18, '#e05a5a');
+        this.box(ctx, 196, 84, 34, 18, '#58b867');
+        this.box(ctx, 84, 134, 14, 14, '#e05a5a');
+        this.box(ctx, 102, 140, 14, 14, '#f2c94c');
+        this.box(ctx, 206, 136, 28, 16, '#9b59b6');
+        break;
+      }
+
+      case 'auditorio_sesc': {
+        this.drawBaseShell(ctx, { floorStyle: 'dark', wallColor: '#45353a', hasWindows: false });
+        // Palco elevado de madeira com cortinas vermelhas
+        this.box(ctx, 36, 48, 248, 42, '#9e6b3f', '#3b2412');
+        this.box(ctx, 36, 48, 24, 42, '#9e2632');
+        this.box(ctx, 260, 48, 24, 42, '#9e2632');
+        // Púlpito central
+        this.box(ctx, 150, 62, 20, 14, '#5e3c20');
+        // Fileiras de poltronas vermelhas
+        [112, 138, 164].forEach((ry) => {
+          for (let x = 44; x <= 116; x += 18) this.box(ctx, x, ry, 14, 14, '#a62936');
+          for (let x = 186; x <= 258; x += 18) this.box(ctx, x, ry, 14, 14, '#a62936');
+        });
+        break;
+      }
+
+      case 'sala_cinema': {
+        this.drawBaseShell(ctx, { floorStyle: 'dark', wallColor: '#24202b', hasWindows: false });
+        // Telão de cinema iluminado
+        this.box(ctx, 48, 20, 224, 36, '#dceeff', '#18151f');
+        ctx.fillStyle = 'rgba(180, 220, 255, 0.08)';
+        ctx.fillRect(48, 56, 224, 60);
+        // Poltronas de cinema
+        [98, 126, 154].forEach((ry) => {
+          for (let x = 46; x <= 118; x += 18) this.box(ctx, x, ry, 14, 16, '#96222e');
+          for (let x = 184; x <= 256; x += 18) this.box(ctx, x, ry, 14, 16, '#96222e');
+        });
+        break;
+      }
+
+      case 'galeria_arte': {
+        this.drawBaseShell(ctx, { floorStyle: 'wood', wallColor: '#f2f0eb' });
+        // Quadros coloridos na parede norte
+        const frames = ['#d94e4e', '#4e8cd9', '#e6b83c', '#58b368'];
+        [44, 108, 172, 236].forEach((x, idx) => {
+          this.box(ctx, x, 20, 40, 24, '#7d5a3c');
+          ctx.fillStyle = frames[idx];
+          ctx.fillRect(x + 4, 24, 32, 16);
+        });
+        // Pedestais com esculturas
+        [72, 150, 228].forEach((x) => {
+          this.box(ctx, x, 92, 20, 24, '#e3e0d8', '#6b665c');
+          this.box(ctx, x + 4, 82, 12, 12, '#d9b54a');
+        });
+        // Bancos de galeria
+        this.box(ctx, 84, 152, 52, 14, '#6e4726');
+        this.box(ctx, 184, 152, 52, 14, '#6e4726');
+        break;
+      }
+
+      case 'cafeteria_sesc': {
+        this.drawBaseShell(ctx, { floorStyle: 'wood', wallColor: '#e6d5bc' });
+        // Balcão de café e vitrine
+        this.drawDesk(ctx, 44, 62, 156, 22, '#6e4726');
+        this.box(ctx, 136, 64, 52, 14, '#b8e2f2', '#4a3520');
+        // Lousa de cardápio
+        this.box(ctx, 72, 20, 96, 24, '#2a332d', '#7d5a3c');
+        // Mesinhas redondas de café
+        [72, 160, 248].forEach((x) => {
+          this.box(ctx, x - 14, 122, 28, 24, '#b57f4a');
+          this.drawChair(ctx, x - 26, 128, '#5e3d1e');
+          this.drawChair(ctx, x + 16, 128, '#5e3d1e');
+        });
+        this.drawPlant(ctx, 272, 58);
+        break;
+      }
+
+      case 'livraria_sesc': {
+        this.drawBaseShell(ctx, { floorStyle: 'wood', wallColor: '#dfd0b8' });
+        // Estantes altas ao fundo
+        this.drawBookshelf(ctx, 36, 52, 72, 24);
+        this.drawBookshelf(ctx, 124, 52, 72, 24);
+        this.drawBookshelf(ctx, 212, 52, 72, 24);
+        // Tapete e mesas expositoras
+        this.box(ctx, 64, 96, 192, 72, '#8c333b', '#d4a64a');
+        this.drawDesk(ctx, 84, 114, 56, 28, '#8f5d34');
+        this.drawDesk(ctx, 180, 114, 56, 28, '#8f5d34');
+        break;
+      }
+
+      case 'sala_estudos_1':
+      case 'sala_estudos_2': {
+        this.drawBaseShell(ctx, { floorStyle: 'wood' });
+        this.drawBookshelf(ctx, 40, 52, 64, 22);
+        this.drawBookshelf(ctx, 216, 52, 64, 22);
+        // Cabines / mesas de estudo com luminárias verdes
+        [92, 142].forEach((ry) => {
+          [48, 128, 208].forEach((x) => {
+            this.drawDesk(ctx, x, ry, 58, 24, '#ad7a48');
+            this.box(ctx, x + 6, ry + 4, 10, 6, '#389950');
+            this.drawChair(ctx, x + 24, ry + 26, '#5e3d1e');
+          });
+        });
+        break;
+      }
+
+      case 'sala_aula_103':
+      case 'sala_aula_104':
+      case 'sala_aula_105': {
+        this.drawBaseShell(ctx, { floorStyle: 'tile' });
+        // Lousa verde ou branca
+        const boardColor = mapId === 'sala_aula_104' ? '#f2f5f7' : '#2f5e42';
+        this.box(ctx, 84, 20, 152, 24, boardColor, '#7d5a3c');
+        // Mesa do professor
+        this.drawDesk(ctx, 48, 60, 48, 18, '#9e6b3f');
+        // Carteiras dos alunos
+        [96, 134, 168].forEach((ry) => {
+          [48, 104, 168, 224].forEach((x) => {
+            this.drawDesk(ctx, x, ry, 36, 16, '#bf8c56');
+            this.drawChair(ctx, x + 13, ry + 18, '#7a5230');
+          });
+        });
+        break;
+      }
+
+      case 'deposito_esportes': {
+        this.drawBaseShell(ctx, { floorStyle: 'rubber', wallColor: '#cfd6de' });
+        // Prateleiras metálicas com bolas e cones
+        this.box(ctx, 36, 54, 104, 22, '#7b8794');
+        this.box(ctx, 180, 54, 104, 22, '#7b8794');
+        // Bolas coloridas
+        ctx.fillStyle = '#e07a2b';
+        [48, 66, 84, 102].forEach((x) => ctx.fillRect(x, 60, 10, 10));
+        ctx.fillStyle = '#f2f2f2';
+        [192, 210, 228].forEach((x) => ctx.fillRect(x, 60, 10, 10));
+        // Cones e colchonetes
+        [52, 74, 96].forEach((x) => this.box(ctx, x, 118, 12, 12, '#f07824'));
+        this.box(ctx, 188, 112, 72, 42, '#3d7ec7');
+        break;
+      }
+
+      case 'estufa_horta': {
+        this.drawBaseShell(ctx, { floorStyle: 'grass', wallColor: '#b7dce8', trimColor: '#5c826e' });
+        // Caminho de pedra central
+        ctx.fillStyle = '#d4cbb8';
+        ctx.fillRect(142, 54, 36, 146);
+        // Canteiros de plantação elevados
+        [42, 194].forEach((x) => {
+          [66, 126].forEach((y) => {
+            this.box(ctx, x, y, 84, 44, '#6e4726');
+            ctx.fillStyle = '#4d321c';
+            ctx.fillRect(x + 4, y + 4, 76, 36);
+            for (let px = x + 10; px < x + 74; px += 14) {
+              ctx.fillStyle = '#5ec248';
+              ctx.fillRect(px, y + 10, 8, 8);
+              ctx.fillStyle = '#e04f4f';
+              ctx.fillRect(px + 2, y + 24, 6, 6);
+            }
+          });
+        });
+        break;
+      }
+
+      case 'praca_convivencia':
+      default: {
+        this.drawBaseShell(ctx, { floorStyle: 'tile', floorA: '#ddd3be', floorB: '#cfc4ad' });
+        // Fonte pequena no centro
+        this.box(ctx, 136, 98, 48, 36, '#9ca7b8', '#4a5361');
+        this.box(ctx, 142, 104, 36, 24, '#5cc6e8', '#3c8eb0');
+        // Bancos e plantas
+        this.drawDesk(ctx, 48, 80, 44, 14, '#9e6b3f');
+        this.drawDesk(ctx, 228, 80, 44, 14, '#9e6b3f');
+        this.drawDesk(ctx, 48, 148, 44, 14, '#9e6b3f');
+        this.drawDesk(ctx, 228, 148, 44, 14, '#9e6b3f');
+        this.drawPlant(ctx, 34, 58);
+        this.drawPlant(ctx, 272, 58);
+        this.drawPlant(ctx, 34, 168);
+        this.drawPlant(ctx, 272, 168);
+        break;
+      }
+    }
+  },
+};
