@@ -309,44 +309,49 @@ class CutsceneSystemClass {
       .setDepth(11211.5);
     scene.tweens.add({ targets: aura, alpha: 0.34, scale: 1.12, yoyo: true, repeat: -1, duration: 900 });
 
-    // Caderno de desenhos 16-bit aberto nas mãos de Marcelo Lima
-    const bookGfx = scene.add.graphics().setScrollFactor(0).setDepth(11213);
-    const bx = centerX() - 28;
-    const by = 92;
-    bookGfx.fillStyle(0x3a2515, 1);
-    bookGfx.fillRect(bx - 2, by - 2, 60, 34);
-    bookGfx.fillStyle(0xfff7df, 1);
-    bookGfx.fillRect(bx, by, 27, 30);
-    bookGfx.fillRect(bx + 29, by, 27, 30);
-    bookGfx.fillStyle(0xc9b999, 1);
-    bookGfx.fillRect(bx + 27, by, 2, 30);
-    // Rabiscos mágicos azuis nas páginas
-    bookGfx.lineStyle(1, PALETTE.HERO_BLUE, 0.9);
-    bookGfx.strokeRect(bx + 4, by + 5, 18, 18);
-    bookGfx.lineBetween(bx + 34, by + 7, bx + 50, by + 22);
-    bookGfx.lineBetween(bx + 50, by + 7, bx + 34, by + 22);
-
-    // Marcelo Lima em 16-bit segurando o caderno e desenhando
+    // Marcelo Lima em 16-bit segurando o livro/caderno de desenhos
     const penHero = scene.add
-      .sprite(centerX(), 84, 'marcelo_lima', 0)
-      .setOrigin(0.5, 0.8)
+      .sprite(centerX(), 108, 'marcelo_lima', 0)
+      .setOrigin(0.5, 0.85)
       .setScale(2.5)
       .setScrollFactor(0)
       .setDepth(11212);
     if (scene.anims.exists('marcelo_lima_idle')) penHero.play('marcelo_lima_idle');
 
-    const pencil = scene.add
-      .sprite(centerX() + 18, 102, 'props_objects', 15)
-      .setScale(1.4)
-      .setScrollFactor(0)
-      .setDepth(11214);
-    scene.tweens.add({ targets: pencil, x: '+=6', y: '+=4', duration: 240, yoyo: true, repeat: -1 });
+    // Livro/caderno aberto posicionado nas mãos de Marcelo Lima (sem tablet!)
+    const bookGfx = scene.add.graphics().setScrollFactor(0).setDepth(11213);
+    const bx = centerX() - 22;
+    const by = 78;
+    // Capa de couro marrom
+    bookGfx.fillStyle(0x4a2c16, 1);
+    bookGfx.fillRect(bx - 2, by - 2, 48, 28);
+    // Páginas abertas
+    bookGfx.fillStyle(0xfff7df, 1);
+    bookGfx.fillRect(bx, by, 21, 24);
+    bookGfx.fillRect(bx + 23, by, 21, 24);
+    bookGfx.fillStyle(0xc9b999, 1);
+    bookGfx.fillRect(bx + 21, by, 2, 24);
+    // Traços mágicos azuis nas páginas
+    bookGfx.lineStyle(1, PALETTE.HERO_BLUE, 0.9);
+    bookGfx.strokeRect(bx + 4, by + 4, 13, 14);
+    bookGfx.lineBetween(bx + 27, by + 6, bx + 40, by + 18);
+    bookGfx.lineBetween(bx + 40, by + 6, bx + 27, by + 18);
+    // Mãozinhas segurando as bordas laterais do livro
+    bookGfx.fillStyle(0xf2c29b, 1);
+    bookGfx.fillRect(bx - 4, by + 8, 5, 7);
+    bookGfx.fillRect(bx + 43, by + 8, 5, 7);
+    bookGfx.lineStyle(1, 0x2b180e, 1);
+    bookGfx.strokeRect(bx - 4, by + 8, 5, 7);
+    bookGfx.strokeRect(bx + 43, by + 8, 5, 7);
 
-    // Faíscas mágicas saindo do desenho
+    // Leve respiração no livro junto com o personagem
+    scene.tweens.add({ targets: bookGfx, y: -2, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+    // Faíscas mágicas saindo do livro
     const sketchSparks = [];
     for (let i = 0; i < 10; i += 1) {
-      const sx = centerX() + Phaser.Math.Between(-36, 36);
-      const sy = 96 + Phaser.Math.Between(-18, 14);
+      const sx = centerX() + Phaser.Math.Between(-28, 28);
+      const sy = 84 + Phaser.Math.Between(-16, 10);
       const sp = scene.add
         .rectangle(sx, sy, 2, 2, i % 2 === 0 ? PALETTE.CYAN : PALETTE.BRIGHT_GOLD, 0.8)
         .setScrollFactor(0)
@@ -365,7 +370,6 @@ class CutsceneSystemClass {
     aura.destroy();
     bookGfx.destroy();
     penHero.destroy();
-    pencil.destroy();
     sketchSparks.forEach((s) => s.destroy());
 
     AudioSystem.playPage(scene);
