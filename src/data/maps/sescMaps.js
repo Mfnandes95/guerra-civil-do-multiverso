@@ -897,7 +897,7 @@ const EXTRA_SESC_ROOMS = [
     const colStart = 3 + i * 4;
     topWall.push('D', 'D', '#', '#');
     topFloor.push('m', 'm', 'c', 'c');
-    signs.push({ x: colStart * 16 + 16, y: 20, text: rm.title.slice(0, 6) });
+    signs.push({ x: colStart * 16 + 16, y: 38, text: rm.title.slice(0, 6) });
     entrances.push({
       x: colStart * 16 - 4, y: 16, w: 40, h: 40,
       targetMap: rm.id, targetX: 160, targetY: 192, targetFacing: 'up',
@@ -935,8 +935,6 @@ const EXTRA_SESC_ROOMS = [
     id: 'bloco_c_galeria',
     title: 'Galeria Bloco C (25 Salas)',
     isExterior: false,
-    customBgKey: 'bg_bloco_c_galeria',
-    customBgCrop: { top: 0.055, bottom: 0.045 },
     grid: parseGrid([
       blank,
       topWall.join(''),
@@ -959,13 +957,6 @@ const EXTRA_SESC_ROOMS = [
   };
 
   const ROOM_BG_MAP = {
-    sala_professores: { key: 'bg_sala_professores', crop: { top: 0.055, bottom: 0.045 } },
-    sala_danca: { key: 'bg_sala_danca', crop: { top: 0.055, bottom: 0.045 } },
-    diretoria_sesc: { key: 'bg_diretoria_sesc', crop: { top: 0.055, bottom: 0.045 } },
-    sala_musica: { key: 'bg_sala_musica', crop: { top: 0.055, bottom: 0.045 } },
-    academia_sesc: { key: 'bg_academia_sesc', crop: { top: 0.055, bottom: 0.045 } },
-    sala_estudos_1: { key: 'bg_sala_estudos', crop: { top: 0.055, bottom: 0.045 } },
-    sala_estudos_2: { key: 'bg_sala_estudos', crop: { top: 0.055, bottom: 0.045 } },
     sala_aula_103: { key: 'bg_sala_aula', crop: null },
     sala_aula_104: { key: 'bg_sala_aula', crop: null },
     sala_aula_105: { key: 'bg_sala_aula', crop: null },

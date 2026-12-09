@@ -86,13 +86,6 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bg_sala_aula', '../assets/tilesets/bg_sala_aula.jpg');
     this.load.image('bg_area_coberta', '../assets/tilesets/bg_area_coberta.jpg');
     this.load.image('bg_corredores_bloco_a', '../assets/tilesets/bg_corredores_bloco_a.jpg');
-    this.load.image('bg_bloco_c_galeria', '../assets/tilesets/bg_bloco_c_galeria.jpg');
-    this.load.image('bg_sala_professores', '../assets/tilesets/bg_sala_professores.jpg');
-    this.load.image('bg_sala_danca', '../assets/tilesets/bg_sala_danca.jpg');
-    this.load.image('bg_diretoria_sesc', '../assets/tilesets/bg_diretoria_sesc.jpg');
-    this.load.image('bg_sala_musica', '../assets/tilesets/bg_sala_musica.jpg');
-    this.load.image('bg_academia_sesc', '../assets/tilesets/bg_academia_sesc.jpg');
-    this.load.image('bg_sala_estudos', '../assets/tilesets/bg_sala_estudos.jpg');
     this.load.image('bg_cutscene_intro', '../assets/tilesets/bg_cutscene_intro.jpg');
     this.load.image('bg_cutscene_caderno', '../assets/tilesets/bg_cutscene_caderno.jpg');
     this.load.image('bg_sky', '../assets/tilesets/bg_sky.png');
