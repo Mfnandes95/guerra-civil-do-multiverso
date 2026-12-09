@@ -628,4 +628,129 @@ export const RANDOM_NPCS_BY_MAP = {
       ],
     },
   ],
+
+  // =========================================================================
+  // GALERIA BLOCO C (CORREDOR + 25 SALAS COM 1–2 NPCS EM CADA)
+  // =========================================================================
+  bloco_c_galeria: [
+    {
+      id: 'gal_aluna_1',
+      name: 'Aluna Sofia',
+      variant: 0,
+      x: 160,
+      y: 112,
+      patrol: [{ x: 160, y: 112 }, { x: 260, y: 112 }],
+      lines: [{ speaker: 'Aluna Sofia', portrait: PORTRAITS.NPC, color: PALETTE.CYAN, text: 'Esse corredor das 25 salas é gigante! Tem música, dança, academia, cinema e até estufa!' }],
+    },
+    {
+      id: 'gal_aluno_2',
+      name: 'Aluno Pedro',
+      variant: 1,
+      x: 420,
+      y: 112,
+      patrol: [{ x: 420, y: 112 }, { x: 520, y: 112 }],
+      lines: [{ speaker: 'Aluno Pedro', portrait: PORTRAITS.NPC, color: PALETTE.BRIGHT_GOLD, text: 'Tô procurando meu armário aqui no Bloco C... juro que era perto da Sala de Jogos.' }],
+    },
+  ],
 };
+
+// Popula automaticamente 1–2 NPCs temáticos em cada uma das 25 salas do Bloco C
+const BLOCO_C_ROOM_NPCS = {
+  sala_musica: [
+    ['Prof. Maestro Caio', 3, 128, 124, 'Afina esse violão! Mesmo com o multiverso tremendo, o ensaio da banda do Sesc não para!'],
+    ['Aluna Clara', 0, 208, 136, 'Tô treinando bateria aqui. Se aparecer monstro de tinta, eu derrubo no solo!'],
+  ],
+  sala_danca: [
+    ['Profa. Camila', 0, 156, 112, 'Postura reta, respiração firme! A dança ajuda a manter o equilíbrio até nas batalhas.'],
+    ['Bailarina Júlia', 2, 224, 146, 'O espelho panorâmico daqui é perfeito pra treinar esquiva e passos rápidos!'],
+  ],
+  academia_sesc: [
+    ['Personal Bruno', 1, 184, 118, 'Sem dor, sem ganho! Hidrate-se e use toalha antes de encarar o Arquiteto!'],
+    ['Atleta Renata', 0, 116, 152, 'Correndo na esteira pra aumentar a velocidade de esquiva!'],
+  ],
+  enfermaria_sesc: [
+    ['Enfermeira Paula', 0, 220, 130, 'Se machucou no pátio? Sempre mantenha poções e kits de primeiros socorros no inventário!'],
+  ],
+  secretaria_sesc: [
+    ['Secretária Marta', 0, 156, 126, 'Bem-vindo à Secretaria do Sesc! Documentos em dia, alunos seguros.'],
+  ],
+  diretoria_sesc: [
+    ['Diretor Roberto', 3, 160, 132, 'Marcelo! Conto com você e seus amigos para proteger o campus do Sesc!'],
+    ['Assistente Ana', 0, 92, 154, 'O Diretor está acompanhando todos os relatórios das anomalias no Bloco A e B.'],
+  ],
+  sala_professores: [
+    ['Prof. Marcos', 3, 124, 138, 'Um café fresquinho na Sala dos Professores salva qualquer dia corrido!'],
+    ['Profa. Helena', 0, 212, 142, 'Corrigindo provas enquanto o céu lá fora fica roxo... vida de docente não é fácil.'],
+  ],
+  lab_informatica: [
+    ['Técnico Igor', 1, 140, 132, 'Os servidores do Sesc detectaram picos de energia estranhos vindos do Grimório!'],
+    ['Aluna Bia', 0, 212, 146, 'Tô programando um joguinho 16-bit de SNES aqui no laboratório!'],
+  ],
+  lab_robotica: [
+    ['Prof. Eduardo', 3, 156, 116, 'Nossos protótipos de robôs estão quase prontos pra ajudar na defesa do campus!'],
+  ],
+  lab_quimica: [
+    ['Profa. Patrícia', 0, 148, 126, 'Cuidado com os frascos! Misturar reagentes errados dá quase tanto trabalho quanto uma fenda dimensional.'],
+  ],
+  sala_jogos: [
+    ['Aluno Diego', 1, 152, 142, 'Bora um ping-pong ou pebolim? O fliperama tá ligado também!'],
+    ['Aluna Lari', 0, 224, 148, 'Bati o recorde da máquina de fliperama hoje!'],
+  ],
+  brinquedoteca: [
+    ['Monitora Tati', 0, 156, 124, 'Mantendo a brinquedoteca organizada e segura para os pequenos!'],
+  ],
+  auditorio_sesc: [
+    ['Produtor Léo', 1, 156, 108, 'Testando os holofotes e o som do auditório. O grande evento do Sesc vai ser épico!'],
+  ],
+  sala_cinema: [
+    ['Projecionista Rui', 3, 156, 112, 'Sessão especial de clássicos no Cine Sesc! Silêncio na sala, o filme já vai começar!'],
+  ],
+  galeria_arte: [
+    ['Curadora Alice', 0, 156, 132, 'Seus desenhos têm uma energia incrível, Marcelo Lima! Um dia vão estar expostos aqui.'],
+  ],
+  cafeteria_sesc: [
+    ['Barista Tiago', 1, 144, 116, 'Café expresso, cappuccino e salgado quentinho saindo na hora!'],
+    ['Aluna Nina', 0, 220, 150, 'Melhor café do Sesc inteiro fica aqui na Cafeteria Gourmet.'],
+  ],
+  livraria_sesc: [
+    ['Livreiro Bento', 3, 156, 124, 'Temos HQs, mangás e livros de RPG! Só não mexa em grimórios suspeitos...'],
+  ],
+  sala_estudos_1: [
+    ['Monitora Carla', 0, 124, 118, 'Shhh! Área de silêncio total na Sala de Estudos A.'],
+    ['Aluno Vinícius', 1, 206, 146, 'Estudando pra prova final de história do multiverso...'],
+  ],
+  sala_estudos_2: [
+    ['Aluna Fernanda', 0, 156, 128, 'Aqui na Sala de Estudos B o pessoal faz trabalho em grupo!'],
+  ],
+  sala_aula_103: [
+    ['Prof. Gustavo', 3, 156, 118, 'Sala 103 pronta para a aula de hoje!'],
+  ],
+  sala_aula_104: [
+    ['Profa. Marina', 0, 156, 118, 'Na Sala 104 estamos revisando ciências e física quântica!'],
+  ],
+  sala_aula_105: [
+    ['Prof. André', 1, 156, 118, 'Sala 105! Sempre bom dar uma pausa e explorar o Sesc.'],
+  ],
+  deposito_esportes: [
+    ['Treinador Sérgio', 3, 156, 126, 'Bolas de futsal, basquete, cones e colchonetes... tudo conferido aqui no depósito!'],
+  ],
+  estufa_horta: [
+    ['Jardineiro Chico', 3, 156, 126, 'As mudas da estufa estão crescendo fortes! A natureza sempre renova a esperança.'],
+  ],
+  praca_convivencia: [
+    ['Aluna Giovana', 0, 118, 138, 'Adoro descansar perto da fonte aqui na Praça de Convivência!'],
+    ['Aluno Matheus', 1, 204, 138, 'O clima aqui é super tranquilo, parece até que não tem invasão lá fora.'],
+  ],
+};
+
+Object.entries(BLOCO_C_ROOM_NPCS).forEach(([roomId, list]) => {
+  RANDOM_NPCS_BY_MAP[roomId] = list.map(([name, variant, x, y, text], idx) => ({
+    id: `${roomId}_npc_${idx}`,
+    name,
+    variant,
+    x,
+    y,
+    patrol: [],
+    lines: [{ speaker: name, portrait: PORTRAITS.NPC, color: PALETTE.CREAM, text }],
+  }));
+});

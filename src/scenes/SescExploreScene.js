@@ -401,45 +401,75 @@ export class SescExploreScene extends Phaser.Scene {
         .setDepth(0);
       this.mapGroup.add(roomBg);
     } else if (isBlocoCGaleria) {
-      // Visual remodelado do Corredor das 25 Salas no mesmo padrão estético do Bloco A
+      // Visual remodelado do Corredor das 25 Salas (baseado na referência Corredor de Aulas - Sesc)
       const galGfx = this.add.graphics().setDepth(0);
-      // Fundo escuro externo
       galGfx.fillStyle(0x1f242c, 1);
       galGfx.fillRect(0, 0, worldW, worldH);
-      // Paredes creme-bege superior e inferior
-      galGfx.fillStyle(0xd8ccb4, 1);
+
+      // Paredes creme com faixa azul inferior estilo Sesc
+      galGfx.fillStyle(0xe5dcc8, 1);
       galGfx.fillRect(16, 16, worldW - 32, worldH - 32);
-      // Piso cerâmico creme quadriculado sutil
+      galGfx.fillStyle(0x6b8ead, 1);
+      galGfx.fillRect(16, 26, worldW - 32, 7);
+      galGfx.fillRect(16, worldH - 24, worldW - 32, 8);
+
+      // Piso cerâmico creme quadriculado
       for (let gx = 16; gx < worldW - 16; gx += 16) {
-        for (let gy = 32; gy < worldH - 32; gy += 16) {
+        for (let gy = 33; gy < worldH - 33; gy += 16) {
           const alt = ((gx / 16 + gy / 16) % 2) === 0;
           galGfx.fillStyle(alt ? 0xe5dcc8 : 0xdad0ba, 1);
           galGfx.fillRect(gx, gy, 16, 16);
-          galGfx.lineStyle(1, 0xc9beaa, 0.45);
+          galGfx.lineStyle(1, 0xc2b69e, 0.45);
           galGfx.strokeRect(gx, gy, 16, 16);
         }
       }
-      // Rodapé de madeira ao longo das paredes norte e sul
-      galGfx.fillStyle(0x9b7a56, 1);
-      galGfx.fillRect(16, 30, worldW - 32, 3);
-      galGfx.fillRect(16, worldH - 33, worldW - 32, 3);
-      // Portas de madeira com moldura alinhadas às entradas
-      (mapData.entrances || []).forEach((ent) => {
+
+      // Ilhas centrais decorativas de armários azuis/cinzas e bancos de madeira
+      for (let lx = 96; lx < worldW - 120; lx += 176) {
+        galGfx.fillStyle(0x526b85, 1);
+        galGfx.fillRect(lx, 74, 42, 18);
+        galGfx.lineStyle(1, 0x263240, 1);
+        galGfx.strokeRect(lx, 74, 42, 18);
+        galGfx.fillStyle(0x8c9eb0, 1);
+        galGfx.fillRect(lx + 2, 76, 11, 14);
+        galGfx.fillRect(lx + 15, 76, 11, 14);
+        galGfx.fillRect(lx + 28, 76, 11, 14);
+        // Banco de madeira ao lado dos armários
+        galGfx.fillStyle(0x9e6c3f, 1);
+        galGfx.fillRect(lx + 52, 78, 30, 12);
+        galGfx.lineStyle(1, 0x3b2412, 1);
+        galGfx.strokeRect(lx + 52, 78, 30, 12);
+      }
+
+      // Portas de madeira numeradas + plantas, extintores e lixeiras
+      (mapData.entrances || []).forEach((ent, idx) => {
         if (ent.targetMap === 'sesc_patio_central') {
           galGfx.fillStyle(0x63a6c8, 1);
           galGfx.fillRect(12, ent.y + 4, 8, ent.h - 8);
           return;
         }
         const dx = ent.x + 6;
-        const dy = ent.y < 60 ? 16 : worldH - 32;
+        const isTop = ent.y < 60;
+        const dy = isTop ? 16 : worldH - 32;
         galGfx.fillStyle(0x6b4728, 1);
         galGfx.fillRect(dx, dy, 28, 16);
-        galGfx.fillStyle(0x9e6c3f, 1);
+        galGfx.fillStyle(0xa87645, 1);
         galGfx.fillRect(dx + 2, dy + 2, 11, 12);
         galGfx.fillRect(dx + 15, dy + 2, 11, 12);
         galGfx.fillStyle(0xb9d8e8, 0.85);
         galGfx.fillRect(dx + 4, dy + 4, 7, 5);
         galGfx.fillRect(dx + 17, dy + 4, 7, 5);
+
+        // Vaso de planta ou extintor entre portas superiores
+        if (isTop && idx % 2 === 0) {
+          galGfx.fillStyle(0xa85a38, 1);
+          galGfx.fillRect(dx + 32, 26, 8, 6);
+          galGfx.fillStyle(0x448f3e, 1);
+          galGfx.fillRect(dx + 30, 20, 12, 7);
+        } else if (isTop && idx % 3 === 1) {
+          galGfx.fillStyle(0xd93636, 1);
+          galGfx.fillRect(dx + 33, 22, 5, 9);
+        }
       });
       this.mapGroup.add(galGfx);
     }
