@@ -1706,33 +1706,66 @@ export class SescExploreScene extends Phaser.Scene {
 
     const d = 11500;
     const backdrop = this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.72)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.65)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(d)
       .setInteractive();
 
-    // Painel principal RPG centralizado em 16:9 com Status (HP, Tinta, Imaginação) + Itens + Ações
-    const ox = Math.round((GAME_WIDTH - 288) / 2) - 16;
-    const panel = UIBuilder.drawPanel(this, 16 + ox, 12, 288, 216, {
+    // Painel superior largo (2 colunas: PLAYER STATUS | ITENS) fiel à referência
+    const topW = 340;
+    const topH = 104;
+    const topX = Math.round(centerX() - topW / 2);
+    const topY = 26;
+    const topPanel = UIBuilder.drawPanel(this, topX, topY, topW, topH, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: d + 1,
     });
 
-    const title = UIBuilder.createText(this, centerX(), 20, 'MENU — MARCELO LIMA', {
+    // Banner dourado de título no topo do painel
+    const titleBanner = UIBuilder.drawPanel(this, centerX() - 88, topY - 12, 176, 18, {
+      borderColor: PALETTE.BRIGHT_GOLD,
+      depth: d + 2,
+    });
+    const title = UIBuilder.createText(this, centerX(), topY - 7, 'MENU — MARCELO LIMA', {
       color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: d + 4,
+    });
+
+    // Divisória vertical dourada entre Status e Itens
+    const statusGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
+    const midX = topX + 166;
+    statusGfx.lineStyle(1, PALETTE.BRIGHT_GOLD, 0.75);
+    statusGfx.lineBetween(midX, topY + 12, midX, topY + topH - 8);
+
+    // Moldura do retrato à esquerda
+    statusGfx.fillStyle(PALETTE.DARK_NAVY, 1);
+    statusGfx.fillRect(topX + 10, topY + 14, 38, 38);
+    statusGfx.lineStyle(1, PALETTE.BRIGHT_GOLD, 1);
+    statusGfx.strokeRect(topX + 10, topY + 14, 38, 38);
+
+    const portrait = this.add
+      .sprite(topX + 29, topY + 33, 'portraits', 0)
+      .setScale(1.05)
+      .setScrollFactor(0)
+      .setDepth(d + 3);
+    const lvTxt = UIBuilder.createText(this, topX + 29, topY + 54, 'Lv. 01', {
+      color: PALETTE.CREAM,
       originX: 0.5,
       depth: d + 3,
     });
 
-    // Barras de Status no Menu (HP, Tinta, Imaginação)
-    const statusGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    const hpLbl = UIBuilder.createText(this, 28 + ox, 34, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
-    const hpVal = UIBuilder.createText(this, 146 + ox, 34, '', { color: PALETTE.WHITE, depth: d + 3 });
-    const tnLbl = UIBuilder.createText(this, 28 + ox, 46, 'TN', { color: PALETTE.CYAN, depth: d + 3 });
-    const tnVal = UIBuilder.createText(this, 146 + ox, 46, '', { color: PALETTE.CYAN, depth: d + 3 });
-    const imLbl = UIBuilder.createText(this, 28 + ox, 58, 'IM', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
-    const imVal = UIBuilder.createText(this, 146 + ox, 58, '', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const stHdr = UIBuilder.createText(this, topX + 56, topY + 14, 'PLAYER STATUS', {
+      color: PALETTE.BRIGHT_GOLD,
+      depth: d + 3,
+    });
+    const hpLbl = UIBuilder.createText(this, topX + 56, topY + 28, 'HP', { color: PALETTE.BRIGHT_GREEN, depth: d + 3 });
+    const hpVal = UIBuilder.createText(this, topX + 160, topY + 28, '', { color: PALETTE.WHITE, originX: 1, depth: d + 3 });
+    const tnLbl = UIBuilder.createText(this, topX + 56, topY + 41, 'TN', { color: PALETTE.CYAN, depth: d + 3 });
+    const tnVal = UIBuilder.createText(this, topX + 160, topY + 41, '', { color: PALETTE.CYAN, originX: 1, depth: d + 3 });
+    const imLbl = UIBuilder.createText(this, topX + 56, topY + 54, 'IM', { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const imVal = UIBuilder.createText(this, topX + 160, topY + 54, '', { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 });
 
     const eq = this.saveState?.equipment || {};
     const badges = [];
@@ -1744,52 +1777,101 @@ export class SescExploreScene extends Phaser.Scene {
     if (eq.contraAtaqueTinta) badges.push('Par');
     const eqTxt = UIBuilder.createText(
       this,
-      292 + ox,
-      34,
+      topX + 12,
+      topY + 72,
       badges.length ? `EQ: ${badges.join(' ')}` : 'EQ: Nenhum',
-      { color: PALETTE.LIME, originX: 1, depth: d + 3 }
+      { color: PALETTE.LIME, depth: d + 3 }
     );
     const coinsTxt = UIBuilder.createText(
       this,
-      292 + ox,
-      48,
+      topX + 12,
+      topY + 86,
       `MOEDAS: ${this.saveState.coins ?? 25}`,
-      { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 3 }
+      { color: PALETTE.BRIGHT_GOLD, depth: d + 3 }
     );
 
+    const barsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 3);
     const drawStatusBars = () => {
-      statusGfx.clear();
-      UIBuilder.drawBar(statusGfx, 46 + ox, 35, 94, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
-      UIBuilder.drawBar(statusGfx, 46 + ox, 47, 94, 5, this.player.ink / Math.max(1, this.player.maxInk), PALETTE.CYAN);
-      UIBuilder.drawBar(statusGfx, 46 + ox, 59, 94, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
+      barsGfx.clear();
+      UIBuilder.drawBar(barsGfx, topX + 74, topY + 29, 44, 6, this.player.hp / Math.max(1, this.player.maxHp), PALETTE.BRIGHT_GREEN);
+      UIBuilder.drawBar(barsGfx, topX + 74, topY + 42, 44, 5, this.player.ink / Math.max(1, this.player.maxInk), PALETTE.CYAN);
+      UIBuilder.drawBar(barsGfx, topX + 74, topY + 55, 44, 5, this.player.ultimate / 100, PALETTE.BRIGHT_GOLD);
       hpVal.setText(`${this.player.hp}/${this.player.maxHp}`);
       tnVal.setText(`${this.player.ink}/${this.player.maxInk}`);
       imVal.setText(`${Math.round(this.player.ultimate)}%`);
     };
     drawStatusBars();
 
-    const buildMenuItems = () => [
-      { id: 'use_potion', label: `POÇÃO (+55 HP)`, tag: `x${this.player.potions}`, enabled: this.player.potions > 0 },
-      { id: 'use_iso', label: `ISOTÔNICO (+50%HP/TN)`, tag: `x${this.player.isotonicos}`, enabled: this.player.isotonicos > 0 },
-      { id: 'use_salgado', label: `SALGADO (+40HP +25TN)`, tag: `x${this.player.salgados}`, enabled: this.player.salgados > 0 },
-      { id: 'use_cafe', label: `CAFÉ (+60TN +25%IM)`, tag: `x${this.player.cafes}`, enabled: this.player.cafes > 0 },
-      { id: 'map', label: 'VER MAPA DO SESC', enabled: true },
-      { id: 'resume', label: 'CONTINUAR', enabled: true },
-      { id: 'save', label: 'SALVAR PROGRESSO', enabled: true },
-      { id: 'controls', label: 'CONTROLES', enabled: true },
-      { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
+    // Coluna direita: ITENS (clicáveis para usar direto!)
+    const itemsHdr = UIBuilder.createText(this, midX + 10, topY + 14, 'ITENS (Clique p/ usar)', {
+      color: PALETTE.BRIGHT_GOLD,
+      depth: d + 3,
+    });
+    const itemRows = [
+      { id: 'use_potion', label: 'POÇÃO (+55 HP)', qty: this.player.potions },
+      { id: 'use_iso', label: 'ISOTÔNICO (+50%)', qty: this.player.isotonicos },
+      { id: 'use_salgado', label: 'SALGADO (+40HP)', qty: this.player.salgados },
+      { id: 'use_cafe', label: 'CAFÉ (+60TN)', qty: this.player.cafes },
     ];
-
-    const menu = UIBuilder.createMenu(this, buildMenuItems(), {
-      startX: 40 + ox,
-      startY: 72,
-      spacingY: 16,
-      hitWidth: 248,
-      depth: d + 5,
-      onSelect: (opt) => this.handlePauseOption(opt.id),
+    const itemObjs = [];
+    itemRows.forEach((it, i) => {
+      const iy = topY + 30 + i * 16;
+      const enabled = it.qty > 0;
+      const lbl = UIBuilder.createText(this, midX + 12, iy, it.label, {
+        color: enabled ? PALETTE.WHITE : PALETTE.MID_SLATE,
+        depth: d + 3,
+      });
+      const qtyTxt = UIBuilder.createText(this, topX + topW - 10, iy, `x${it.qty}`, {
+        color: enabled ? PALETTE.BRIGHT_GOLD : PALETTE.DARK_SLATE,
+        originX: 1,
+        depth: d + 3,
+      });
+      const izone = this.add
+        .zone(midX + 8, iy - 2, topW - (midX - topX) - 14, 14)
+        .setOrigin(0, 0)
+        .setInteractive({ useHandCursor: enabled })
+        .setDepth(d + 6)
+        .setScrollFactor(0);
+      izone.on('pointerdown', () => {
+        if (enabled) this.handlePauseOption(it.id);
+      });
+      itemObjs.push(lbl, qtyTxt, izone);
     });
 
-    this.pauseModalObjects = [backdrop, panel, title, statusGfx, hpLbl, hpVal, tnLbl, tnVal, imLbl, imVal, eqTxt, coinsTxt, menu];
+    // Painel inferior centralizado de ações
+    const botW = 166;
+    const botH = 88;
+    const botX = Math.round(centerX() - botW / 2);
+    const botY = topY + topH + 6;
+    const botPanel = UIBuilder.drawPanel(this, botX, botY, botW, botH, {
+      borderColor: PALETTE.BRIGHT_GOLD,
+      depth: d + 1,
+    });
+
+    const menu = UIBuilder.createMenu(
+      this,
+      [
+        { id: 'resume', label: 'CONTINUAR', enabled: true },
+        { id: 'map', label: 'VER MAPA DO SESC', enabled: true },
+        { id: 'save', label: 'SALVAR PROGRESSO', enabled: true },
+        { id: 'controls', label: 'CONTROLES', enabled: true },
+        { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
+      ],
+      {
+        startX: botX + 24,
+        startY: botY + 8,
+        spacingY: 15,
+        hitWidth: botW - 32,
+        depth: d + 5,
+        onSelect: (opt) => this.handlePauseOption(opt.id),
+      }
+    );
+
+    this.pauseModalObjects = [
+      backdrop, topPanel, titleBanner, title, statusGfx, barsGfx, portrait, lvTxt,
+      stHdr, hpLbl, hpVal, tnLbl, tnVal, imLbl, imVal, eqTxt, coinsTxt, itemsHdr,
+      ...itemObjs, botPanel, menu,
+    ];
   }
 
   openCantinaShop() {
@@ -1876,120 +1958,85 @@ export class SescExploreScene extends Phaser.Scene {
     AudioSystem.playConfirm(this);
 
     const d = 11500;
-    const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0b0e38, 0.96).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setInteractive();
-    const panel = UIBuilder.drawPanel(this, 8, 6, GAME_WIDTH - 16, GAME_HEIGHT - 12, {
-      borderColor: PALETTE.BRIGHT_GOLD,
-      topColor: 0x10144a,
-      bottomColor: 0x0b0e38,
-      alpha: 0.98,
-      depth: d + 1,
-    });
-    const title = UIBuilder.createText(this, centerX(), 12, 'MAPA DO SESC — VISÃO GERAL', {
-      color: PALETTE.BRIGHT_GOLD,
-      originX: 0.5,
-      depth: d + 5,
-    });
+    const backdrop = this.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0c1b36, 1)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(d)
+      .setInteractive();
 
-    const gfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    const curId = this.currentMap?.id || 'sesc_patio_central';
+    const objs = [backdrop];
 
-    // 1. Continente Sesc estilo Overworld SNES (baseado na referência: costa dourada, florestas, núcleo de fenda, canal azul e ilha leste!)
-    const drawIsland = (cx, cy, rx, ry) => {
-      // Espuma do mar
-      gfx.fillStyle(PALETTE.CYAN, 0.35);
-      gfx.fillEllipse(cx, cy, rx * 2 + 8, ry * 2 + 8);
-      // Costa de areia dourada
-      gfx.fillStyle(0xd8bd68, 1);
-      gfx.fillEllipse(cx, cy, rx * 2, ry * 2);
-    };
-
-    // Massa principal do continente Sesc
-    drawIsland(126, 78, 56, 36);   // Noroeste: Pátio Norte, Capela, Horta
-    drawIsland(108, 146, 52, 34);  // Sudoeste: Área Coberta, Cantina, Ateliê
-    drawIsland(216, 118, 66, 46);  // Centro: Pátio Central & Piscina
-    drawIsland(308, 76, 52, 34);   // Nordeste: Bloco A, Biblioteca, Terraço
-    drawIsland(320, 148, 54, 34);  // Sudeste: Quadra, Teatro
-    drawIsland(388, 56, 22, 18);   // Ilha isolada a nordeste: Bloco C (25 Salas)
-
-    // Florestas verdes (Jardins, Horta, Ateliê)
-    gfx.fillStyle(PALETTE.DARK_GREEN, 1);
-    gfx.fillEllipse(112, 74, 72, 42);
-    gfx.fillEllipse(98, 152, 62, 32);
-    gfx.fillEllipse(312, 72, 62, 32);
-    gfx.fillStyle(PALETTE.MID_GREEN, 1);
-    gfx.fillEllipse(116, 70, 54, 30);
-    gfx.fillEllipse(100, 148, 44, 22);
-    gfx.fillEllipse(316, 148, 52, 24);
-
-    // Núcleo Central (Pátio Central — vulcânico/fenda no Cap. 1 ou dourado no Prólogo!)
-    const isCorrupted = Boolean(this.saveState?.flags?.prologueCompleted);
-    gfx.fillStyle(isCorrupted ? 0xc92c1c : PALETTE.GOLD, 0.92);
-    gfx.fillEllipse(216, 114, 72, 42);
-
-    // Piscina oval suave ao sul do Pátio (sem retângulo azul sobrepondo texto!)
-    gfx.fillStyle(PALETTE.HERO_BLUE, 0.95);
-    gfx.fillEllipse(196, 152, 34, 14);
-    gfx.fillStyle(PALETTE.CYAN, 0.75);
-    gfx.fillEllipse(196, 152, 24, 8);
-
-    // Montanhas / Prédios (triângulos marrom/dourado estilo SNES)
-    const drawPeak = (px, py) => {
-      gfx.fillStyle(0x6e4318, 1);
-      gfx.fillTriangle(px - 8, py + 5, px, py - 7, px + 8, py + 5);
-      gfx.fillStyle(0xb57b2a, 1);
-      gfx.fillTriangle(px - 3, py + 5, px, py - 7, px + 6, py + 5);
-    };
-    [
-      [176, 84], [190, 88], [244, 86], [260, 80], [282, 92],
-      [256, 134], [274, 140], [160, 108], [306, 62], [388, 52],
-    ].forEach(([px, py]) => drawPeak(px, py));
-
-    // Ponte ligando continente à Ilha do Bloco C
-    gfx.lineStyle(2, 0xd8bd68, 1);
-    gfx.lineBetween(352, 72, 372, 62);
-
-    // 2. Pins de localização limpos (sem sobreposição!)
-    const pins = [
-      { id: 'capela_patio', label: 'Capela', x: 112, y: 52 },
-      { id: 'sesc_norte_jardim', label: 'Jardim', x: 96, y: 80 },
-      { id: 'horta_sesc', label: 'Horta', x: 148, y: 74 },
-      { id: 'cantina', label: 'Cantina', x: 76, y: 132 },
-      { id: 'area_coberta', label: 'Coberta', x: 126, y: 134 },
-      { id: 'atelie_artes', label: 'Ateliê', x: 96, y: 162 },
-      { id: 'sesc_patio_central', label: 'PATIO', x: 216, y: 112 },
-      { id: 'piscina_sesc', label: 'Piscina', x: 186, y: 156 },
-      { id: 'corredores_bloco_a', label: 'Bloco A', x: 266, y: 102 },
-      { id: 'biblioteca', label: 'Biblio', x: 308, y: 78 },
-      { id: 'terraco_sesc', label: 'Terraço', x: 316, y: 52 },
-      { id: 'quadra_sesc', label: 'Quadra', x: 326, y: 136 },
-      { id: 'teatro_sesc', label: 'Teatro', x: 322, y: 164 },
-      { id: 'bloco_c_galeria', label: 'Bloco C', x: 386, y: 76 },
-    ];
-
-    const objs = [backdrop, panel, title, gfx];
-    pins.forEach((p) => {
-      const isHere = p.id === curId
-        || (p.id === 'corredores_bloco_a' && (curId === 'sala_aula_1' || curId === 'sala_aula_2'))
-        || (p.id === 'quadra_sesc' && curId === 'vestiario')
-        || (p.id === 'bloco_c_galeria' && !pins.some((x) => x.id === curId) && curId !== 'sala_aula_1' && curId !== 'sala_aula_2' && curId !== 'vestiario');
-
-      // Ponto no mapa
-      const dot = this.add.circle(p.x, p.y - 6, isHere ? 4 : 2.5, isHere ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE, 1)
-        .setScrollFactor(0)
-        .setDepth(d + 5);
-      if (isHere) {
-        dot.setStrokeStyle(1, PALETTE.BRIGHT_RED, 1);
-        this.tweens.add({ targets: dot, scale: 1.5, yoyo: true, repeat: -1, duration: 360 });
+    // Arte isométrica 16-bit do Mapa do Sesc (recortando a barra inferior da referência)
+    if (this.textures.exists('bg_mapa_sesc')) {
+      const croppedKey = 'bg_mapa_sesc_clean';
+      if (!this.textures.exists(croppedKey)) {
+        const srcImg = this.textures.get('bg_mapa_sesc').getSourceImage();
+        const sw = srcImg.width;
+        const sh = Math.round(srcImg.height * 0.94);
+        const cTex = this.textures.createCanvas(croppedKey, sw, sh);
+        cTex.getContext().drawImage(srcImg, 0, 0, sw, sh, 0, 0, sw, sh);
+        cTex.refresh();
       }
-      const lbl = UIBuilder.createText(this, p.x, p.y, p.label, {
-        color: isHere ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE,
-        originX: 0.5,
-        depth: d + 5,
-      });
-      objs.push(dot, lbl);
-    });
+      const mapImg = this.add
+        .image(0, 0, croppedKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+        .setScrollFactor(0)
+        .setDepth(d + 1);
+      objs.push(mapImg);
+    }
 
-    const locTxt = UIBuilder.createText(this, centerX(), 192, `VOCÊ ESTÁ EM: ${this.currentMap?.title || 'Sesc'}`, {
+    // Faixa limpa na base para substituir o texto estático pela localização real do jogador
+    const footerMask = this.add
+      .rectangle(centerX(), 212, 260, 38, 0x0e203d, 0.96)
+      .setOrigin(0.5, 0.5)
+      .setScrollFactor(0)
+      .setDepth(d + 3);
+    objs.push(footerMask);
+
+    // Marcador dinâmico pulsante alinhado à lógica real das áreas do Sesc
+    const curId = this.currentMap?.id || 'sesc_patio_central';
+    const pinCoords = {
+      capela_patio: { x: 98, y: 66 },
+      sesc_norte_jardim: { x: 88, y: 92 },
+      horta_sesc: { x: 142, y: 84 },
+      area_coberta: { x: 108, y: 142 },
+      cantina: { x: 96, y: 146 },
+      atelie_artes: { x: 88, y: 174 },
+      sesc_patio_central: { x: 213, y: 122 },
+      piscina_sesc: { x: 184, y: 168 },
+      corredores_bloco_a: { x: 256, y: 112 },
+      sala_aula_1: { x: 256, y: 112 },
+      sala_aula_2: { x: 256, y: 112 },
+      biblioteca: { x: 312, y: 92 },
+      terraco_sesc: { x: 298, y: 64 },
+      quadra_sesc: { x: 304, y: 148 },
+      vestiario: { x: 304, y: 148 },
+      teatro_sesc: { x: 334, y: 164 },
+      bloco_c_galeria: { x: 378, y: 66 },
+    };
+    const pos = pinCoords[curId] || pinCoords.bloco_c_galeria;
+
+    const pinHalo = this.add
+      .circle(pos.x, pos.y, 10, PALETTE.BRIGHT_GOLD, 0.35)
+      .setScrollFactor(0)
+      .setDepth(d + 4);
+    const pinDot = this.add
+      .circle(pos.x, pos.y, 4.5, PALETTE.BRIGHT_GOLD, 1)
+      .setStrokeStyle(1.5, PALETTE.BRIGHT_RED, 1)
+      .setScrollFactor(0)
+      .setDepth(d + 5);
+    this.tweens.add({
+      targets: [pinHalo, pinDot],
+      scale: { from: 0.9, to: 1.35 },
+      yoyo: true,
+      repeat: -1,
+      duration: 420,
+    });
+    objs.push(pinHalo, pinDot);
+
+    const locTxt = UIBuilder.createText(this, centerX(), 198, `VOCÊ ESTÁ EM: ${this.currentMap?.title || 'Sesc'}`, {
       color: PALETTE.CYAN,
       originX: 0.5,
       depth: d + 5,
