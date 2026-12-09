@@ -381,6 +381,16 @@ export class SescExploreScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, worldW, worldH);
     this.cameras.main.setBounds(0, 0, worldW, worldH);
 
+    const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey));
+    if (hasCustomBg) {
+      const customBg = this.add
+        .image(0, 0, mapData.customBgKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(worldW, worldH)
+        .setDepth(0);
+      this.mapGroup.add(customBg);
+    }
+
     for (let r = 0; r < rows; r += 1) {
       for (let c = 0; c < cols; c += 1) {
         const rawTile = mapData.grid[r][c];
@@ -396,32 +406,35 @@ export class SescExploreScene extends Phaser.Scene {
           tileIdx = 37;
         }
 
-        const tileSprite = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
-        this.mapGroup.add(tileSprite);
+        let tileSprite = null;
+        if (!hasCustomBg) {
+          tileSprite = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
+          this.mapGroup.add(tileSprite);
 
-        // Água com física e ondas animadas na Piscina!
-        if (mapData.id === 'piscina_sesc' && tileIdx === 24) {
-          this.waterTiles.push({ x: px, y: py });
-          if ((r + c) % 3 === 0) {
-            const wave = this.add.rectangle(px, py, 8, 2, PALETTE.WHITE, 0.32).setDepth(1);
-            this.tweens.add({
-              targets: wave,
-              x: px + 4,
-              alpha: 0.08,
-              yoyo: true,
-              repeat: -1,
-              duration: 950 + ((r * 7 + c * 13) % 400),
-              ease: 'Sine.easeInOut',
-            });
-            this.mapGroup.add(wave);
+          // Água com física e ondas animadas na Piscina!
+          if (mapData.id === 'piscina_sesc' && tileIdx === 24) {
+            this.waterTiles.push({ x: px, y: py });
+            if ((r + c) % 3 === 0) {
+              const wave = this.add.rectangle(px, py, 8, 2, PALETTE.WHITE, 0.32).setDepth(1);
+              this.tweens.add({
+                targets: wave,
+                x: px + 4,
+                alpha: 0.08,
+                yoyo: true,
+                repeat: -1,
+                duration: 950 + ((r * 7 + c * 13) % 400),
+                ease: 'Sine.easeInOut',
+              });
+              this.mapGroup.add(wave);
+            }
           }
-        }
 
-        // Copas de árvores comuns (13) e Ipês Amarelos (39)
-        if (rawTile === -39 || tileIdx === 12) {
-          const canopyFrame = rawTile === -39 ? 39 : 13;
-          const canopy = this.add.image(px, py - 16, 'sesc_topdown', canopyFrame).setDepth(py + 22);
-          this.mapGroup.add(canopy);
+          // Copas de árvores comuns (13) e Ipês Amarelos (39)
+          if (rawTile === -39 || tileIdx === 12) {
+            const canopyFrame = rawTile === -39 ? 39 : 13;
+            const canopy = this.add.image(px, py - 16, 'sesc_topdown', canopyFrame).setDepth(py + 22);
+            this.mapGroup.add(canopy);
+          }
         }
 
         if (SOLID_TILES.has(tileIdx)) {
