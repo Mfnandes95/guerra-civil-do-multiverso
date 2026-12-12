@@ -13,6 +13,7 @@
  */
 
 import { PALETTE } from '../data/palette.js';
+import { BaseCharacter } from '../entities/BaseCharacter.js';
 import { Ep1SpriteGenerator, EP1_PORTRAITS } from './Ep1SpriteGenerator.js';
 
 export const BOLETO_VISUAL_PALETTE = {
@@ -39,7 +40,7 @@ export const EP2_PARTY_DEFS = [
     weapon: 'Caderno de Desenhos (Espada, Lança e Escudo de Grafite)',
     specialName: 'Escudo de Papel (Parry)',
     passiveDesc: 'Desenha pontes e cordas de grafite [E]',
-    spriteKey: 'hero_lima',
+    spriteKey: 'marcelo_lima',
     portraitFrame: EP1_PORTRAITS.LIMA,
     color: PALETTE.CYAN,
     maxHp: 145,
@@ -221,6 +222,7 @@ export class PartyManager {
 
   static ensureSprites(scene) {
     Ep1SpriteGenerator.ensureAll(scene);
+    BaseCharacter.ensureAnimations(scene, 'marcelo_lima');
     Ep1SpriteGenerator.ensureHeroSheet(scene, 'hero_boleto', BOLETO_VISUAL_PALETTE);
     Ep1SpriteGenerator.ensureHeroAnimations(scene, 'hero_boleto');
   }

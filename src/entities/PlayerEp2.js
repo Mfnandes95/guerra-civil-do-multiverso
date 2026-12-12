@@ -39,27 +39,47 @@ export class PlayerEp2 {
     this.comboStep = 0;
     this.comboResetAt = 0;
 
-    // Sprite principal animado
+    // Sprite principal animado (mesmo padrão 1:1 do Episódio 1)
     PartyManager.ensureSprites(scene);
     const active = this.party.getActiveMember();
     this.sprite = scene.physics.add.sprite(x, y, active.spriteKey, 0);
-    this.sprite.setScale(0.9);
+    this.sprite.setScale(1.0);
     this.sprite.setCollideWorldBounds(true);
     this.sprite.setOrigin(0.5, 0.85);
     this.sprite.body.setSize(10, 10);
     this.sprite.body.setOffset(11, 18);
 
+    // Sombra elíptica nos pés (idêntica à BaseCharacter do Episódio 1)
+    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.44).setDepth(1);
+    this._nextDustAt = 0;
+
     // Aliado tático de apoio (IA básica que acompanha o jogador e auxilia em combate)
     const allyMember = this.party.getTacticalAllyMember();
     this.allySprite = scene.add.sprite(x - 18, y + 6, allyMember.spriteKey, 0)
-      .setScale(0.82)
+      .setScale(0.95)
       .setOrigin(0.5, 0.85)
-      .setAlpha(0.92);
+      .setAlpha(0.94);
+    this.allyShadow = scene.add.ellipse(x - 18, y + 7, 12, 5, 0x0f0e17, 0.36).setDepth(1);
     this.allyNextAttackAt = 0;
 
-    // Efeito visual de escudo/parry
+    // Efeito visual de escudo/parry (mesmo padrão combat_fx do Episódio 1)
     this.shieldGfx = scene.add.circle(x, y - 6, 18, PALETTE.CYAN, 0.25).setVisible(false).setDepth(8100);
     this.shieldGfx.setStrokeStyle(2, PALETTE.CYAN, 0.95);
+    this.playAnim('idle');
+  }
+
+  setCutsceneLock(locked) {
+    if (locked && this.sprite?.body) {
+      this.sprite.body.setVelocity(0, 0);
+      this.playAnim('idle');
+    }
+  }
+
+  setVisible(visible) {
+    this.sprite?.setVisible(visible);
+    this.groundShadow?.setVisible(visible);
+    this.allySprite?.setVisible(visible);
+    this.allyShadow?.setVisible(visible);
   }
 
   getActiveHero() {
@@ -160,6 +180,12 @@ export class PlayerEp2 {
   update(time, keys, enemies = [], projectiles = []) {
     if (!this.sprite.active) return;
     this.sprite.setDepth(this.sprite.y);
+    if (this.groundShadow?.active) {
+      this.groundShadow
+        .setPosition(this.sprite.x, this.sprite.y + 1)
+        .setDepth(this.sprite.y - 2)
+        .setVisible(this.sprite.visible);
+    }
     const hero = this.getActiveHero();
 
     // 1. Troca dinâmica de personagens [1..8] ou [Q]
@@ -192,6 +218,12 @@ export class PlayerEp2 {
       if (Math.abs(vx) >= Math.abs(vy)) this.setDirection(vx < 0 ? 'left' : 'right');
       else this.setDirection(vy < 0 ? 'up' : 'down');
       if (time >= this.attackCooldownUntil - 60) this.playAnim('walk');
+      // Poeira nos passos ao correr (padrão Episódio 1)
+      if (isRunning && time >= this._nextDustAt) {
+        this._nextDustAt = time + 150;
+        const dust = this.scene.add.circle(this.sprite.x, this.sprite.y, 2, 0xfff3c4, 0.55).setDepth(this.sprite.y - 1);
+        this.scene.tweens.add({ targets: dust, y: dust.y - 4, scale: 1.8, alpha: 0, duration: 240, onComplete: () => dust.destroy() });
+      }
     } else {
       this.sprite.body.setVelocity(0, 0);
       if (time >= this.attackCooldownUntil - 60) this.playAnim('idle');
@@ -273,6 +305,12 @@ export class PlayerEp2 {
     const allyMember = this.party.getTacticalAllyMember();
     if (!allyMember) return;
     this.allySprite.setDepth(this.allySprite.y);
+    if (this.allyShadow?.active) {
+      this.allyShadow
+        .setPosition(this.allySprite.x, this.allySprite.y + 1)
+        .setDepth(this.allySprite.y - 2)
+        .setVisible(this.allySprite.visible);
+    }
 
     // Segue o jogador suavemente com leve deslocamento
     const targetX = this.sprite.x + (this.facing === 'right' ? -20 : 20);

@@ -461,6 +461,13 @@ export class BossAI_GeneralVex extends Ep2BaseEnemy {
     const dealt = super.takeDamage(amount, dirX, dirY, knockback, isCrit, specialTag);
     if (!this.alive) return dealt;
 
+    // Garante transição limpa entre as 3 fases sem pular etapas
+    if (this.phase === 1 && this.hp < Math.round(this.maxHp * 0.60)) {
+      this.hp = Math.round(this.maxHp * 0.62);
+    } else if (this.phase === 2 && this.hp < Math.round(this.maxHp * 0.26)) {
+      this.hp = Math.round(this.maxHp * 0.28);
+    }
+
     // Na Fase 3, ao chegar perto de 12% HP, trava em estado de finalização por Ultimate [R]
     if (this.phase === 3 && this.hp <= Math.max(18, Math.round(this.maxHp * 0.12)) && specialTag !== 'ultimate') {
       this.hp = Math.max(10, this.hp);

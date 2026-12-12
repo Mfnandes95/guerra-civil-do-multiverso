@@ -149,7 +149,7 @@ export const EP2_MAPS = {
       { x: 0, y: 76, w: 18, h: 40, targetMap: 'ep2_mercado', targetX: 344, targetY: 104, targetFacing: 'left', label: 'Mercado Municipal' },
       { x: 366, y: 76, w: 18, h: 40, targetMap: 'ep2_hospital', targetX: 32, targetY: 84, targetFacing: 'right', label: 'Hospital Regional' },
       { x: 144, y: 190, w: 68, h: 18, targetMap: 'ep2_avenida_sul', targetX: 184, targetY: 32, targetFacing: 'down', label: 'Avenida Comercial Sul' },
-      { x: 330, y: 144, w: 36, h: 24, targetMap: 'ep2_igreja_abrigo', targetX: 184, targetY: 176, targetFacing: 'up', label: 'Igreja Velha (Abrigo)' },
+      { x: 330, y: 144, w: 36, h: 24, targetMap: 'ep2_igreja_abrigo', targetX: 184, targetY: 132, targetFacing: 'up', label: 'Igreja Velha (Abrigo)' },
     ],
     interactables: [
       { id: 'praca_poco', type: 'poco_entrada', frame: 9, x: 184, y: 136, prompt: '[E] Desenhar Corda (Lima) — Poço dos Desejos' },
@@ -271,7 +271,7 @@ export const EP2_MAPS = {
       { x: 64, y: 84, text: 'FAMÍLIA LIMA' },
     ],
     entrances: [
-      { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 176, targetFacing: 'up', label: 'Prefeitura Municipal' },
+      { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 132, targetFacing: 'up', label: 'Prefeitura Municipal' },
       { x: 144, y: 174, w: 68, h: 18, targetMap: 'ep2_praca_central', targetX: 184, targetY: 32, targetFacing: 'down', label: 'Praça Central' },
       { x: 44, y: 60, w: 36, h: 24, targetMap: 'ep2_casa_lima', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Casa de Marcelo Lima' },
     ],

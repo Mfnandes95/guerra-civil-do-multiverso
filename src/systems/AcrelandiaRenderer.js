@@ -19,8 +19,13 @@ export const AcrelandiaRenderer = {
       return g;
     };
 
-    if (mapId === 'ep2_praca_central') {
+    if (mapId === 'ep2_sesc_patio') {
+      this.drawSescPatioColapso(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_praca_central') {
       this.drawPracaCentral(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_praca_guerra') {
+      this.drawPracaCentral(scene, addGfx, objs, worldW, worldH);
+      this.drawWarZoneOverlay(scene, addGfx, objs, worldW, worldH);
     } else if (
       mapId === 'ep2_bairro_norte' ||
       mapId === 'ep2_mercado' ||
@@ -28,6 +33,20 @@ export const AcrelandiaRenderer = {
       mapId === 'ep2_avenida_sul'
     ) {
       this.drawUrbanDistrictOverlay(scene, addGfx, objs, mapId, worldW, worldH);
+    } else if (mapId === 'ep2_poco_caverna') {
+      this.drawPocoCaverna(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_casa_lima') {
+      this.drawCasaLimaInterior(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_igreja_abrigo') {
+      this.drawIgrejaAbrigo(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_prefeitura_saguao') {
+      this.drawPrefeituraSaguao(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_prefeitura_porao') {
+      this.drawPrefeituraPorao(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_prefeitura_galeria') {
+      this.drawPrefeituraGaleria(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_prefeitura_sala') {
+      this.drawPrefeituraSala(scene, addGfx, objs, worldW, worldH);
     }
 
     return objs;
@@ -600,5 +619,281 @@ export const AcrelandiaRenderer = {
       this.drawVehicle(g, 256, 122, 'picape_militar');
       this.drawVehicle(g, 92, 124, 'popular');
     }
+  },
+
+  // =========================================================================
+  // PRÓLOGO — PÁTIO DO SESC EM COLAPSO (USA A ARTE REAL bg_sesc_patio DO EP. 1!)
+  // =========================================================================
+  drawSescPatioColapso(scene, addGfx, objs, W, H) {
+    if (scene.textures.exists('bg_sesc_patio')) {
+      const bg = scene.add
+        .image(0, 0, 'bg_sesc_patio')
+        .setOrigin(0, 0)
+        .setDisplaySize(W, H)
+        .setTint(0xb588d8)
+        .setDepth(1);
+      objs.push(bg);
+    }
+    const g = addGfx(2);
+    // Vinheta roxa de colapso dimensional
+    g.fillStyle(0x1b082e, 0.36);
+    g.fillRect(0, 0, W, H);
+    // Rachaduras luminosas no chão do pátio
+    const cracks = [
+      [[48, 168], [86, 144], [122, 156], [156, 134]],
+      [[230, 164], [268, 140], [312, 150], [344, 122]],
+      [[96, 88], [134, 72], [160, 84]],
+      [[220, 84], [262, 68], [302, 86]],
+    ];
+    cracks.forEach((pts) => {
+      g.lineStyle(4, 0x8b2cf5, 0.55);
+      g.beginPath();
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i += 1) g.lineTo(pts[i][0], pts[i][1]);
+      g.strokePath();
+      g.lineStyle(1.5, 0xe8a8ff, 0.95);
+      g.beginPath();
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i += 1) g.lineTo(pts[i][0], pts[i][1]);
+      g.strokePath();
+    });
+    // Destroços do piso da cantina flutuando para o céu
+    [[64, 54, 12, 8], [308, 62, 14, 9], [116, 40, 10, 6], [268, 42, 11, 7]].forEach(([dx, dy, dw, dh], i) => {
+      const slab = scene.add.rectangle(dx, dy, dw, dh, 0x5c4a6b, 0.92).setDepth(4);
+      slab.setStrokeStyle(1, 0xd49eff, 0.85);
+      scene.tweens.add({
+        targets: slab,
+        y: dy - 16 - i * 3,
+        angle: i % 2 === 0 ? 12 : -12,
+        duration: 1400 + i * 240,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+      objs.push(slab);
+    });
+  },
+
+  // =========================================================================
+  // CAPÍTULO 3 — SOBREPOSIÇÃO DE ZONA DE GUERRA NA PRAÇA CENTRAL
+  // =========================================================================
+  drawWarZoneOverlay(scene, addGfx, objs, W, H) {
+    const g = addGfx(3);
+    g.fillStyle(0x4a0c16, 0.34);
+    g.fillRect(0, 0, W, H);
+    // Crateras fumegantes e energia vermelha das fendas
+    [[86, 62], [296, 62], [86, 152], [296, 152]].forEach(([cx, cy]) => {
+      g.fillStyle(0x2a0e12, 0.9);
+      g.fillEllipse(cx, cy, 24, 14);
+      g.lineStyle(1.5, 0xff4455, 0.75);
+      g.strokeEllipse(cx, cy, 24, 14);
+    });
+    // Brilho dourado/azul no pedestal do Coreto
+    const coretoGlow = scene.add.circle(184, 104, 24, 0x5ce1e6, 0.18).setDepth(4);
+    scene.tweens.add({ targets: coretoGlow, alpha: 0.36, scale: 1.15, duration: 900, yoyo: true, repeat: -1 });
+    objs.push(coretoGlow);
+  },
+
+  // =========================================================================
+  // POÇO DOS DESEJOS — CAVERNA SUBTERRÂNEA
+  // =========================================================================
+  drawPocoCaverna(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x162038, 1);
+    g.fillRect(0, 0, W, H);
+    // Piso rochoso
+    g.fillStyle(0x283654, 1);
+    g.fillRoundedRect(20, 24, W - 40, H - 44, 10);
+    g.lineStyle(2, 0x45608a, 1);
+    g.strokeRoundedRect(20, 24, W - 40, H - 44, 10);
+    // Lago subterrâneo cristalino
+    g.fillStyle(0x1e6091, 0.85);
+    g.fillEllipse(192, 92, 130, 56);
+    g.fillStyle(0x48bfe3, 0.35);
+    g.fillEllipse(192, 92, 96, 36);
+    // Ilha da inscrição antiga no centro
+    g.fillStyle(0x3a4d6e, 1);
+    g.fillEllipse(192, 96, 56, 30);
+    g.lineStyle(1.5, 0x72efdd, 0.9);
+    g.strokeEllipse(192, 96, 56, 30);
+    // Feixe de luz vindo da abertura do poço
+    const shaft = scene.add.ellipse(192, 46, 54, 26, 0xa8e6ff, 0.2).setDepth(3);
+    objs.push(shaft);
+  },
+
+  // =========================================================================
+  // CASA DA FAMÍLIA LIMA (VARIANTE) — INTERIOR 16-BIT
+  // =========================================================================
+  drawCasaLimaInterior(_scene, addGfx, _objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x12101a, 1);
+    g.fillRect(0, 0, W, H);
+    // Assoalho de madeira quente
+    g.fillStyle(0x5c4033, 1);
+    g.fillRect(24, 22, W - 48, H - 44);
+    g.lineStyle(1, 0x432c22, 0.7);
+    for (let y = 26; y < H - 24; y += 10) {
+      g.lineBetween(24, y, W - 24, y);
+    }
+    // Tapete azul-índigo no centro do quarto
+    g.fillStyle(0x274060, 1);
+    g.fillRect(112, 54, 160, 62);
+    g.lineStyle(2, 0xd4a373, 0.9);
+    g.strokeRect(114, 56, 156, 58);
+    // Escrivaninha de desenho ao norte (com o Diário da Variante)
+    g.fillStyle(0x7f5539, 1);
+    g.fillRect(156, 36, 72, 18);
+    g.fillStyle(0xedf2f4, 1);
+    g.fillRect(184, 39, 16, 10); // Caderno/Diário
+    // Cama à esquerda e estante à direita
+    g.fillStyle(0x3a5a98, 1);
+    g.fillRect(42, 36, 38, 46);
+    g.fillStyle(0xe5e5e5, 1);
+    g.fillRect(45, 39, 32, 12);
+    g.fillStyle(0x6b4423, 1);
+    g.fillRect(306, 36, 38, 22);
+    // Feixes de luz poeirenta da janela
+    g.fillStyle(0xa8c6ff, 0.14);
+    g.fillRect(120, 22, 26, 74);
+    g.fillRect(240, 22, 26, 74);
+  },
+
+  // =========================================================================
+  // IGREJA VELHA — ABRIGO DOS SOBREVIVENTES
+  // =========================================================================
+  drawIgrejaAbrigo(_scene, addGfx, _objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x161218, 1);
+    g.fillRect(0, 0, W, H);
+    // Piso de pedra clara da capela
+    g.fillStyle(0x8d867c, 1);
+    g.fillRect(24, 22, W - 48, H - 44);
+    // Tapete vermelho central até o altar
+    g.fillStyle(0x9e2a2b, 1);
+    g.fillRect(172, 34, 40, H - 60);
+    g.lineStyle(1, 0xf2cc8f, 0.9);
+    g.strokeRect(174, 36, 36, H - 64);
+    // Bancos de madeira
+    g.fillStyle(0x6f4518, 1);
+    [[54, 66], [54, 98], [266, 66], [266, 98]].forEach(([bx, by]) => {
+      g.fillRect(bx, by, 68, 14);
+    });
+    // Altar dourado e luz quente de velas
+    g.fillStyle(0xf4e4ba, 1);
+    g.fillRect(156, 30, 72, 16);
+    g.fillStyle(0xffd166, 0.25);
+    g.fillCircle(192, 46, 46);
+  },
+
+  // =========================================================================
+  // PREFEITURA — SAGUÃO PRINCIPAL
+  // =========================================================================
+  drawPrefeituraSaguao(_scene, addGfx, _objs, W, H) {
+    const g = addGfx(1);
+    // Mármore xadrez 16-bit
+    for (let x = 16; x < W - 16; x += 16) {
+      for (let y = 16; y < H - 16; y += 16) {
+        const alt = ((x + y) / 16) % 2 === 0;
+        g.fillStyle(alt ? 0xc8cedb : 0xaeb6c7, 1);
+        g.fillRect(x, y, 16, 16);
+      }
+    }
+    // Tapete solene vermelho em cruz
+    g.fillStyle(0x8c1d2c, 0.92);
+    g.fillRect(152, 16, 64, H - 32);
+    g.fillRect(16, 66, W - 32, 28);
+    g.lineStyle(1.5, 0xe9c46a, 0.9);
+    g.strokeRect(154, 18, 60, H - 36);
+    // Cabos roxos de corrupção do Arquiteto serpenteando pelo piso
+    g.lineStyle(2, 0xb5179e, 0.78);
+    g.lineBetween(184, 16, 184, 80);
+    g.lineBetween(184, 80, W - 20, 80);
+    g.lineBetween(184, 80, 20, 80);
+  },
+
+  // =========================================================================
+  // PREFEITURA — SUBSOLO / CELA ENERGÉTICA DE BOLETO
+  // =========================================================================
+  drawPrefeituraPorao(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x1f2433, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    g.lineStyle(1, 0x333c54, 0.8);
+    for (let x = 16; x < W - 16; x += 24) g.lineBetween(x, 16, x, H - 16);
+    for (let y = 16; y < H - 16; y += 24) g.lineBetween(16, y, W - 16, y);
+
+    // Área da cela energética ao redor de Boleto
+    g.fillStyle(0x121724, 1);
+    g.fillRect(198, 42, 76, 64);
+    g.lineStyle(2, 0x5ce1e6, 0.85);
+    g.strokeRect(198, 42, 76, 64);
+    // Barras de laser ciano
+    for (let ly = 48; ly <= 100; ly += 10) {
+      g.lineStyle(1.5, 0x66f0ff, 0.7);
+      g.lineBetween(198, ly, 274, ly);
+    }
+    // Cabos ligando os puzzles de Andrey (topo) e Marya (baixo) à cela
+    g.lineStyle(2, 0x4cc9f0, 0.9);
+    g.lineBetween(176, 46, 198, 58);
+    g.lineStyle(2, 0xf72585, 0.9);
+    g.lineBetween(176, 106, 198, 92);
+
+    const pulse = scene.add.rectangle(236, 74, 72, 60, 0x5ce1e6, 0.14).setDepth(2);
+    scene.tweens.add({ targets: pulse, alpha: 0.28, duration: 750, yoyo: true, repeat: -1 });
+    objs.push(pulse);
+  },
+
+  // =========================================================================
+  // PREFEITURA — GALERIA OESTE (QUADROS HISTÓRICOS & SÍMBOLO OCULTO)
+  // =========================================================================
+  drawPrefeituraGaleria(_scene, addGfx, _objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x4a3428, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    // Tapete roxo-dourado de galeria
+    g.fillStyle(0x4a1c5c, 0.92);
+    g.fillRect(36, 48, W - 72, 48);
+    g.lineStyle(2, 0xf2cc8f, 0.9);
+    g.strokeRect(38, 50, W - 76, 44);
+    // Quadros históricos emoldurados em ouro na parede norte
+    [68, 148, 228].forEach((qx) => {
+      g.fillStyle(0xd4a33b, 1);
+      g.fillRect(qx - 16, 18, 32, 18);
+      g.fillStyle(0x283654, 1);
+      g.fillRect(qx - 13, 21, 26, 12);
+    });
+    // Símbolo geométrico oculto brilhando à esquerda
+    g.lineStyle(2, 0xd080ff, 0.95);
+    g.strokeCircle(64, 74, 14);
+    g.lineBetween(54, 74, 74, 74);
+    g.lineBetween(64, 64, 64, 84);
+  },
+
+  // =========================================================================
+  // PREFEITURA — SALA DO PREFEITO (ARENA DO MINI-CHEFE + COFRE 13-7-1)
+  // =========================================================================
+  drawPrefeituraSala(_scene, addGfx, _objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x3a2a3f, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    // Tapete presidencial no centro
+    g.fillStyle(0x6b1d3a, 0.9);
+    g.fillRect(96, 44, 192, 92);
+    g.lineStyle(2, 0xe9c46a, 0.9);
+    g.strokeRect(98, 46, 188, 88);
+    // Mesa do Prefeito e Cofre ao norte
+    g.fillStyle(0x5c3721, 1);
+    g.fillRect(148, 28, 72, 18);
+    g.fillStyle(0x6c757d, 1);
+    g.fillRect(174, 24, 20, 14);
+    g.lineStyle(1, 0xffd166, 1);
+    g.strokeRect(174, 24, 20, 14);
+    // Pedestais dos 3 cristais de controle na parede norte
+    [58, 184, 310].forEach((cx) => {
+      g.fillStyle(0x240046, 1);
+      g.fillCircle(cx, 32, 11);
+      g.lineStyle(1.5, 0xc77dff, 0.85);
+      g.strokeCircle(cx, 32, 11);
+    });
   },
 };

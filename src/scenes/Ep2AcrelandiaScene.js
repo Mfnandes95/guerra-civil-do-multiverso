@@ -1,17 +1,15 @@
 /**
  * Ep2AcrelandiaScene: Cena completa do EPISÓDIO 2 — ACRELÂNDIA: CINZAS E ESTÁTICA.
- *
- * Arquitetura modularizada:
- * - PartyManager: 8 heróis jogáveis ([1] Lima .. [8] Boleto), sinergia [T] e ultimate [R]
- * - AcrelandiaWorldState: Zonas, Civis em FROZEN_STASIS (0/25), Cristais (0/3), Docs (0/4), Poções (máx. 10)
- * - BossAI_GeneralVex & MiniBoss_Prefeito: Máquinas de estado de chefes
- * - DialogueAndWatcherSystem: Diálogos 16-bit + Narrador persistente ("O Vigia")
+ * Segue exatamente o mesmo padrão visual, HUD, Parallax, Menu de Pausa e Jogabilidade
+ * do Episódio 1 (SescExploreScene), utilizando a skin oficial `marcelo_lima`.
  */
 
 import { GAME_WIDTH, GAME_HEIGHT, PALETTE } from '../data/palette.js';
 import { EP2_MAPS, TILE_SIZE_EP2, EP2_SOLID_TILES } from '../data/maps/ep2Maps.js';
 import {
-  EP2_PROLOGO_FUGA,
+  EP2_PROLOGO_COLAPSO_INICIO,
+  EP2_PROLOGO_ABRIR_FENDA,
+  EP2_PROLOGO_SALTO_LIMA,
   EP2_CAP1_PRACA_INTRO,
   EP2_CAP1_SEU_JOAQUIM,
   EP2_IGREJA_ABRIGO,
@@ -52,12 +50,21 @@ import {
 import { AcrelandiaRenderer } from '../systems/AcrelandiaRenderer.js';
 import { AcrelandiaWorldState } from '../systems/AcrelandiaWorldState.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
+import { CutsceneSystem } from '../systems/CutsceneSystem.js';
 import { DialogSystem } from '../systems/DialogSystem.js';
 import { DialogueAndWatcherSystem } from '../systems/DialogueAndWatcherSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { PartyManager } from '../systems/PartyManager.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder, centerX } from '../systems/UIBuilder.js';
+
+const EXTERIOR_EP2_MAPS = new Set([
+  'ep2_sesc_patio',
+  'ep2_praca_central',
+  'ep2_bairro_norte',
+  'ep2_avenida_sul',
+  'ep2_praca_guerra',
+]);
 
 export class Ep2AcrelandiaScene extends Phaser.Scene {
   constructor() {
@@ -66,6 +73,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
   create() {
     AudioSystem.initGlobalMuteShortcut(this);
+    PartyManager.ensureSprites(this);
 
     let state = SaveSystem.getActiveState() || SaveSystem.load();
     if (!state || state.activeChapter !== 4 || !state.ep2) {
@@ -89,10 +97,12 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     this.inBattle = false;
     this.isPaused = false;
     this.isInteracting = false;
+    this.isTransitioning = false;
     this.inCutscene = false;
     this.battleTag = null;
     this.timerEndAt = 0;
 
+    this.parallaxLayers = [];
     this.mapGroup = this.add.group();
     this.wallBodies = this.physics.add.staticGroup();
     this.interactables = [];
@@ -126,6 +136,10 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     this.loadMap(startMap, spawnX, spawnY, this.saveState.facing || 'up');
     this.refreshHud();
     this.cameras.main.fadeIn(400, 0, 0, 0);
+
+    this.events.once('shutdown', () => {
+      AudioSystem.stopMusic();
+    });
   }
 
   setupKeys() {
@@ -137,60 +151,167 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       e: K.E, enter: K.ENTER, q: K.Q, h: K.H,
       n1: K.ONE, n2: K.TWO, n3: K.THREE, n4: K.FOUR,
       n5: K.FIVE, n6: K.SIX, n7: K.SEVEN, n8: K.EIGHT,
-      esc: K.ESC, p: K.P,
+      esc: K.ESC, tab: K.TAB, p: K.P,
     });
-    this.input.keyboard.on('keydown-ESC', () => this.togglePause());
-    this.input.keyboard.on('keydown-P', () => this.togglePause());
+    const onPauseKey = (ev) => {
+      if (ev.code === 'Tab') ev.preventDefault();
+      if (ev.code === 'Escape' || ev.code === 'Tab' || ev.code === 'KeyP') {
+        this.togglePause();
+      }
+    };
+    this.input.keyboard.on('keydown', onPauseKey);
+    this.events.once('shutdown', () => this.input?.keyboard?.off('keydown', onPauseKey));
   }
 
+  // ===========================================================================
+  // HUD 16-BIT SNES (EXATAMENTE NO PADRÃO LIMPO DO EPISÓDIO 1)
+  // ===========================================================================
   createHud() {
-    const d = 9500;
-    this.hudBg = this.add.rectangle(0, 0, GAME_WIDTH, 26, PALETTE.DARK_NAVY, 0.90)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(d);
-    this.hudHero = UIBuilder.createText(this, 6, 3, '[1] M. Lima [1-7]', {
-      color: PALETTE.CYAN, depth: d + 1,
-    }).setScrollFactor(0);
-    this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 1);
-    this.hudStats = UIBuilder.createText(this, 6, 14, 'HP 145/145  EN 0%  POT[H]:3', {
-      color: PALETTE.WHITE, depth: d + 1,
-    }).setScrollFactor(0);
-    this.hudQuest = UIBuilder.createText(this, GAME_WIDTH - 6, 3, 'CIVIS 0/25 • CRIS 0/3 • DOC 0/4', {
-      color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 1,
-    }).setScrollFactor(0);
-    this.hudArea = UIBuilder.createText(this, GAME_WIDTH - 6, 14, '', {
-      color: PALETTE.CYAN, originX: 1, depth: d + 1,
-    }).setScrollFactor(0);
+    const d = 10000;
+    this.hudBg = this.add
+      .rectangle(0, 0, GAME_WIDTH, 24, PALETTE.DARK_NAVY, 0.88)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(d);
 
-    this.promptBg = this.add.rectangle(centerX(), GAME_HEIGHT - 12, GAME_WIDTH - 14, 16, PALETTE.DARK_NAVY, 0.90)
-      .setScrollFactor(0).setDepth(d).setVisible(false);
+    this.hudLine = this.add
+      .rectangle(0, 24, GAME_WIDTH, 1, PALETTE.BRIGHT_GOLD, 0.48)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(d);
+
+    this.hudPortrait = this.add
+      .sprite(12, 12, 'portraits_ep1', 0)
+      .setScale(0.62)
+      .setScrollFactor(0)
+      .setDepth(d + 2);
+
+    this.hudHpTxt = UIBuilder.createText(this, 90, 5, '145', {
+      color: PALETTE.WHITE,
+      depth: d + 2,
+    });
+
+    this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
+
+    this.areaTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 2, 'Acrelândia', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 1,
+      depth: d + 2,
+    });
+
+    this.objectiveTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 13, '', {
+      color: PALETTE.CYAN,
+      originX: 1,
+      depth: d + 2,
+    });
+
+    this.promptBg = this.add
+      .rectangle(centerX(), GAME_HEIGHT - 12, GAME_WIDTH - 14, 16, PALETTE.DARK_NAVY, 0.88)
+      .setScrollFactor(0)
+      .setDepth(d)
+      .setVisible(false);
     this.promptText = UIBuilder.createText(this, centerX(), GAME_HEIGHT - 16, '', {
-      color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 1,
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: d + 1,
     }).setScrollFactor(0).setVisible(false);
+
+    this.hudObjects = [
+      this.hudBg,
+      this.hudLine,
+      this.hudPortrait,
+      this.hudHpTxt,
+      this.hudBarsGfx,
+      this.areaTxt,
+      this.objectiveTxt,
+    ];
+  }
+
+  setHudVisible(visible) {
+    this.hudObjects?.forEach((obj) => obj?.setVisible?.(visible));
+    if (this.watcher?.watcherBadge) {
+      const wb = this.watcher.watcherBadge;
+      wb.frame?.setVisible(visible);
+      wb.portrait?.setVisible(visible);
+    }
+    if (!visible) {
+      this.promptBg?.setVisible(false);
+      this.promptText?.setVisible(false);
+    }
   }
 
   refreshHud() {
     if (!this.player) return;
     const h = this.player.getActiveHero();
-    const maxRoster = this.party.getUnlockedCount();
-    this.hudHero.setText(`[${h.slot}] ${h.shortName} [1-${maxRoster}]`).setTint(h.color);
-    this.hudStats.setText(
-      `HP ${h.hp}/${h.maxHp}  EN ${Math.floor(this.party.teamEnergy)}%  POT[H]:${this.party.potions}`
-    );
-    this.hudQuest.setText(
-      `CIVIS ${this.worldState.getCivilsCount()}/25 • CRIS ${this.worldState.getCrystalsCount()}/3 • DOC ${this.worldState.getDocumentsCount()}/4`
-    );
+    this.hudPortrait.setTexture('portraits_ep1', h.portraitFrame ?? 0);
+    this.hudHpTxt.setText(`${h.hp}`);
 
     this.hudBarsGfx.clear();
-    UIBuilder.drawBar(this.hudBarsGfx, 126, 4, 52, 4, h.hp / Math.max(1, h.maxHp), PALETTE.LIME);
+    UIBuilder.drawBar(this.hudBarsGfx, 28, 4, 58, 5, h.hp / Math.max(1, h.maxHp), PALETTE.BRIGHT_GREEN);
     UIBuilder.drawBar(
       this.hudBarsGfx,
-      126,
+      28,
       10,
-      52,
-      3,
+      58,
+      4,
       this.party.teamEnergy / 100,
       this.party.teamEnergy >= 100 ? PALETTE.BRIGHT_GOLD : this.party.teamEnergy >= 50 ? PALETTE.CYAN : PALETTE.BRIGHT_PURPLE
     );
+
+    const def = EP2_MAPS[this.currentMapId];
+    this.areaTxt.setText(def?.title || 'Acrelândia');
+
+    const vexReady = this.enemies.some((e) => e.alive && e.aiState === 'FINISHER_READY');
+    if (this.inBattle && (this.party.teamEnergy >= 100 || vexReady)) {
+      this.objectiveTxt.setText('ULTIMATE PRONTA! PRESSIONE [R]!').setTint(PALETTE.BRIGHT_GOLD);
+    } else {
+      const c = this.worldState.getCivilsCount();
+      const cr = this.worldState.getCrystalsCount();
+      const dc = this.worldState.getDocumentsCount();
+      this.objectiveTxt.setText(`CIVIS ${c}/25 • CRIS ${cr}/3 • DOC ${dc}/4`).setTint(PALETTE.CYAN);
+    }
+  }
+
+  // ===========================================================================
+  // PARALLAX & ATMOSFERA (MESMO PADRÃO DO EPISÓDIO 1)
+  // ===========================================================================
+  setupParallaxBackdrop(mapId) {
+    this.parallaxLayers = [];
+    if (!EXTERIOR_EP2_MAPS.has(mapId)) return;
+
+    const isWar = mapId === 'ep2_praca_guerra';
+    const isCollapse = mapId === 'ep2_sesc_patio';
+    const skyTint = isWar ? 0xff4455 : isCollapse ? PALETTE.NEON_VIOLET : 0x99b8d8;
+
+    const skyStrip = this.add
+      .tileSprite(0, 24, GAME_WIDTH, 38, 'ep1_clouds_sunset')
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setAlpha(isWar || isCollapse ? 0.42 : 0.28)
+      .setTint(skyTint)
+      .setDepth(1.2);
+    this.mapGroup.add(skyStrip);
+    this.parallaxLayers.push({ sprite: skyStrip, factorX: 0.14, autoDrift: 3.8 });
+
+    const horizonStrip = this.add
+      .tileSprite(0, 24, GAME_WIDTH, 24, 'ep1_horizon_trees')
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setAlpha(0.22)
+      .setDepth(1.4);
+    this.mapGroup.add(horizonStrip);
+    this.parallaxLayers.push({ sprite: horizonStrip, factorX: 0.30, autoDrift: 0 });
+  }
+
+  updateParallax(delta) {
+    if (!this.parallaxLayers?.length) return;
+    const camX = this.cameras.main.scrollX;
+    const dt = delta / 1000;
+    this.parallaxLayers.forEach((layer) => {
+      if (!layer.sprite?.active) return;
+      layer.driftAcc = (layer.driftAcc || 0) + layer.autoDrift * dt;
+      layer.sprite.tilePositionX = camX * layer.factorX + layer.driftAcc;
+    });
   }
 
   clearMap() {
@@ -207,6 +328,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     this.projectiles = [];
     this.ashParticles.forEach((p) => p.destroy?.());
     this.ashParticles = [];
+    this.parallaxLayers = [];
     this.interactables = [];
     this.entrances = [];
     this.inBattle = false;
@@ -227,6 +349,18 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       dot._vy = Phaser.Math.FloatBetween(10, 26);
       this.ashParticles.push(dot);
     }
+  }
+
+  transitionToMap(targetMap, targetX, targetY, targetFacing = 'down') {
+    if (this.isTransitioning) return;
+    this.isTransitioning = true;
+    AudioSystem.playDoor(this);
+    this.cameras.main.fadeOut(180, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.loadMap(targetMap, targetX, targetY, targetFacing);
+      this.cameras.main.fadeIn(220, 0, 0, 0);
+      this.isTransitioning = false;
+    });
   }
 
   loadMap(mapId, spawnX, spawnY, facing = 'down') {
@@ -262,23 +396,29 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       }
     }
 
+    // Camada visual 16-bit detalhada para TODOS os cenários do Episódio 2
     const cityObjs = AcrelandiaRenderer.decorateMap(this, mapId, worldW, worldH);
     cityObjs.forEach((o) => this.mapGroup.add(o));
 
-    // Atmosfera específica de cada zona
+    // Parallax nas áreas externas
+    this.setupParallaxBackdrop(mapId);
+
+    // Atmosfera e trilha sonora contextual
     if (mapId === 'ep2_sesc_patio') {
       this.spawnAtmosphereAsh(0xc070ff, 26);
+      AudioSystem.playMusic(this, 'battle');
     } else if (mapId === 'ep2_praca_guerra') {
       this.spawnAtmosphereAsh(0xff4455, 28);
-      // 3 Fendas abertas no céu vermelho-sangue
+      AudioSystem.playMusic(this, 'boss');
       [96, 184, 272].forEach((rx) => {
         const rift = this.add.ellipse(rx, 24, 32, 12, PALETTE.BRIGHT_RED, 0.72).setDepth(5200);
         rift.setStrokeStyle(2, PALETTE.BRIGHT_PURPLE, 1);
         this.tweens.add({ targets: rift, scaleX: 1.25, alpha: 0.95, duration: 600, yoyo: true, repeat: -1 });
         this.mapGroup.add(rift);
       });
-    } else if (mapId === 'ep2_praca_central') {
-      this.spawnAtmosphereAsh(0xa8c4e0, 12);
+    } else {
+      if (mapId === 'ep2_praca_central') this.spawnAtmosphereAsh(0xa8c4e0, 12);
+      AudioSystem.playMusic(this, 'calm');
     }
 
     (def.signs || []).forEach((s) => {
@@ -297,12 +437,15 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
       let spr;
       if (item.type === 'civil') {
+        const sh = this.add.ellipse(item.x, item.y + 1, 12, 5, 0x0f0e17, 0.35).setDepth(item.y - 2);
+        this.mapGroup.add(sh);
         spr = this.add.sprite(item.x, item.y, 'npc_random', 0).setOrigin(0.5, 0.85).setTint(0x66ccff).setDepth(item.y);
         const aura = this.add.circle(item.x, item.y - 8, 12, PALETTE.CYAN, 0.28).setDepth(item.y + 1);
         this.mapGroup.add(aura);
         item._aura = aura;
+        item._shadow = sh;
       } else if (item.type === 'boleto_rescue' && !this.ep2.boletoFreed) {
-        spr = this.add.sprite(item.x, item.y, 'hero_boleto', 0).setScale(0.85).setOrigin(0.5, 0.85).setDepth(item.y);
+        spr = this.add.sprite(item.x, item.y, 'hero_boleto', 0).setScale(1.0).setOrigin(0.5, 0.85).setDepth(item.y);
       } else {
         spr = this.add.sprite(item.x, item.y, 'props_objects', item.frame ?? 6).setOrigin(0.5, 0.5).setDepth(item.y);
       }
@@ -315,9 +458,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     if (this.player.allySprite) {
       this.player.allySprite.setPosition(spawnX - 18, spawnY + 6);
     }
-    this.hudArea.setText(def.title);
     this.refreshHud();
-
     this.triggerMapEntryEvents(mapId);
   }
 
@@ -327,40 +468,142 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     this.inCutscene = false;
   }
 
+  // ===========================================================================
+  // CUTSCENE INICIAL CINEMATOGRÁFICA: OS 7 PERSONAGENS ABRINDO E ENTRANDO NO PORTAL!
+  // ===========================================================================
   async runPrologueCollapseCutscene() {
     this.inCutscene = true;
-    // Tremor constante durante o colapso do Sesc
+    this.player.setCutsceneLock(true);
+    this.player.setVisible(false);
+
+    const letterbox = CutsceneSystem.createLetterbox(this);
     const shakeEv = this.time.addEvent({
-      delay: 320,
+      delay: 360,
       loop: true,
-      callback: () => this.cameras.main.shake(220, 0.0055),
+      callback: () => this.cameras.main.shake(200, 0.0045),
     });
 
-    await this.watcher.triggerWatcher('ep2_prologo_abertura');
-    await this.watcher.playDialogue(EP2_PROLOGO_FUGA);
+    // Instancia todos os 7 heróis no pátio do Sesc em colapso (com Marcelo Lima usando a skin oficial!)
+    const castSpecs = [
+      { id: 'lima', key: 'marcelo_lima', x: 184, y: 152, dir: 'up' },
+      { id: 'acerola', key: 'hero_acerola', x: 146, y: 144, dir: 'up' },
+      { id: 'jason', key: 'hero_jason', x: 222, y: 144, dir: 'up' },
+      { id: 'marya', key: 'hero_marya', x: 118, y: 132, dir: 'up' },
+      { id: 'alves', key: 'hero_alves', x: 250, y: 132, dir: 'up' },
+      { id: 'andrey', key: 'hero_andrey', x: 156, y: 112, dir: 'up' },
+      { id: 'mv', key: 'hero_mv', x: 212, y: 112, dir: 'up' },
+    ];
 
-    // Efeito visual: Andrey (azul) + Mv (roxo) estabilizando a fenda azul-escura
-    const rift = this.add.ellipse(184, 52, 16, 42, 0x1e40af, 0.92).setDepth(8500);
-    rift.setStrokeStyle(3, PALETTE.CYAN, 1);
+    const actors = {};
+    const cleanupObjs = [];
+    castSpecs.forEach((sp) => {
+      const sh = this.add.ellipse(sp.x, sp.y + 1, 14, 6, 0x0f0e17, 0.42).setDepth(sp.y - 2);
+      const spr = this.add.sprite(sp.x, sp.y, sp.key, 0).setOrigin(0.5, 0.85).setDepth(sp.y);
+      if (this.anims.exists(`${sp.key}_up_idle`)) spr.play(`${sp.key}_up_idle`);
+      actors[sp.id] = { spr, sh, key: sp.key };
+      cleanupObjs.push(spr, sh);
+    });
+
+    // ATO 1: O Vigia apresenta o colapso + Jason, Acerola e Marya reagem ao pátio desmoronando
+    await this.watcher.triggerWatcher('ep2_prologo_abertura');
+    await this.watcher.playDialogue(EP2_PROLOGO_COLAPSO_INICIO);
+
+    // ATO 2: Andrey e Mv avançam para estabilizar o portal azul-escuro no portão norte
+    const portalX = 184;
+    const portalY = 48;
+    await Promise.all([
+      CutsceneSystem.moveActor(this, actors.andrey.spr, 152, 86, 75, 'hero_andrey'),
+      CutsceneSystem.moveActor(this, actors.mv.spr, 216, 86, 75, 'hero_mv'),
+      CutsceneSystem.moveActor(this, actors.alves.spr, 224, 118, 70, 'hero_alves'),
+    ]);
+    actors.andrey.sh.setPosition(actors.andrey.spr.x, actors.andrey.spr.y + 1);
+    actors.mv.sh.setPosition(actors.mv.spr.x, actors.mv.spr.y + 1);
+    actors.alves.sh.setPosition(actors.alves.spr.x, actors.alves.spr.y + 1);
+
+    // Feixes rúnico (Andrey) + laser sombrio (Mv) rasgando o vórtice
     const beams = this.add.graphics().setDepth(8490);
     beams.lineStyle(3, PALETTE.SKY_HORIZON, 0.95);
-    beams.lineBetween(130, 118, 184, 52);
+    beams.lineBetween(actors.andrey.spr.x, actors.andrey.spr.y - 12, portalX, portalY);
     beams.lineStyle(3, PALETTE.BRIGHT_PURPLE, 0.95);
-    beams.lineBetween(238, 118, 184, 52);
+    beams.lineBetween(actors.mv.spr.x, actors.mv.spr.y - 12, portalX, portalY);
+
+    const riftOuter = this.add.ellipse(portalX, portalY, 10, 26, 0x1d4ed8, 0.92).setDepth(8500);
+    riftOuter.setStrokeStyle(3, PALETTE.CYAN, 1);
+    const riftCore = this.add.ellipse(portalX, portalY, 6, 16, 0x090d24, 0.95).setDepth(8501);
+    cleanupObjs.push(beams, riftOuter, riftCore);
+
     AudioSystem.playUltimate(this);
+    this.tweens.add({ targets: riftOuter, scaleX: 3.4, scaleY: 1.9, duration: 700, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: riftCore, scaleX: 2.8, scaleY: 1.6, duration: 700, ease: 'Back.easeOut' });
+    await CutsceneSystem.wait(this, 650);
 
-    this.tweens.add({ targets: rift, scaleX: 2.2, scaleY: 1.5, duration: 750 });
-    await new Promise((r) => this.time.delayedCall(900, r));
+    await this.watcher.playDialogue(EP2_PROLOGO_ABRIR_FENDA);
+
+    // Escudo dourado de Alves cobrindo a passagem
+    const alvesShield = this.add.circle(actors.alves.spr.x, actors.alves.spr.y - 8, 22, PALETTE.BRIGHT_GOLD, 0.28).setDepth(8480);
+    alvesShield.setStrokeStyle(2, PALETTE.BRIGHT_GOLD, 0.95);
+    cleanupObjs.push(alvesShield);
+
+    // Helper para animar cada personagem CORRENDO e PULANDO DENTRO DO PORTAL!
+    const leapIntoPortal = async (actorObj) => {
+      await CutsceneSystem.moveActor(this, actorObj.spr, portalX, portalY + 26, 130, actorObj.key);
+      actorObj.sh.setVisible(false);
+      AudioSystem.playDodge(this);
+      await new Promise((resolve) => {
+        this.tweens.add({
+          targets: actorObj.spr,
+          x: portalX,
+          y: portalY - 6,
+          scaleX: 0.15,
+          scaleY: 0.15,
+          alpha: 0,
+          angle: 220,
+          duration: 320,
+          ease: 'Cubic.easeIn',
+          onComplete: () => {
+            const flash = this.add.circle(portalX, portalY, 18, PALETTE.CYAN, 0.7).setDepth(8520);
+            this.tweens.add({ targets: flash, scale: 1.8, alpha: 0, duration: 220, onComplete: () => flash.destroy() });
+            resolve();
+          },
+        });
+      });
+    };
+
+    // ATO 3: Os 6 companheiros correm e saltam fisicamente no portal!
+    await leapIntoPortal(actors.jason);
+    await leapIntoPortal(actors.acerola);
+    await leapIntoPortal(actors.marya);
+    beams.clear();
+    await leapIntoPortal(actors.andrey);
+    await leapIntoPortal(actors.mv);
+    alvesShield.setVisible(false);
+    await leapIntoPortal(actors.alves);
+
+    // Marcelo Lima (skin oficial) avança, olha uma última vez para o Sesc e salta no portal!
+    await CutsceneSystem.moveActor(this, actors.lima.spr, portalX, portalY + 42, 85, 'marcelo_lima');
+    if (this.anims.exists('marcelo_lima_down_idle')) actors.lima.spr.play('marcelo_lima_down_idle');
+    await this.watcher.playDialogue(EP2_PROLOGO_SALTO_LIMA);
+
+    if (this.anims.exists('marcelo_lima_up_walk')) actors.lima.spr.play('marcelo_lima_up_walk');
+    await leapIntoPortal(actors.lima);
+
+    // Implosão do Sesc atrás do portal + transição dimensional
+    AudioSystem.playExplosion(this);
+    this.cameras.main.shake(420, 0.018);
+    this.cameras.main.flash(480, 140, 180, 255);
+    await CutsceneSystem.wait(this, 520);
+
     shakeEv.remove();
-    beams.destroy();
-    rift.destroy();
+    cleanupObjs.forEach((o) => o?.destroy?.());
+    await letterbox.close();
 
-    this.cameras.main.flash(420, 100, 180, 255);
     this.ep2.prologoConcluido = true;
     this.player.combatUnlocked = true;
+    this.player.setVisible(true);
+    this.player.setCutsceneLock(false);
     this.inCutscene = false;
 
-    this.loadMap('ep2_praca_central', 184, 152, 'up');
+    this.transitionToMap('ep2_praca_central', 184, 152, 'up');
   }
 
   async triggerMapEntryEvents(mapId) {
@@ -369,9 +612,11 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     } else if (mapId === 'ep2_praca_central' && !this.ep2.pracaIntroSeen) {
       this.ep2.pracaIntroSeen = true;
       this.player.combatUnlocked = true;
+      // Impacto da chegada pela fenda
+      this.cameras.main.shake(220, 0.01);
       await this.playScript(EP2_CAP1_PRACA_INTRO);
       await this.watcher.triggerWatcher('ep2_bots_estase');
-      // Combate tutorial contra 6 Bots
+      AudioSystem.playMusic(this, 'battle');
       this.spawnWave('praca_bots', [
         new Bot_Medeiros_Batedor(this, 88, 72),
         new Bot_Medeiros_Batedor(this, 280, 72),
@@ -383,6 +628,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     } else if (mapId === 'ep2_poco_caverna' && !this.ep2.pocoIntroSeen) {
       this.ep2.pocoIntroSeen = true;
       await this.playScript(EP2_POCO_INTRO);
+      AudioSystem.playMusic(this, 'battle');
       this.spawnWave('poco_wave', [
         new Rastejador_Estatica(this, 100, 96),
         new Rastejador_Estatica(this, 276, 96),
@@ -391,6 +637,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     } else if (mapId === 'ep2_mercado' && !this.ep2.mercadoIntroSeen) {
       this.ep2.mercadoIntroSeen = true;
       await this.playScript(EP2_MERCADO_INTRO);
+      AudioSystem.playMusic(this, 'battle');
       this.spawnWave('mercado_wave', [
         new Bot_Medeiros_Atirador(this, 110, 64),
         new Bot_Medeiros_Atirador(this, 230, 130),
@@ -403,6 +650,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     } else if (mapId === 'ep2_hospital' && !this.ep2.hospitalIntroSeen) {
       this.ep2.hospitalIntroSeen = true;
       await this.playScript(EP2_HOSPITAL_INTRO);
+      AudioSystem.playMusic(this, 'battle');
       this.spawnWave('hospital_wave', [
         new Bot_Medeiros_Batedor(this, 116, 62),
         new Bot_Medeiros_Atirador(this, 256, 62),
@@ -411,6 +659,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     } else if (mapId === 'ep2_prefeitura_saguao' && !this.ep2.prefeituraSaguaoSeen) {
       this.ep2.prefeituraSaguaoSeen = true;
       await this.playScript(EP2_CAP2_SAGUAO);
+      AudioSystem.playMusic(this, 'battle');
       this.spawnWave('prefeitura_bots', [
         new Bot_Medeiros_Blindado(this, 132, 78),
         new Bot_Medeiros_Blindado(this, 244, 78),
@@ -419,6 +668,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     } else if (mapId === 'ep2_prefeitura_sala' && !this.ep2.prefeitoDefeated) {
       await this.playScript(EP2_CAP2_SALA_PREFEITO_INTRO);
       await this.watcher.triggerWatcher('ep2_prefeito_dica');
+      AudioSystem.playMusic(this, 'boss');
       this.spawnWave('prefeito_boss', [
         new MiniBoss_Prefeito(this, 184, 72),
       ]);
@@ -460,10 +710,6 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     UIBuilder.showToast(this, 'ENERGIA 100%! PRESSIONE [R] ULTIMATE COLETIVA!', PALETTE.BRIGHT_GOLD, 50);
   }
 
-  /**
-   * Permite que habilidades especiais [V] de Andrey (hack) e Marya (carga elétrica)
-   * interajam diretamente com o puzzle cooperativo da cela de Boleto.
-   */
   onSpecialUsedInWorld(kind, pos) {
     if (this.currentMapId !== 'ep2_prefeitura_porao' || this.ep2.boletoFreed) return;
     if (kind === 'andrey_hack' && !this.ep2.boletoPuzzleAndrey) {
@@ -490,9 +736,12 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       this.ep2.boletoFreed = true;
       this.party.unlockBoleto();
       this.cameras.main.flash(260, 120, 255, 140);
+      const cellNpc = this.interactables.find((i) => i.type === 'boleto_rescue');
+      if (cellNpc?.sprite?.active) {
+        await CutsceneSystem.moveActor(this, cellNpc.sprite, 152, 76, 110, 'hero_boleto');
+      }
       await this.playScript(EP2_CAP2_BOLETO_LIVRE);
       await this.watcher.triggerWatcher('ep2_boleto_unlock');
-      const cellNpc = this.interactables.find((i) => i.type === 'boleto_rescue');
       if (cellNpc?.sprite?.active) cellNpc.sprite.destroy();
       this.refreshHud();
     }
@@ -502,6 +751,9 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     this.inBattle = false;
     this.battleTag = null;
     this.worldState.markSectorCleared(tag, 1);
+    if (this.currentMapId !== 'ep2_praca_guerra') {
+      AudioSystem.playMusic(this, 'calm');
+    }
 
     if (tag === 'praca_bots') {
       this.ep2.pracaBotsDone = true;
@@ -535,15 +787,31 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     } else if (tag === 'cap3_vex_boss') {
       this.ep2.vexDefeated = true;
       this.ep2.ep2Complete = true;
-      this.cameras.main.flash(480, 255, 45, 65);
-      await this.playScript(EP2_CAP3_VEX_COLAPSO);
-      await this.playScript(EP2_POS_CREDITOS_SANTINA);
-      await this.watcher.triggerWatcher('ep2_encerramento');
-      this.syncSaveState();
-      SaveSystem.persist(this.saveState);
-      this.showEpisodeCompleteOverlay();
+      await this.playEndingAndPostCredits();
     }
     this.refreshHud();
+  }
+
+  async playEndingAndPostCredits() {
+    this.inCutscene = true;
+    const letterbox = CutsceneSystem.createLetterbox(this);
+    AudioSystem.playExplosion(this);
+    this.cameras.main.shake(450, 0.015);
+    this.cameras.main.flash(500, 255, 45, 65);
+
+    await this.watcher.playDialogue(EP2_CAP3_VEX_COLAPSO);
+
+    // Cena Pós-Créditos em tela escura dramática (O Trono de Santina)
+    const darkBg = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x090412, 0.96).setOrigin(0, 0).setScrollFactor(0).setDepth(10900);
+    await this.watcher.playDialogue(EP2_POS_CREDITOS_SANTINA);
+    darkBg.destroy();
+    await letterbox.close();
+
+    await this.watcher.triggerWatcher('ep2_encerramento');
+    this.inCutscene = false;
+    this.syncSaveState();
+    SaveSystem.persist(this.saveState);
+    this.showEpisodeCompleteOverlay();
   }
 
   findNearestInteract() {
@@ -561,7 +829,6 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
   }
 
   async handleInteract(item) {
-    // Mecânica de Estase: Civis e objetos de setor SÓ podem ser libertados após eliminar os inimigos do setor!
     if (this.inBattle && item.type !== 'ativar_escudo') {
       const msg = item.type === 'civil'
         ? 'Elimine TODOS os inimigos do setor para coletar Cargas de Estática!'
@@ -580,6 +847,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
           AudioSystem.playConfirm(this);
           item.sprite.destroy();
           item._aura?.destroy?.();
+          item._shadow?.destroy?.();
           UIBuilder.showToast(
             this,
             `Civil libertado da estase! (${this.worldState.getCivilsCount()}/25)`,
@@ -605,13 +873,12 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
         if (!this.ep2.limaRopeDrawn) {
           if (this.player.getActiveHero().id !== 'lima') {
             await this.watcher.triggerWatcher('ep2_poco_corda');
-            this.player.switchHero(0); // Alterna para [1] Marcelo Lima
+            this.player.switchHero(0);
           }
           this.ep2.limaRopeDrawn = true;
           await this.playScript(EP2_POCO_CORDA);
         }
-        AudioSystem.playDoor(this);
-        this.loadMap('ep2_poco_caverna', 184, 48, 'down');
+        this.transitionToMap('ep2_poco_caverna', 184, 48, 'down');
         break;
 
       case 'cristal_1':
@@ -725,15 +992,13 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
           );
           return;
         }
-        AudioSystem.playDoor(this);
-        this.loadMap('ep2_praca_guerra', 184, 152, 'up');
+        this.transitionToMap('ep2_praca_guerra', 184, 152, 'up');
         break;
 
       case 'ativar_escudo':
         if (!this.ep2.escudoAtivado && !this.inBattle) {
           this.ep2.escudoAtivado = true;
           this.cameras.main.flash(320, 80, 180, 255);
-          // Cúpula visual protetora ao redor do Coreto
           const dome = this.add.circle(184, 104, 148, PALETTE.CYAN, 0.12).setDepth(5100);
           dome.setStrokeStyle(2, PALETTE.BRIGHT_GOLD, 0.8);
           this.mapGroup.add(dome);
@@ -751,7 +1016,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
   startTransmittersPhase() {
     this.timerEndAt = this.time.now + 60000;
-    this.party.addEnergy(50); // Incentiva uso imediato da sinergia [T] Elasticidade Caótica
+    this.party.addEnergy(50);
     this.refreshHud();
     this.spawnWave('cap3_transmissores', [
       new TransmissorFugaTarget(this, 60, 52),
@@ -823,7 +1088,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     if (this.worldState.getCrystalsCount() >= 3 || this.worldState.getCivilsCount() >= 15) {
       SaveSystem.unlockGoodEndingAndVigia?.();
     }
-    const d = 9800;
+    const d = 11500;
     const bg = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.88).setOrigin(0, 0).setScrollFactor(0).setDepth(d);
     const panel = UIBuilder.drawPanel(this, centerX() - 140, 38, 280, 162, { borderColor: PALETTE.BRIGHT_GOLD, depth: d + 1 });
     panel.setScrollFactor?.(0);
@@ -842,6 +1107,9 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     this.endOverlayObjects = [bg, panel, t1, t2, t3, t4, t5, t6, menu];
   }
 
+  // ===========================================================================
+  // MENU DE PAUSA 16-BIT (IDÊNTICO AO PADRÃO DE 2 COLUNAS DO EPISÓDIO 1)
+  // ===========================================================================
   togglePause() {
     if (this.inCutscene || this.watcher.isBusy() || this.endOverlayObjects.length > 0) return;
     if (this.isPaused) {
@@ -851,31 +1119,143 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       return;
     }
     this.isPaused = true;
-    const d = 9700;
-    const bg = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74).setOrigin(0, 0).setScrollFactor(0).setDepth(d);
-    const panel = UIBuilder.drawPanel(this, centerX() - 120, 34, 240, 170, { borderColor: PALETTE.CYAN, depth: d + 1 });
-    panel.setScrollFactor?.(0);
-    const title = UIBuilder.createText(this, centerX(), 44, 'EPISÓDIO 2 — PAUSA', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
-    const objTxt = UIBuilder.createText(this, centerX(), 58, this.worldState.getObjectiveSummary(), {
-      color: 0xdbeeff, originX: 0.5, depth: d + 2,
-    }).setScrollFactor(0);
+    AudioSystem.playConfirm(this);
+    const d = 11500;
+
+    const backdrop = this.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setDepth(d)
+      .setInteractive();
+
+    const topW = 396;
+    const topH = 122;
+    const topX = Math.round(centerX() - topW / 2);
+    const topY = 14;
+    const midX = topX + 206;
+
+    const topPanel = UIBuilder.drawPanel(this, topX, topY, topW, topH, {
+      borderColor: PALETTE.CYAN,
+      depth: d + 1,
+    });
+    const title = UIBuilder.createText(this, centerX(), topY + 3, 'EPISÓDIO 2 — ESQUADRÃO & DIÁRIO', {
+      color: PALETTE.BRIGHT_GOLD,
+      originX: 0.5,
+      depth: d + 3,
+    });
+
+    const hero = this.player.getActiveHero();
+    const portrait = this.add
+      .sprite(topX + 22, topY + 32, 'portraits_ep1', hero.portraitFrame ?? 0)
+      .setScale(0.95)
+      .setScrollFactor(0)
+      .setDepth(d + 3);
+
+    const wpnTxt = UIBuilder.createText(this, topX + 44, topY + 18, `[${hero.slot}] ${hero.name}`, {
+      color: hero.color,
+      depth: d + 3,
+    });
+    const hpTxt = UIBuilder.createText(this, topX + 44, topY + 30, `HP ${hero.hp}/${hero.maxHp}  EN ${Math.floor(this.party.teamEnergy)}%`, {
+      color: PALETTE.WHITE,
+      depth: d + 3,
+    });
+    const spTxt = UIBuilder.createText(this, topX + 44, topY + 42, `[V] ${hero.specialName}`, {
+      color: PALETTE.BRIGHT_GOLD,
+      depth: d + 3,
+    });
+
+    // Grade clicável dos 8 personagens [1..8] (mesmo padrão do Episódio 1)
+    const squadObjs = [];
+    this.party.members.forEach((m, idx) => {
+      const col = idx % 4;
+      const row = Math.floor(idx / 4);
+      const sx = topX + 8 + col * 48;
+      const sy = topY + 58 + row * 24;
+      const isActive = idx === this.party.activeIndex;
+      const box = this.add.rectangle(sx, sy, 45, 21, isActive ? 0x1e3a5f : 0x0d1326, 0.92)
+        .setOrigin(0, 0).setScrollFactor(0).setDepth(d + 2);
+      box.setStrokeStyle(1, isActive ? PALETTE.BRIGHT_GOLD : m.unlocked ? PALETTE.CYAN : PALETTE.DARK_SLATE, 0.9);
+      const lbl = UIBuilder.createText(this, sx + 3, sy + 2, `[${m.slot}]${m.shortName.slice(0, 5)}`, {
+        color: m.unlocked ? (isActive ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE) : PALETTE.DARK_SLATE,
+        depth: d + 3,
+      });
+      const hpMini = UIBuilder.createText(this, sx + 3, sy + 11, m.unlocked ? `${m.hp}HP` : 'LOCK', {
+        color: m.unlocked ? PALETTE.LIME : PALETTE.DARK_SLATE,
+        depth: d + 3,
+      });
+      if (m.unlocked) {
+        const z = this.add.zone(sx, sy, 45, 21).setOrigin(0, 0).setScrollFactor(0).setDepth(d + 6).setInteractive({ useHandCursor: true });
+        z.on('pointerdown', () => {
+          this.player.switchHero(idx);
+          this.togglePause();
+          this.togglePause();
+        });
+        squadObjs.push(z);
+      }
+      squadObjs.push(box, lbl, hpMini);
+    });
+
+    const objLine = UIBuilder.createText(this, topX + 8, topY + 108, this.worldState.getObjectiveSummary(), {
+      color: 0xdbeeff,
+      depth: d + 3,
+    });
+
+    // Coluna Direita: Inventário, Coletáveis & Upgrades
+    const rightHdr = UIBuilder.createText(this, midX + 6, topY + 16, 'INVENTÁRIO & PROGRESSO', {
+      color: PALETTE.BRIGHT_GOLD,
+      depth: d + 3,
+    });
+    const potLbl = UIBuilder.createText(this, midX + 8, topY + 32, `POÇÃO (+50% HP)   x${this.party.potions}`, {
+      color: this.party.potions > 0 ? PALETTE.LIME : PALETTE.MID_SLATE,
+      depth: d + 3,
+    });
+    const potZone = this.add.zone(midX + 6, topY + 30, 175, 14).setOrigin(0, 0).setScrollFactor(0).setDepth(d + 6).setInteractive({ useHandCursor: this.party.potions > 0 });
+    potZone.on('pointerdown', () => {
+      if (this.player.usePotion()) {
+        this.togglePause();
+        this.togglePause();
+      }
+    });
+
+    const prog1 = UIBuilder.createText(this, midX + 8, topY + 48, `Civis em Estase: ${this.worldState.getCivilsCount()}/25`, { color: PALETTE.CYAN, depth: d + 3 });
+    const prog2 = UIBuilder.createText(this, midX + 8, topY + 61, `Cristais do Escudo: ${this.worldState.getCrystalsCount()}/3`, { color: PALETTE.BRIGHT_GOLD, depth: d + 3 });
+    const prog3 = UIBuilder.createText(this, midX + 8, topY + 74, `Docs do Arquiteto: ${this.worldState.getDocumentsCount()}/4`, { color: PALETTE.WHITE, depth: d + 3 });
+    const upgList = [];
+    if (this.party.acerolaDefenseUpgrade) upgList.push('Acerola+DEF');
+    if (this.party.maryaElectricUpgrade) upgList.push('Marya+VOLT');
+    if (this.party.boletoUnlocked) upgList.push('Sinergia[T]');
+    const prog4 = UIBuilder.createText(this, midX + 8, topY + 90, upgList.length ? `UP: ${upgList.join(' ')}` : 'UP: Explore Acrelândia', {
+      color: PALETTE.LIME,
+      depth: d + 3,
+    });
+
+    const botW = 196;
+    const botH = 88;
+    const botX = Math.round(centerX() - botW / 2);
+    const botY = topY + topH + 5;
+    const botPanel = UIBuilder.drawPanel(this, botX, botY, botW, botH, {
+      borderColor: PALETTE.BRIGHT_GOLD,
+      depth: d + 1,
+    });
 
     const menu = UIBuilder.createMenu(
       this,
       [
-        { id: 'resume', label: 'CONTINUAR', enabled: true },
-        { id: 'potion', label: 'POÇÃO DE CURA (+50% HP)', tag: `x${this.party.potions}`, enabled: this.party.potions > 0 },
+        { id: 'resume', label: 'CONTINUAR [ESC/TAB]', enabled: true },
         { id: 'journal', label: 'DIÁRIO DO ARQUITETO', tag: `${this.worldState.getDocumentsCount()}/4`, enabled: true },
         { id: 'save', label: 'SALVAR PROGRESSO', enabled: true },
+        { id: 'controls', label: 'CONTROLES', enabled: true },
         { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
       ],
       {
-        startX: centerX() - 102, startY: 78, spacingY: 22, hitWidth: 204, depth: d + 3,
+        startX: botX + 18,
+        startY: botY + 7,
+        spacingY: 15,
+        hitWidth: botW - 26,
+        depth: d + 5,
         onSelect: (opt) => {
-          if (opt.id === 'potion') {
-            this.player.usePotion();
-            this.togglePause();
-          } else if (opt.id === 'journal') {
+          if (opt.id === 'journal') {
             this.showDocumentsJournal();
           } else if (opt.id === 'save') {
             this.syncSaveState();
@@ -883,6 +1263,11 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
             AudioSystem.playSave(this);
             UIBuilder.showToast(this, 'Episódio 2 salvo!', PALETTE.LIME, 48);
             this.togglePause();
+          } else if (opt.id === 'controls') {
+            this.syncSaveState();
+            SaveSystem.persist(this.saveState);
+            this.togglePause();
+            this.scene.start('ControlsScene', { returnTo: 'Ep2AcrelandiaScene' });
           } else if (opt.id === 'title') {
             this.scene.start('TitleScene');
           } else {
@@ -891,13 +1276,18 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
         },
       }
     );
-    this.pauseObjects = [bg, panel, title, objTxt, menu];
+
+    this.pauseObjects = [
+      backdrop, topPanel, title, portrait, wpnTxt, hpTxt, spTxt,
+      ...squadObjs, objLine, rightHdr, potLbl, potZone, prog1, prog2, prog3, prog4,
+      botPanel, menu,
+    ];
   }
 
   update(time, delta) {
     const dtSec = delta / 1000;
+    this.updateParallax(delta);
 
-    // Atualiza partículas de cinzas mesmo durante cutscenes
     this.ashParticles.forEach((p) => {
       p.x += p._vx * dtSec;
       p.y += p._vy * dtSec;
@@ -905,12 +1295,11 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       if (p.x < 0) p.x = GAME_WIDTH;
     });
 
-    if (this.isPaused || this.inCutscene || this.watcher.isBusy() || this.endOverlayObjects.length > 0) {
+    if (this.isPaused || this.inCutscene || this.isTransitioning || this.watcher.isBusy() || this.endOverlayObjects.length > 0) {
       if (this.player?.sprite?.body) this.player.sprite.body.setVelocity(0, 0);
       return;
     }
 
-    // Reagrupamento se todos os heróis caírem
     const allDown = this.party.members.filter((m) => m.unlocked).every((m) => m.hp <= 0);
     if (allDown) {
       this.party.fullHealSquad();
@@ -926,7 +1315,6 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       this.onWaveCleared(this.battleTag);
     }
 
-    // Cronômetro de 60s da Fase 2 (Transmissores)
     if (this.battleTag === 'cap3_transmissores' && this.timerEndAt > 0 && time >= this.timerEndAt) {
       UIBuilder.showToast(this, 'Tempo esgotado! Reiniciando ataque aos 4 Transmissores (60s)!', PALETTE.BRIGHT_RED, 52);
       this.enemies.forEach((e) => { e.hpBarGfx?.destroy?.(); e.sprite?.destroy?.(); });
@@ -934,7 +1322,6 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       this.startTransmittersPhase();
     }
 
-    // Atualizar projéteis (inimigos + aliados + refletidos)
     for (let i = this.projectiles.length - 1; i >= 0; i -= 1) {
       const p = this.projectiles[i];
       if (!p.sprite?.active || time - p.bornAt > 2600) {
@@ -965,20 +1352,25 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       }
     }
 
-    // Transições de mapa
     if (!this.inBattle) {
       const hitDoor = this.entrances.find((d) =>
         this.player.sprite.x >= d.x && this.player.sprite.x <= d.x + d.w &&
         this.player.sprite.y >= d.y && this.player.sprite.y <= d.y + d.h
       );
       if (hitDoor) {
-        AudioSystem.playDoor(this);
-        this.loadMap(hitDoor.targetMap, hitDoor.targetX, hitDoor.targetY, hitDoor.targetFacing);
+        if (hitDoor.targetMap === 'ep2_prefeitura_sala' && !this.ep2.boletoFreed) {
+          if (!this._lastDoorWarnAt || time > this._lastDoorWarnAt) {
+            this._lastDoorWarnAt = time + 2000;
+            UIBuilder.showToast(this, 'Porta trancada por senha! Desça ao Porão (Direita) e liberte Boleto!', PALETTE.ORANGE, 48);
+          }
+          this.player.sprite.y = Math.max(this.player.sprite.y, hitDoor.y + hitDoor.h + 4);
+          return;
+        }
+        this.transitionToMap(hitDoor.targetMap, hitDoor.targetX, hitDoor.targetY, hitDoor.targetFacing);
         return;
       }
     }
 
-    // Prompt de interação [E / Enter] ou cronômetro dos Transmissores
     const near = this.findNearestInteract();
     if (near) {
       this.promptBg.setVisible(true);
