@@ -31,12 +31,14 @@ const CHAR_VISUAL_PALETTES = {
     skin: '#f2c29b',
     skinShade: '#d49b72',
     hair: '#2a1d17',
+    hairSpiky: false,
     shirt: '#2c64c7',
     shirtShade: '#1c4187',
     pants: '#28324a',
     shoes: '#1a1c26',
     accent: '#5ce1e6',
     weaponType: 'graphite_sword',
+    personalityType: 'artist',
   },
   hero_acerola: {
     skin: '#e6ad82',
@@ -49,17 +51,20 @@ const CHAR_VISUAL_PALETTES = {
     shoes: '#1c1917',
     accent: '#f5a623',
     weaponType: 'cardboard_club',
+    personalityType: 'artist',
   },
   hero_jason: {
     skin: '#f0be95',
     skinShade: '#cf976d',
     hair: '#4a2e1b',
+    hairSpiky: true,
     shirt: '#269e5a',
     shirtShade: '#176b3b',
     pants: '#222f47',
     shoes: '#e8edf5',
     accent: '#5ce1e6',
     weaponType: 'hologram',
+    personalityType: 'artist',
   },
   hero_marya: {
     skin: '#f5cbb0',
@@ -73,6 +78,7 @@ const CHAR_VISUAL_PALETTES = {
     shoes: '#14151f',
     accent: '#66f0ff',
     weaponType: 'electric_whip',
+    personalityType: 'reader',
   },
   hero_alves: {
     skin: '#ebba92',
@@ -85,6 +91,7 @@ const CHAR_VISUAL_PALETTES = {
     shoes: '#1a1715',
     accent: '#ffe14d',
     weaponType: 'templar_light',
+    personalityType: 'athlete',
   },
   hero_andrey: {
     skin: '#f5ccb0',
@@ -97,6 +104,7 @@ const CHAR_VISUAL_PALETTES = {
     shoes: '#211c19',
     accent: '#ff7847',
     weaponType: 'book_pistol',
+    personalityType: 'ner',
   },
   hero_mv: {
     skin: '#f3cab0',
@@ -109,6 +117,7 @@ const CHAR_VISUAL_PALETTES = {
     shoes: '#0f0e17',
     accent: '#d080ff',
     weaponType: 'laser_grimoire',
+    personalityType: 'ner',
   },
   hero_vigia: {
     skin: '#cad8f0',
@@ -121,6 +130,7 @@ const CHAR_VISUAL_PALETTES = {
     shoes: '#e0ecff',
     accent: '#e8f4ff',
     weaponType: 'cosmic_threads',
+    personalityType: 'reader',
   },
 };
 

@@ -140,22 +140,22 @@ export const EP2_MAPS = {
     signs: [
       { x: 184, y: 34, text: 'BAIRRO NORTE / PREFEITURA' },
       { x: 52, y: 80, text: '< MERCADO' },
-      { x: 326, y: 80, text: 'HOSPITAL / ESTAÇÃO >' },
-      { x: 184, y: 184, text: 'v AVENIDA COMERCIAL SUL' },
+      { x: 326, y: 80, text: 'HOSPITAL REGIONAL >' },
+      { x: 184, y: 184, text: 'v AVENIDA SUL (TORRE)' },
       { x: 324, y: 130, text: 'IGREJA VELHA' },
     ],
     entrances: [
       { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 162, targetFacing: 'up', label: 'Bairro Norte & Prefeitura' },
       { x: 0, y: 76, w: 18, h: 40, targetMap: 'ep2_mercado', targetX: 344, targetY: 104, targetFacing: 'left', label: 'Mercado Municipal' },
-      { x: 366, y: 76, w: 18, h: 40, targetMap: 'ep2_hospital', targetX: 32, targetY: 104, targetFacing: 'right', label: 'Hospital & Estação' },
+      { x: 366, y: 76, w: 18, h: 40, targetMap: 'ep2_hospital', targetX: 32, targetY: 84, targetFacing: 'right', label: 'Hospital Regional' },
       { x: 144, y: 190, w: 68, h: 18, targetMap: 'ep2_avenida_sul', targetX: 184, targetY: 32, targetFacing: 'down', label: 'Avenida Comercial Sul' },
       { x: 330, y: 144, w: 36, h: 24, targetMap: 'ep2_igreja_abrigo', targetX: 184, targetY: 176, targetFacing: 'up', label: 'Igreja Velha (Abrigo)' },
     ],
     interactables: [
-      { id: 'praca_poco', type: 'poco_entrada', frame: 9, x: 184, y: 136, prompt: '[E] Descer no Poço dos Desejos' },
-      { id: 'civil_praca_1', type: 'civil', x: 104, y: 60, prompt: '[E] Pulso Libertador (Dona Marta)', isMarta: true },
-      { id: 'civil_praca_2', type: 'civil', x: 264, y: 60, prompt: '[E] Pulso Libertador (Civil)' },
-      { id: 'civil_praca_3', type: 'civil', x: 104, y: 156, prompt: '[E] Pulso Libertador (Civil)' },
+      { id: 'praca_poco', type: 'poco_entrada', frame: 9, x: 184, y: 136, prompt: '[E] Desenhar Corda (Lima) — Poço dos Desejos' },
+      { id: 'civil_praca_1', type: 'civil', x: 104, y: 60, prompt: '[E] Libertar Civil (Seu Joaquim)', isJoaquim: true },
+      { id: 'civil_praca_2', type: 'civil', x: 264, y: 60, prompt: '[E] Libertar Civil em Estase' },
+      { id: 'civil_praca_3', type: 'civil', x: 104, y: 156, prompt: '[E] Libertar Civil em Estase' },
       { id: 'praca_cap3_trigger', type: 'cap3_trigger', frame: 10, x: 184, y: 74, prompt: '[E] Coreto — Iniciar Batalha Final (Cap. 3)' },
     ],
   },
@@ -183,7 +183,7 @@ export const EP2_MAPS = {
       { x: 156, y: 140, w: 48, h: 24, targetMap: 'ep2_praca_central', targetX: 316, targetY: 162, targetFacing: 'left', label: 'Praça Central' },
     ],
     interactables: [
-      { id: 'igreja_marta', type: 'heal_shelter', frame: 4, x: 192, y: 66, prompt: '[E] Falar com Dona Marta (Curar Grupo)' },
+      { id: 'igreja_joaquim', type: 'heal_shelter', frame: 4, x: 192, y: 66, prompt: '[E] Falar com Seu Joaquim (Curar Esquadrão)' },
     ],
   },
 
@@ -240,10 +240,10 @@ export const EP2_MAPS = {
       { x: 364, y: 76, w: 20, h: 40, targetMap: 'ep2_praca_central', targetX: 30, targetY: 100, targetFacing: 'right', label: 'Praça Central' },
     ],
     interactables: [
-      { id: 'mercado_suprimentos', type: 'mercado_reward', frame: 3, x: 64, y: 144, prompt: '[E] Caixa de Suprimentos (3 Poções + Blindagem)' },
-      { id: 'civil_mercado_1', type: 'civil', x: 64, y: 36, prompt: '[E] Pulso Libertador (Feirante)' },
-      { id: 'civil_mercado_2', type: 'civil', x: 184, y: 36, prompt: '[E] Pulso Libertador (Feirante)' },
-      { id: 'civil_mercado_3', type: 'civil', x: 296, y: 152, prompt: '[E] Pulso Libertador (Cliente)' },
+      { id: 'mercado_suprimentos', type: 'mercado_reward', frame: 3, x: 64, y: 144, prompt: '[E] Suprimentos (+3 Poções + Defesa Acerola)' },
+      { id: 'civil_mercado_1', type: 'civil', x: 64, y: 36, prompt: '[E] Libertar Civil (Feirante)' },
+      { id: 'civil_mercado_2', type: 'civil', x: 184, y: 36, prompt: '[E] Libertar Civil (Feirante)' },
+      { id: 'civil_mercado_3', type: 'civil', x: 296, y: 152, prompt: '[E] Libertar Civil (Cliente)' },
     ],
   },
 
@@ -276,8 +276,7 @@ export const EP2_MAPS = {
       { x: 44, y: 60, w: 36, h: 24, targetMap: 'ep2_casa_lima', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Casa de Marcelo Lima' },
     ],
     interactables: [
-      { id: 'civil_bairro_1', type: 'civil', x: 292, y: 112, prompt: '[E] Pulso Libertador (Vizinho)' },
-      { id: 'civil_bairro_2', type: 'civil', x: 84, y: 136, prompt: '[E] Pulso Libertador (Vizinha)' },
+      { id: 'bairro_placa_lima', type: 'lore', frame: 6, x: 112, y: 92, prompt: '[E] Caixa de Correio', text: 'Caixa de correio: "Família Lima — Rua das Cinzas, 42". A porta da casa está entreaberta.' },
     ],
   },
 
@@ -325,17 +324,15 @@ export const EP2_MAPS = {
       'WWWWWWWWWWWWWWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 184, y: 20, text: 'HOSPITAL & FARMÁCIA' },
-      { x: 326, y: 56, text: 'ESTAÇÃO >' },
+      { x: 184, y: 20, text: 'HOSPITAL REGIONAL' },
     ],
     entrances: [
       { x: 0, y: 60, w: 18, h: 40, targetMap: 'ep2_praca_central', targetX: 344, targetY: 100, targetFacing: 'left', label: 'Praça Central' },
-      { x: 364, y: 60, w: 20, h: 40, targetMap: 'ep2_estacao', targetX: 32, targetY: 88, targetFacing: 'right', label: 'Estação Ferroviária' },
     ],
     interactables: [
-      { id: 'hospital_farmacia', type: 'hospital_potions', frame: 3, x: 184, y: 64, prompt: '[E] Farmácia Comunitária (3 Poções)' },
-      { id: 'civil_hosp_1', type: 'civil', x: 84, y: 112, prompt: '[E] Pulso Libertador (Médico)' },
-      { id: 'civil_hosp_2', type: 'civil', x: 284, y: 112, prompt: '[E] Pulso Libertador (Enfermeira)' },
+      { id: 'hospital_farmacia', type: 'hospital_potions', frame: 3, x: 184, y: 64, prompt: '[E] Farmácia & Gerador (+3 Poções + Upgrade Marya)' },
+      { id: 'civil_hosp_1', type: 'civil', x: 84, y: 112, prompt: '[E] Libertar Civil (Médico)' },
+      { id: 'civil_hosp_2', type: 'civil', x: 284, y: 112, prompt: '[E] Libertar Civil (Enfermeira)' },
     ],
   },
 
@@ -385,9 +382,7 @@ export const EP2_MAPS = {
       { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_praca_central', targetX: 184, targetY: 174, targetFacing: 'up', label: 'Praça Central' },
     ],
     interactables: [
-      { id: 'avenida_professora', type: 'professora_quest', frame: 5, x: 184, y: 100, prompt: '[E] Falar com Professora Clara (3º Cristal)' },
-      { id: 'civil_sul_1', type: 'civil', x: 76, y: 80, prompt: '[E] Pulso Libertador (Jornaleiro)' },
-      { id: 'civil_sul_2', type: 'civil', x: 300, y: 80, prompt: '[E] Pulso Libertador (Frentista)' },
+      { id: 'avenida_professora', type: 'professora_quest', frame: 5, x: 184, y: 100, prompt: '[E] Falar com Professora Clara (3º Cristal + Doc. 4)' },
     ],
   },
 
@@ -448,7 +443,9 @@ export const EP2_MAPS = {
       { x: 0, y: 60, w: 18, h: 40, targetMap: 'ep2_prefeitura_saguao', targetX: 344, targetY: 84, targetFacing: 'left', label: 'Saguão da Prefeitura' },
     ],
     interactables: [
-      { id: 'porao_boleto_cela', type: 'boleto_rescue', frame: 8, x: 212, y: 76, prompt: '[E] Desativar Cela & Libertar Boleto' },
+      { id: 'porao_painel_andrey', type: 'boleto_panel_andrey', frame: 8, x: 176, y: 46, prompt: '[E] Hackear Painel (Andrey [6])' },
+      { id: 'porao_carga_marya', type: 'boleto_charge_marya', frame: 5, x: 176, y: 106, prompt: '[E] Absorver Carga Elétrica (Marya [4])' },
+      { id: 'porao_boleto_cela', type: 'boleto_rescue', frame: 4, x: 214, y: 76, prompt: '[E] Falar com o Prisioneiro (Boleto)' },
     ],
   },
 

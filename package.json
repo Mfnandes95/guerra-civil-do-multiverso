@@ -34,6 +34,6 @@
     }
   },
   "dependencies": {
-    "phaser": "3.90.0"
+    "phaser": "^3.90.0"
   }
 }

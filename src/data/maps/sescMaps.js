@@ -240,8 +240,8 @@ export const SESC_MAPS = {
       'bbbbbbbbbPPPPbbbbbbbbb',
     ]),
     signs: [
-      { x: 66, y: 124, text: '<< CANTINA' },
-      { x: 286, y: 124, text: 'ATELIÊ >>' },
+      { x: 66, y: 146, text: '<< CANTINA' },
+      { x: 286, y: 146, text: 'ATELIÊ >>' },
       { x: 176, y: 214, text: 'PÁTIO CENTRAL v' },
     ],
     entrances: [

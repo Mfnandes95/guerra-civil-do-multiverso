@@ -32,6 +32,8 @@ export const EP1_CHARACTERS = [
       '[R] ULT: Invoca o Dragaozinho',
     ],
     passive: 'Imaginação Viva: Parry reflete projéteis e atordoa.',
+    personalityType: 'artist',
+    personalitySubtype: 'desenhista',
     bio: 'Estudante criativo cujo caderno materializa armas de luz azul-ciano.',
   },
   {
@@ -57,6 +59,8 @@ export const EP1_CHARACTERS = [
       'Passiva: 15% Crítico Triplo (3x)',
     ],
     passive: 'Criatividade Insana: 15% de chance de crítico triplo (3x)!',
+    personalityType: 'artist',
+    personalitySubtype: 'construtor',
     bio: 'Transforma caixas de papelão e madeira de lei em armas letais.',
   },
   {
@@ -82,6 +86,8 @@ export const EP1_CHARACTERS = [
       'Passiva: Buff Aleatório 10s na Troca',
     ],
     passive: 'Aleatoriedade: Ao entrar, ganha +Vel, +Dano ou Regen por 10s.',
+    personalityType: 'artist',
+    personalitySubtype: 'hologramista',
     bio: 'Seu otimismo caótico molda armas de luz sólida que mudam a cada golpe.',
   },
   {
@@ -107,6 +113,8 @@ export const EP1_CHARACTERS = [
       '[R] Tempestade Voltaica',
     ],
     passive: 'Alta Tensão: Ataques elétricos saltam entre inimigos próximos.',
+    personalityType: 'reader',
+    personalitySubtype: 'elemental',
     bio: 'Irônica e calculista, domina campos elétricos com seu chicote laminado.',
   },
   {
@@ -132,6 +140,8 @@ export const EP1_CHARACTERS = [
       '[R] Luz Templária',
     ],
     passive: 'Fé e Resenha: Cura aliados e carrega 250% de dano sagrado.',
+    personalityType: 'athlete',
+    personalitySubtype: 'paladino',
     bio: 'Protege os inocentes na base da fé inabalável e da resenha motivadora.',
   },
   {
@@ -157,6 +167,8 @@ export const EP1_CHARACTERS = [
       '[R] Cataclismo Binário',
     ],
     passive: 'Lógica Rúnica: Decifra padrões e expõe vulnerabilidades de chefes.',
+    personalityType: 'ner',
+    personalitySubtype: 'rune_mage',
     bio: 'Combina balística com magia binária enquanto processa o caos do Multiverso.',
   },
   {
@@ -182,6 +194,8 @@ export const EP1_CHARACTERS = [
       'Passiva: +20% Dano com HP > 80%',
     ],
     passive: 'Narcisismo Supremo: Causa +20% de dano quando HP > 80%.',
+    personalityType: 'ner',
+    personalitySubtype: 'narcisista',
     bio: 'Ambicioso e letal, enxerga a crise dimensional como degrau para o topo.',
   },
   {
@@ -208,6 +222,8 @@ export const EP1_CHARACTERS = [
       '[R] Julgamento do Multiverso',
     ],
     passive: 'Onisciência: Regenera energia continuamente e transcende o dano.',
+    personalityType: 'reader',
+    personalitySubtype: 'cosmic_observer',
     bio: 'Aquele que observa tudo o que acontece e tudo o que poderia acontecer.',
   },
 ];

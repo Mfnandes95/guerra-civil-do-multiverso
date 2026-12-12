@@ -1,83 +1,89 @@
 /**
- * PlayerEp2: Controlador Action RPG do EPISÓDIO 2 — ACRELÂNDIA.
- * Suporta troca instantânea [1..7 ou Q] entre os 7 heróis:
- *   1: Marcos (Líder Tático)
- *   2: Marcelo Lima (Escudo de Papel / Desenho)
- *   3: Marcelo Vitor (Grimório Controlado — Área Sombria)
- *   4: Marcelo Alves (Fé / Purificação & Cura)
- *   5: Vitor (Punho Sísmico — Quebra Blindagem)
- *   6: Felipe (Escudo Pesado — Alta Defesa)
- *   7: Boleto (Desbloqueado no Cap. 2 — Chicote Elástico & Escudo de Borracha)
+ * PlayerEp2: Controlador Action-RPG 2D (SNES 16-bit) do EPISÓDIO 2 — ACRELÂNDIA: CINZAS E ESTÁTICA.
+ *
+ * Controles:
+ * - WASD / Setas: Mover | Shift: Correr | E / Enter: Interagir
+ * - Z: Combo Básico (3 hits rápidos)
+ * - X: Ataque Pesado / Quebra de Guarda
+ * - C: Esquiva (i-frames)
+ * - V: Habilidade Especial / Defesa / Parry (única por personagem)
+ * - T: Sinergia de Dupla (consome 50% da barra de energia da equipe)
+ * - R: Ultimate Coletiva (consome 100% da barra de energia da equipe)
+ * - 1..8 (ou Q): Troca instantânea entre os 8 heróis
+ * - H: Poção de Cura (restaura 50% HP)
  */
 
 import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
+import { PartyManager } from '../systems/PartyManager.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
 
-export const EP2_ROSTER = [
-  { id: 'marcos', name: 'Marcos', spriteKey: 'npc_marcos', atk: 18, spd: 126, defMult: 0.95, range: 34, color: PALETTE.BRIGHT_GREEN },
-  { id: 'lima', name: 'M. Lima', spriteKey: 'marcelo_lima', atk: 16, spd: 116, defMult: 0.95, range: 32, color: PALETTE.CYAN },
-  { id: 'm_vitor', name: 'M. Vitor', spriteKey: 'marcelo_vitor', atk: 20, spd: 114, defMult: 1.0, range: 40, color: PALETTE.BRIGHT_PURPLE },
-  { id: 'alves', name: 'M. Alves', spriteKey: 'npc_marcelo_alves', atk: 15, spd: 106, defMult: 0.85, range: 34, color: PALETTE.BRIGHT_GOLD },
-  { id: 'vitor', name: 'Vitor', spriteKey: 'npc_vitor', atk: 21, spd: 100, defMult: 0.85, range: 32, color: PALETTE.ORANGE },
-  { id: 'felipe', name: 'Felipe', spriteKey: 'npc_felipe', atk: 14, spd: 98, defMult: 0.60, range: 30, color: PALETTE.HERO_BLUE_LIGHT },
-  { id: 'boleto', name: 'Boleto', spriteKey: 'npc_random', atk: 17, spd: 122, defMult: 0.90, range: 58, color: PALETTE.LIME },
-];
-
 export class PlayerEp2 {
-  constructor(scene, x, y, opts = {}) {
+  constructor(scene, x, y, partyManager, opts = {}) {
     this.scene = scene;
-    this.rosterIndex = 0; // Marcos começa como líder tático
-    this.boletoUnlocked = Boolean(opts.boletoUnlocked);
+    this.party = partyManager;
     this.facing = opts.facing || 'down';
-
-    this.maxHp = opts.maxHp ?? 160;
-    this.hp = Math.min(this.maxHp, opts.hp ?? this.maxHp);
-    this.ultimate = opts.ultimate ?? 0;
-    this.potions = opts.potions ?? 4;
-
-    this.felipeArmor = Boolean(opts.felipeArmor);
-    this.marcosOverload = Boolean(opts.marcosOverload);
-    this.amuletoVisao = Boolean(opts.amuletoVisao);
-
     this.combatUnlocked = Boolean(opts.combatUnlocked);
+
+    // Timers de combate e estados
     this.invulnerableUntil = 0;
     this.attackCooldownUntil = 0;
+    this.dodgeCooldownUntil = 0;
+    this.specialCooldownUntil = 0;
     this.shieldActiveUntil = 0;
-    this.healCooldownUntil = 0;
+    this.parryWindowUntil = 0;
+    this.guardReductionUntil = 0; // Acerola Bloqueio Improvisado (80% redução)
 
-    const active = this.getActiveHero();
+    // Combo de 3 hits [Z]
+    this.comboStep = 0;
+    this.comboResetAt = 0;
+
+    // Sprite principal animado
+    PartyManager.ensureSprites(scene);
+    const active = this.party.getActiveMember();
     this.sprite = scene.physics.add.sprite(x, y, active.spriteKey, 0);
-    this.sprite.setScale(0.85);
+    this.sprite.setScale(0.9);
     this.sprite.setCollideWorldBounds(true);
     this.sprite.setOrigin(0.5, 0.85);
     this.sprite.body.setSize(10, 10);
     this.sprite.body.setOffset(11, 18);
 
+    // Aliado tático de apoio (IA básica que acompanha o jogador e auxilia em combate)
+    const allyMember = this.party.getTacticalAllyMember();
+    this.allySprite = scene.add.sprite(x - 18, y + 6, allyMember.spriteKey, 0)
+      .setScale(0.82)
+      .setOrigin(0.5, 0.85)
+      .setAlpha(0.92);
+    this.allyNextAttackAt = 0;
+
+    // Efeito visual de escudo/parry
     this.shieldGfx = scene.add.circle(x, y - 6, 18, PALETTE.CYAN, 0.25).setVisible(false).setDepth(8100);
     this.shieldGfx.setStrokeStyle(2, PALETTE.CYAN, 0.95);
   }
 
-  getUnlockedCount() {
-    return this.boletoUnlocked ? 7 : 6;
-  }
-
   getActiveHero() {
-    return EP2_ROSTER[this.rosterIndex] || EP2_ROSTER[0];
+    return this.party.getActiveMember();
   }
 
-  switchHero(index) {
-    const maxIdx = this.getUnlockedCount();
-    if (index < 0 || index >= maxIdx || index === this.rosterIndex) return;
-    this.rosterIndex = index;
-    const h = this.getActiveHero();
-    this.sprite.setTexture(h.spriteKey, 0);
-    this.sprite.clearTint();
-    if (h.id === 'boleto') this.sprite.setTint(0x98ff98);
-    AudioSystem.playConfirm(this.scene);
-    this.showFloatingTag(`${h.name}!`, h.color);
-    this.scene.refreshHud?.();
+  getUnlockedCount() {
+    return this.party.getUnlockedCount();
+  }
+
+  get hp() {
+    return this.party.getActiveMember().hp;
+  }
+
+  get maxHp() {
+    return this.party.getActiveMember().maxHp;
+  }
+
+  get teamEnergy() {
+    return this.party.teamEnergy;
+  }
+
+  get potions() {
+    return this.party.potions;
   }
 
   setDirection(dir) {
@@ -95,8 +101,60 @@ export class PlayerEp2 {
     }
   }
 
+  playAnim(action = 'idle') {
+    const hero = this.getActiveHero();
+    const dirKey = this.facing === 'left' || this.facing === 'right' ? 'side' : this.facing;
+    const animKey = `${hero.spriteKey}_${dirKey}_${action}`;
+    if (this.scene.anims.exists(animKey)) {
+      if (this.sprite.anims.currentAnim?.key !== animKey || action === 'attack') {
+        this.sprite.anims.play(animKey, true);
+      }
+    }
+  }
+
+  switchHero(index) {
+    const res = this.party.switchToIndex(index);
+    if (!res.ok) {
+      if (res.reason === 'locked' && index === 7) {
+        UIBuilder.showToast(this.scene, 'Resgate Boleto no Subsolo da Prefeitura [Cap. 2]!', PALETTE.ORANGE, 48);
+      }
+      return false;
+    }
+
+    const h = res.member;
+    this.sprite.setTexture(h.spriteKey, 0);
+    this.sprite.clearTint();
+    this.playAnim('idle');
+
+    // Efeito visual de transição na troca de personagem
+    const flashRing = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 16, h.color, 0.48).setDepth(8350);
+    flashRing.setStrokeStyle(2, PALETTE.WHITE, 0.9);
+    this.scene.tweens.add({
+      targets: flashRing,
+      scale: 1.7,
+      alpha: 0,
+      duration: 220,
+      onComplete: () => flashRing.destroy(),
+    });
+
+    // Atualiza aliado tático
+    const allyMember = this.party.getTacticalAllyMember();
+    if (this.allySprite?.active && allyMember) {
+      this.allySprite.setTexture(allyMember.spriteKey, 0);
+    }
+
+    AudioSystem.playConfirm(this.scene);
+    this.showFloatingTag(`[${h.slot}] ${h.shortName}!`, h.color);
+    this.scene.refreshHud?.();
+    return true;
+  }
+
   isShieldActive(now = this.scene.time.now) {
     return now < this.shieldActiveUntil;
+  }
+
+  isParryActive(now = this.scene.time.now) {
+    return now < this.parryWindowUntil;
   }
 
   update(time, keys, enemies = [], projectiles = []) {
@@ -104,22 +162,19 @@ export class PlayerEp2 {
     this.sprite.setDepth(this.sprite.y);
     const hero = this.getActiveHero();
 
-    // Troca de heróis 1..7 ou Q
-    for (let i = 0; i < 7; i += 1) {
+    // 1. Troca dinâmica de personagens [1..8] ou [Q]
+    for (let i = 0; i < 8; i += 1) {
       const k = keys[`n${i + 1}`];
       if (k && Phaser.Input.Keyboard.JustDown(k)) {
-        if (i === 6 && !this.boletoUnlocked) {
-          UIBuilder.showToast(this.scene, 'Liberte Boleto no Porão da Prefeitura!', PALETTE.ORANGE, 48);
-        } else {
-          this.switchHero(i);
-        }
+        this.switchHero(i);
       }
     }
     if (keys.q && Phaser.Input.Keyboard.JustDown(keys.q)) {
-      this.switchHero((this.rosterIndex + 1) % this.getUnlockedCount());
+      const next = (this.party.activeIndex + 1) % this.party.getUnlockedCount();
+      this.switchHero(next);
     }
 
-    // Movimento 8 direções
+    // 2. Movimentação 8 direções + Correr [Shift]
     let vx = 0;
     let vy = 0;
     const padMove = GamepadSystem.getMoveVector?.() || { x: 0, y: 0 };
@@ -128,187 +183,551 @@ export class PlayerEp2 {
     if (keys.up.isDown || keys.w.isDown || padMove.y < -0.25) vy = -1;
     else if (keys.down.isDown || keys.s.isDown || padMove.y > 0.25) vy = 1;
 
+    const isRunning = Boolean(keys.shift?.isDown);
+    const moveSpd = isRunning ? hero.runSpd : hero.spd;
+
     if (vx !== 0 || vy !== 0) {
       const len = Math.hypot(vx, vy);
-      this.sprite.body.setVelocity((vx / len) * hero.spd, (vy / len) * hero.spd);
+      this.sprite.body.setVelocity((vx / len) * moveSpd, (vy / len) * moveSpd);
       if (Math.abs(vx) >= Math.abs(vy)) this.setDirection(vx < 0 ? 'left' : 'right');
       else this.setDirection(vy < 0 ? 'up' : 'down');
+      if (time >= this.attackCooldownUntil - 60) this.playAnim('walk');
     } else {
       this.sprite.body.setVelocity(0, 0);
+      if (time >= this.attackCooldownUntil - 60) this.playAnim('idle');
     }
 
-    // Escudo / Passo Tático visual
-    const shieldOn = this.isShieldActive(time);
+    // 3. Atualiza IA tática do aliado de apoio
+    this.updateTacticalAlly(time, enemies);
+
+    // 4. Escudo / Parry / Reflexão de Projéteis
+    const shieldOn = this.isShieldActive(time) || time < this.guardReductionUntil;
     this.shieldGfx.setVisible(shieldOn);
     if (shieldOn) {
       this.shieldGfx.setPosition(this.sprite.x, this.sprite.y - 6);
       this.shieldGfx.setStrokeStyle(2, hero.color, 0.95);
-      // Refletir projéteis de plasma (especialmente com Boleto / Lima / Felipe)
-      projectiles.forEach((p) => {
-        if (!p.reflected && p.sprite?.active) {
-          const dist = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y - 4, p.sprite.x, p.sprite.y);
-          if (dist <= 24) {
-            p.reflected = true;
-            p.vx = -p.vx * 1.35;
-            p.vy = -p.vy * 1.35;
-            p.sprite.setTint(PALETTE.LIME);
-            AudioSystem.playParry(this.scene);
-            this.showFloatingTag(hero.id === 'boleto' ? 'BORRACHA!' : 'APARADO!', PALETTE.LIME);
+      if (this.isShieldActive(time) && (hero.id === 'lima' || hero.id === 'boleto' || hero.id === 'alves')) {
+        projectiles.forEach((p) => {
+          if (!p.fromPlayer && !p.reflected && p.sprite?.active) {
+            const dist = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y - 4, p.sprite.x, p.sprite.y);
+            if (dist <= 26) {
+              p.reflected = true;
+              p.fromPlayer = true;
+              p.vx = -p.vx * 1.45;
+              p.vy = -p.vy * 1.45;
+              p.sprite.setTint(PALETTE.LIME);
+              AudioSystem.playParry(this.scene);
+              this.party.addEnergy(10);
+              this.showFloatingTag(hero.id === 'boleto' ? 'ESCUDO BORRACHA!' : 'PARRY!', PALETTE.LIME);
+              this.scene.refreshHud?.();
+            }
           }
-        }
-      });
+        });
+      }
     }
 
-    if (!this.combatUnlocked) return;
-
-    // [H] Poção de Cura rápida
+    // [H] Poção de Cura (50% HP)
     if (keys.h && Phaser.Input.Keyboard.JustDown(keys.h)) {
       this.usePotion();
     }
 
-    // [Z] Corte Veloz / Chicote Elástico
+    if (!this.combatUnlocked) return;
+
+    // [Z] Combo Básico (3 hits rápidos)
     if ((Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('attack')) && time >= this.attackCooldownUntil) {
-      this.performLightAttack(time, enemies);
+      this.performBasicCombo(time, enemies);
     }
 
-    // [X] Impacto Sísmico (quebra blindagem / dano pesado)
+    // [X] Ataque Pesado / Quebra de Guarda
     if ((Phaser.Input.Keyboard.JustDown(keys.x) || GamepadSystem.justPressed('heavy')) && time >= this.attackCooldownUntil) {
       this.performHeavyAttack(time, enemies);
     }
 
-    // [C] Passo Tático / Escudo de Borracha / Escudo de Papel / Bênção
-    if ((Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('dodge')) && time >= this.shieldActiveUntil) {
-      this.performDefenseOrDodge(time);
+    // [C] Esquiva (i-frames)
+    if ((Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('dodge')) && time >= this.dodgeCooldownUntil) {
+      this.performDodge(time);
     }
 
-    // [R / Space] Ultimate Coletiva / Elasticidade Estratégica
-    if ((Phaser.Input.Keyboard.JustDown(keys.r) || Phaser.Input.Keyboard.JustDown(keys.space)) && this.ultimate >= 100) {
-      this.performUltimate(enemies);
+    // [V] Habilidade Especial / Defesa / Parry
+    if (keys.v && Phaser.Input.Keyboard.JustDown(keys.v) && time >= this.specialCooldownUntil) {
+      this.performSpecial(time, enemies);
+    }
+
+    // [T] Sinergia de Dupla (consome 50% energia)
+    if (keys.t && Phaser.Input.Keyboard.JustDown(keys.t)) {
+      if (this.party.canUseSynergy()) {
+        this.performDuoSynergy(time, enemies);
+      } else {
+        UIBuilder.showToast(this.scene, 'Sinergia [T] requer 50% de Energia da Equipe!', PALETTE.ORANGE, 48);
+      }
+    }
+
+    // [R / Space] Ultimate Coletiva (consome 100% energia)
+    if ((Phaser.Input.Keyboard.JustDown(keys.r) || Phaser.Input.Keyboard.JustDown(keys.space)) && this.party.canUseUltimate()) {
+      this.performCollectiveUltimate(enemies);
     }
   }
 
-  performLightAttack(time, enemies) {
+  updateTacticalAlly(time, enemies) {
+    if (!this.allySprite?.active) return;
+    const allyMember = this.party.getTacticalAllyMember();
+    if (!allyMember) return;
+    this.allySprite.setDepth(this.allySprite.y);
+
+    // Segue o jogador suavemente com leve deslocamento
+    const targetX = this.sprite.x + (this.facing === 'right' ? -20 : 20);
+    const targetY = this.sprite.y + 8;
+    const dx = targetX - this.allySprite.x;
+    const dy = targetY - this.allySprite.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 6) {
+      this.allySprite.x += dx * 0.08;
+      this.allySprite.y += dy * 0.08;
+      this.allySprite.setFlipX(dx < 0);
+    }
+
+    // Ataque tático básico contra inimigos próximos em batalha
+    if (this.combatUnlocked && enemies.length > 0 && time >= this.allyNextAttackAt) {
+      const target = enemies.find(
+        (e) => e.alive && !e.isBoss && Phaser.Math.Distance.Between(this.allySprite.x, this.allySprite.y, e.sprite.x, e.sprite.y) <= 58
+      );
+      if (target) {
+        this.allyNextAttackAt = time + 2200;
+        const fx = this.scene.add.circle(target.sprite.x, target.sprite.y - 6, 10, allyMember.color, 0.45).setDepth(8200);
+        this.scene.tweens.add({ targets: fx, alpha: 0, scale: 1.5, duration: 160, onComplete: () => fx.destroy() });
+        target.takeDamage(Math.max(4, Math.round(allyMember.atk * 0.45)), 0, 0, 30, false, allyMember.id);
+      }
+    }
+  }
+
+  /**
+   * [Z] Combo Básico de 3 hits rápidos.
+   */
+  performBasicCombo(time, enemies) {
     const hero = this.getActiveHero();
-    this.attackCooldownUntil = time + (hero.id === 'marcos' ? 220 : 260);
+    if (time > this.comboResetAt) this.comboStep = 0;
+    const step = this.comboStep;
+    this.comboStep = (this.comboStep + 1) % 3;
+    this.comboResetAt = time + 580;
+
+    const hitMult = step === 2 ? 1.38 : step === 1 ? 1.12 : 1.0;
+    this.attackCooldownUntil = time + (step === 2 ? 290 : 185);
+    this.playAnim('attack');
     AudioSystem.playSlash(this.scene);
 
     const dir = this.getFacingVector();
-    const cx = this.sprite.x + dir.x * (hero.range * 0.55);
-    const cy = this.sprite.y - 6 + dir.y * (hero.range * 0.55);
+    const baseAtk = this.party.getEffectiveAtk(hero);
 
-    const arc = this.scene.add.circle(cx, cy, hero.id === 'boleto' ? 22 : 16, hero.color, 0.35).setDepth(8200);
+    // Boleto [8]: puxa cristais da parede do Prefeito Corrompido!
+    if (hero.id === 'boleto') {
+      enemies.forEach((e) => {
+        if (typeof e.pullCrystal === 'function') {
+          e.pullCrystal({ x: this.sprite.x + dir.x * 46, y: this.sprite.y + dir.y * 46 }, 86);
+        }
+      });
+    }
+
+    // Andrey [6] e Mv [7]: disparam projéteis rápidos à distância
+    if (hero.id === 'andrey' || hero.id === 'mv') {
+      const orbColor = hero.id === 'mv' ? PALETTE.BRIGHT_PURPLE : PALETTE.ORANGE;
+      const proj = this.scene.add.circle(this.sprite.x + dir.x * 10, this.sprite.y - 6 + dir.y * 10, 4, orbColor, 1).setDepth(8250);
+      this.scene.projectiles.push({
+        sprite: proj,
+        vx: dir.x * 240,
+        vy: dir.y * 240,
+        damage: Math.round(baseAtk * hitMult),
+        fromPlayer: true,
+        reflected: false,
+        tag: hero.id,
+        bornAt: time,
+      });
+      return;
+    }
+
+    const cx = this.sprite.x + dir.x * (hero.range * 0.58);
+    const cy = this.sprite.y - 6 + dir.y * (hero.range * 0.58);
+    const radius = hero.id === 'boleto' ? 24 : step === 2 ? 22 : 16;
+
+    const arc = this.scene.add.circle(cx, cy, radius, hero.color, 0.38).setDepth(8200);
     this.scene.tweens.add({ targets: arc, alpha: 0, scale: 1.4, duration: 150, onComplete: () => arc.destroy() });
 
-    const critMult = hero.id === 'marcos' && this.marcosOverload ? 1.35 : 1.0;
+    let dmgMult = hitMult;
+    let specialTag = hero.id;
+    let isCrit = step === 2;
+
+    // Alves com espada carregada pelo Golpe da Graça
+    if (hero.id === 'alves' && hero.holyCharge) {
+      hero.holyCharge = false;
+      dmgMult *= 2.0;
+      specialTag = 'holy_purify';
+      isCrit = true;
+      this.showFloatingTag('LUZ TEMPLÁRIA!', PALETTE.BRIGHT_GOLD);
+    }
+
+    // Jason Krueger efeitos de forma
+    let knockback = hero.id === 'boleto' ? -95 : step === 2 ? 115 : 65;
+    if (hero.id === 'jason' && hero.jasonBuff === 'knockback') knockback = 160;
+    if (hero.id === 'jason' && hero.jasonBuff === 'crit') { dmgMult *= 1.3; isCrit = true; }
+
     enemies.forEach((e) => {
       if (!e.alive) return;
       const dist = Phaser.Math.Distance.Between(cx, cy, e.sprite.x, e.sprite.y - 4);
       if (dist <= hero.range) {
-        const dmg = Math.round(hero.atk * critMult);
-        e.takeDamage(dmg, dir.x, dir.y, hero.id === 'boleto' ? -70 : 80, critMult > 1, hero.id);
-        this.addUltimate(this.amuletoVisao ? 12 : 8);
+        const dmg = Math.round(baseAtk * dmgMult);
+        e.takeDamage(dmg, dir.x, dir.y, knockback, isCrit, specialTag);
+        if (hero.id === 'jason' && hero.jasonBuff === 'stun' && step === 2) {
+          e.applyStun(1200, 'ATORDOADO!', PALETTE.BRIGHT_GREEN);
+        }
+        this.party.addEnergy(7);
       }
     });
+    this.scene.refreshHud?.();
   }
 
+  /**
+   * [X] Ataque Pesado / Quebra de Guarda.
+   */
   performHeavyAttack(time, enemies) {
     const hero = this.getActiveHero();
-    this.attackCooldownUntil = time + 460;
+    this.attackCooldownUntil = time + 440;
+    this.playAnim('attack');
     AudioSystem.playHeavy(this.scene);
 
-    const radius = hero.id === 'm_vitor' || hero.id === 'alves' ? 56 : 44;
+    const radius = hero.id === 'marya' || hero.id === 'acerola' ? 54 : 44;
     const wave = this.scene.add.circle(this.sprite.x, this.sprite.y - 4, radius, hero.color, 0.32).setDepth(8200);
     wave.setStrokeStyle(2, PALETTE.WHITE, 0.9);
     this.scene.tweens.add({ targets: wave, alpha: 0, scale: 1.25, duration: 240, onComplete: () => wave.destroy() });
 
     const dir = this.getFacingVector();
+    const baseAtk = this.party.getEffectiveAtk(hero);
+    const specialTag = hero.id === 'acerola'
+      ? 'acerola_heavy'
+      : hero.id === 'alves' && hero.holyCharge
+        ? 'holy_purify'
+        : hero.id === 'marya'
+          ? 'electric'
+          : 'heavy_break';
+
+    if (hero.id === 'alves' && hero.holyCharge) hero.holyCharge = false;
+
+    // Boleto também puxa cristais no pesado
+    if (hero.id === 'boleto') {
+      enemies.forEach((e) => {
+        if (typeof e.pullCrystal === 'function') e.pullCrystal(this.sprite, 92);
+      });
+    }
+
     enemies.forEach((e) => {
       if (!e.alive) return;
       const dist = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y);
       if (dist <= radius + 12) {
-        const dmg = Math.round(hero.atk * 1.55);
-        e.takeDamage(dmg, dir.x, dir.y, 130, true, 'heavy_break');
-        this.addUltimate(this.amuletoVisao ? 16 : 12);
+        const dmg = Math.round(baseAtk * (hero.id === 'acerola' ? 1.85 : 1.55));
+        e.takeDamage(dmg, dir.x, dir.y, 135, true, specialTag);
+        this.party.addEnergy(12);
       }
     });
+    this.scene.refreshHud?.();
   }
 
-  performDefenseOrDodge(time) {
+  /**
+   * [C] Esquiva com invencibilidade temporária (i-frames).
+   */
+  performDodge(time) {
     const hero = this.getActiveHero();
+    this.dodgeCooldownUntil = time + 520;
+    this.invulnerableUntil = time + 380;
     AudioSystem.playDodge(this.scene);
-    this.shieldActiveUntil = time + 650;
-    this.invulnerableUntil = time + 420;
 
-    if (hero.id === 'alves' && time >= this.healCooldownUntil) {
-      this.healCooldownUntil = time + 6000;
-      this.hp = Math.min(this.maxHp, this.hp + 28);
-      this.showFloatingTag('+28 FÉ!', PALETTE.BRIGHT_GOLD);
-      this.scene.refreshHud?.();
-    } else if (hero.id === 'boleto') {
-      this.showFloatingTag('ESCUDO BORRACHA!', PALETTE.LIME);
-    } else if (hero.id === 'lima') {
-      this.showFloatingTag('ESCUDO PAPEL!', PALETTE.CYAN);
-    } else {
-      const dir = this.getFacingVector();
-      this.sprite.body.setVelocity(dir.x * 240, dir.y * 240);
-      this.showFloatingTag('PASSO TÁTICO!', hero.color);
-    }
+    const dir = this.getFacingVector();
+    this.sprite.body.setVelocity(dir.x * 260, dir.y * 260);
+    const ghost = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 12, hero.color, 0.45).setDepth(8150);
+    this.scene.tweens.add({ targets: ghost, alpha: 0, scale: 0.6, duration: 220, onComplete: () => ghost.destroy() });
+    this.showFloatingTag('ESQUIVA!', hero.color);
   }
 
-  performUltimate(enemies) {
-    this.ultimate = 0;
-    AudioSystem.playUltimate(this.scene);
-    this.scene.cameras.main.flash(260, 120, 220, 255);
-    const label = this.boletoUnlocked ? 'ELASTICIDADE ESTRATÉGICA!' : 'ULTIMATE COLETIVA!';
-    this.showFloatingTag(label, PALETTE.BRIGHT_GOLD);
+  /**
+   * [V] Habilidade Especial / Defesa / Parry (única para cada um dos 8 heróis).
+   */
+  performSpecial(time, enemies) {
+    const hero = this.getActiveHero();
+    const dir = this.getFacingVector();
+    this.specialCooldownUntil = time + 1200;
 
-    const ring = this.scene.add.circle(this.sprite.x, this.sprite.y, 90, PALETTE.CYAN, 0.35).setDepth(8300);
+    switch (hero.id) {
+      case 'lima': {
+        // Escudo de Papel: bloqueia projéteis e reflete no tempo exato (Parry)
+        this.shieldActiveUntil = time + 650;
+        this.parryWindowUntil = time + 360;
+        AudioSystem.playParry(this.scene);
+        this.showFloatingTag('ESCUDO DE PAPEL!', PALETTE.CYAN);
+        break;
+      }
+      case 'acerola': {
+        // Bloqueio Improvisado: alta redução de dano frontal (80%)
+        this.guardReductionUntil = time + 1200;
+        AudioSystem.playParry(this.scene);
+        this.showFloatingTag('BLOQUEIO IMPROVISADO!', PALETTE.ORANGE);
+        break;
+      }
+      case 'jason': {
+        // Mutação Aleatória: alterna Espada, Martelo e Lança com efeito imediato
+        const mut = this.party.mutateJasonWeapon();
+        AudioSystem.playConfirm(this.scene);
+        this.showFloatingTag(mut.label, PALETTE.BRIGHT_GREEN);
+        const fx = this.scene.add.circle(this.sprite.x + dir.x * 24, this.sprite.y - 6 + dir.y * 24, 34, PALETTE.BRIGHT_GREEN, 0.35).setDepth(8250);
+        this.scene.tweens.add({ targets: fx, alpha: 0, scale: 1.4, duration: 240, onComplete: () => fx.destroy() });
+        enemies.forEach((e) => {
+          if (!e.alive) return;
+          if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 60) {
+            const mult = mut.effect === 'crit' ? 1.8 : 1.25;
+            e.takeDamage(Math.round(hero.atk * mult), dir.x, dir.y, mut.effect === 'knockback' ? 170 : 80, mut.effect === 'crit', 'jason');
+            if (mut.effect === 'stun') e.applyStun(1800, 'HOLO-MARTELO!', PALETTE.BRIGHT_GREEN);
+            this.party.addEnergy(10);
+          }
+        });
+        break;
+      }
+      case 'marya': {
+        // Descarga Voltaica: paralisa inimigos em área por 2.5 segundos
+        this.specialCooldownUntil = time + 2600;
+        AudioSystem.playHeavy(this.scene);
+        const radius = this.party.maryaElectricUpgrade ? 96 : 74;
+        const bolt = this.scene.add.circle(this.sprite.x, this.sprite.y - 4, radius, 0x66f0ff, 0.35).setDepth(8250);
+        bolt.setStrokeStyle(2, PALETTE.WHITE, 1);
+        this.scene.tweens.add({ targets: bolt, alpha: 0, scale: 1.2, duration: 300, onComplete: () => bolt.destroy() });
+        this.showFloatingTag('DESCARGA VOLTAICA!', 0x66f0ff);
+        enemies.forEach((e) => {
+          if (!e.alive) return;
+          if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= radius + 12) {
+            e.takeDamage(Math.round(this.party.getEffectiveAtk(hero) * 1.35), 0, 0, 30, true, 'electric');
+            e.applyStun(2500, 'PARALISADO 2.5s!', 0x66f0ff);
+            this.party.addEnergy(10);
+          }
+        });
+        // Interação com puzzle da cela de Boleto
+        this.scene.onSpecialUsedInWorld?.('marya_electric', this.sprite);
+        break;
+      }
+      case 'alves': {
+        // Golpe da Graça: restaura HP do esquadrão, ergue escudo temporário e carrega espada sagrada
+        this.specialCooldownUntil = time + 3500;
+        this.shieldActiveUntil = time + 1100;
+        hero.holyCharge = true;
+        this.party.healSquadPercent(0.25);
+        AudioSystem.playPotion(this.scene);
+        const aura = this.scene.add.circle(this.sprite.x, this.sprite.y - 4, 68, PALETTE.BRIGHT_GOLD, 0.35).setDepth(8250);
+        aura.setStrokeStyle(2, PALETTE.WHITE, 1);
+        this.scene.tweens.add({ targets: aura, alpha: 0, scale: 1.35, duration: 360, onComplete: () => aura.destroy() });
+        this.showFloatingTag('GOLPE DA GRAÇA! +25% HP', PALETTE.BRIGHT_GOLD);
+        // Purifica o Prefeito Corrompido se estiver próximo e sem cristais
+        enemies.forEach((e) => {
+          if (!e.alive) return;
+          if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 82) {
+            e.takeDamage(Math.round(hero.atk * 1.4), 0, 0, 50, true, 'holy_purify');
+          }
+        });
+        this.scene.refreshHud?.();
+        break;
+      }
+      case 'andrey': {
+        // Argumentação Lógica: projétil rúnico reduz defesa mágica de chefes e hackeia terminais
+        this.specialCooldownUntil = time + 2000;
+        AudioSystem.playConfirm(this.scene);
+        this.showFloatingTag('ARGUMENTAÇÃO LÓGICA!', PALETTE.SKY_HORIZON);
+        const rune = this.scene.add.circle(this.sprite.x + dir.x * 12, this.sprite.y - 6 + dir.y * 12, 6, PALETTE.SKY_HORIZON, 0.95).setDepth(8260);
+        rune.setStrokeStyle(2, PALETTE.WHITE, 1);
+        this.scene.projectiles.push({
+          sprite: rune,
+          vx: dir.x * 210,
+          vy: dir.y * 210,
+          damage: Math.round(hero.atk * 1.15),
+          fromPlayer: true,
+          reflected: false,
+          applyMagicDebuff: true,
+          tag: 'andrey_rune',
+          bornAt: time,
+        });
+        this.scene.onSpecialUsedInWorld?.('andrey_hack', this.sprite);
+        break;
+      }
+      case 'mv': {
+        // Disparo Perfurante de Laser: atravessa múltiplos inimigos em linha reta
+        this.specialCooldownUntil = time + 2100;
+        AudioSystem.playHeavy(this.scene);
+        this.showFloatingTag('LASER PERFURANTE!', PALETTE.BRIGHT_PURPLE);
+        const beamLen = 170;
+        const endX = this.sprite.x + dir.x * beamLen;
+        const endY = this.sprite.y - 6 + dir.y * beamLen;
+        const gfx = this.scene.add.graphics().setDepth(8270);
+        gfx.lineStyle(5, PALETTE.BRIGHT_PURPLE, 0.92);
+        gfx.lineBetween(this.sprite.x, this.sprite.y - 6, endX, endY);
+        gfx.lineStyle(2, PALETTE.WHITE, 1);
+        gfx.lineBetween(this.sprite.x, this.sprite.y - 6, endX, endY);
+        this.scene.tweens.add({ targets: gfx, alpha: 0, duration: 240, onComplete: () => gfx.destroy() });
+
+        const line = new Phaser.Geom.Line(this.sprite.x, this.sprite.y - 6, endX, endY);
+        enemies.forEach((e) => {
+          if (!e.alive) return;
+          const closest = Phaser.Geom.Line.GetNearestPoint(line, new Phaser.Geom.Point(e.sprite.x, e.sprite.y - 6));
+          const dist = Phaser.Math.Distance.Between(closest.x, closest.y, e.sprite.x, e.sprite.y - 6);
+          if (dist <= 22) {
+            e.takeDamage(Math.round(hero.atk * 1.75), dir.x, dir.y, 90, true, 'mv_laser');
+            this.party.addEnergy(9);
+          }
+        });
+        break;
+      }
+      case 'boleto': {
+        // Escudo de Borracha: reflete projéteis de plasma de volta ao atacante
+        this.shieldActiveUntil = time + 850;
+        this.parryWindowUntil = time + 450;
+        AudioSystem.playParry(this.scene);
+        this.showFloatingTag('ESCUDO DE BORRACHA!', PALETTE.LIME);
+        break;
+      }
+      default:
+        break;
+    }
+    this.scene.refreshHud?.();
+  }
+
+  /**
+   * [T] Sinergia de Dupla (consome 50% da barra de energia da equipe).
+   * Com Boleto desbloqueado: "Elasticidade Caótica" (Boleto lança Acerola como projétil humano!).
+   */
+  performDuoSynergy(time, enemies) {
+    if (!this.party.consumeSynergy()) return;
+    AudioSystem.playUltimate(this.scene);
+    this.scene.cameras.main.shake(180, 0.012);
+
+    const dir = this.getFacingVector();
+    if (this.party.boletoUnlocked) {
+      // Sinergia Acerola + Boleto: Elasticidade Caótica!
+      this.showFloatingTag('ELASTICIDADE CAÓTICA!', PALETTE.LIME);
+      const proj = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 16, PALETTE.ORANGE, 0.85).setDepth(8320);
+      proj.setStrokeStyle(3, PALETTE.LIME, 1);
+      const endX = Phaser.Math.Clamp(this.sprite.x + dir.x * 165, 24, this.scene.physics.world.bounds.width - 24);
+      const endY = Phaser.Math.Clamp(this.sprite.y + dir.y * 165, 24, this.scene.physics.world.bounds.height - 24);
+      this.scene.tweens.add({
+        targets: proj,
+        x: endX,
+        y: endY,
+        scale: 1.45,
+        alpha: 0,
+        duration: 340,
+        onComplete: () => proj.destroy(),
+      });
+
+      const line = new Phaser.Geom.Line(this.sprite.x, this.sprite.y - 6, endX, endY);
+      enemies.forEach((e) => {
+        if (!e.alive) return;
+        const nearest = Phaser.Geom.Line.GetNearestPoint(line, new Phaser.Geom.Point(e.sprite.x, e.sprite.y - 6));
+        if (Phaser.Math.Distance.Between(nearest.x, nearest.y, e.sprite.x, e.sprite.y - 6) <= 44) {
+          e.takeDamage(68, dir.x, dir.y, 160, true, 'synergy');
+          e.applyStun(1200, 'ESMAGADO!', PALETTE.ORANGE);
+        }
+      });
+    } else {
+      // Sinergia de Dupla padrão antes de Boleto
+      const hero = this.getActiveHero();
+      const ally = this.party.getTacticalAllyMember();
+      this.showFloatingTag(`SINERGIA: ${hero.shortName} + ${ally.shortName}!`, PALETTE.BRIGHT_GOLD);
+      const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 78, hero.color, 0.4).setDepth(8310);
+      ring.setStrokeStyle(2, ally.color, 1);
+      this.scene.tweens.add({ targets: ring, scale: 1.35, alpha: 0, duration: 320, onComplete: () => ring.destroy() });
+      enemies.forEach((e) => {
+        if (!e.alive) return;
+        if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 92) {
+          e.takeDamage(54, dir.x, dir.y, 130, true, 'synergy');
+        }
+      });
+    }
+    this.scene.refreshHud?.();
+  }
+
+  /**
+   * [R] Ultimate Coletiva (consome 100% da barra de energia da equipe).
+   */
+  performCollectiveUltimate(enemies) {
+    if (!this.party.consumeUltimate()) return;
+    AudioSystem.playUltimate(this.scene);
+    this.scene.cameras.main.flash(320, 140, 230, 255);
+    this.scene.cameras.main.shake(260, 0.015);
+
+    const count = this.party.getUnlockedCount();
+    this.showFloatingTag(`ULTIMATE COLETIVA (${count} HERÓIS)!`, PALETTE.BRIGHT_GOLD);
+
+    const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 4, 120, PALETTE.CYAN, 0.38).setDepth(8350);
     ring.setStrokeStyle(3, PALETTE.BRIGHT_GOLD, 1);
-    this.scene.tweens.add({ targets: ring, alpha: 0, scale: 1.5, duration: 420, onComplete: () => ring.destroy() });
+    this.scene.tweens.add({ targets: ring, alpha: 0, scale: 1.6, duration: 480, onComplete: () => ring.destroy() });
 
     enemies.forEach((e) => {
       if (!e.alive) return;
-      e.takeDamage(72, 0, 0, 140, true, 'ultimate');
+      e.takeDamage(96, 0, 0, 140, true, 'ultimate');
     });
     this.scene.refreshHud?.();
   }
 
-  addUltimate(amount) {
-    this.ultimate = Math.min(100, this.ultimate + amount);
-    this.scene.refreshHud?.();
-  }
-
-  takeDamage(amount) {
+  takeDamage(amount, opts = {}) {
     const now = this.scene.time.now;
-    if (now < this.invulnerableUntil) return;
+    if (now < this.invulnerableUntil) return 'invuln';
+
+    const hero = this.getActiveHero();
+    // Parry exato de Lima [1] ou Boleto [8] contra investidas corpo a corpo (ex: General Vex)
+    if (this.isParryActive(now) && (hero.id === 'lima' || hero.id === 'boleto')) {
+      AudioSystem.playParry(this.scene);
+      this.party.addEnergy(16);
+      this.showFloatingTag('PARRY PERFEITO!', PALETTE.CYAN);
+      this.scene.refreshHud?.();
+      if (opts.attacker?.onParried) opts.attacker.onParried();
+      return 'parried';
+    }
+
     if (this.isShieldActive(now)) {
       AudioSystem.playParry(this.scene);
       this.showFloatingTag('BLOQUEADO!', PALETTE.CYAN);
-      return;
+      return 'blocked';
     }
-    const hero = this.getActiveHero();
-    let mult = hero.defMult;
-    if (hero.id === 'felipe' && this.felipeArmor) mult *= 0.75;
+
+    let mult = this.party.getEffectiveDefenseMultiplier(hero);
+    if (hero.id === 'acerola' && now < this.guardReductionUntil) {
+      mult *= 0.20; // Bloqueio Improvisado: 80% redução de dano!
+      this.showFloatingTag('BLOQ. 80%!', PALETTE.ORANGE);
+    }
+
     const dmg = Math.max(1, Math.round(amount * mult));
-    this.hp = Math.max(0, this.hp - dmg);
-    this.invulnerableUntil = now + 520;
+    hero.hp = Math.max(0, hero.hp - dmg);
+    this.invulnerableUntil = now + 480;
     AudioSystem.playHit(this.scene);
-    this.scene.cameras.main.shake(100, 0.008);
+    this.scene.cameras.main.shake(95, 0.008);
     this.showFloatingTag(`-${dmg}`, PALETTE.BRIGHT_RED);
+
+    // Se o herói ativo cair, alterna automaticamente para o próximo aliado vivo
+    if (hero.hp <= 0) {
+      const aliveIdx = this.party.members.findIndex((m) => m.unlocked && m.hp > 0);
+      if (aliveIdx >= 0) {
+        this.switchHero(aliveIdx);
+        UIBuilder.showToast(this.scene, `${hero.shortName} caiu! Trocando para ${this.getActiveHero().shortName}!`, PALETTE.ORANGE, 48);
+      }
+    }
     this.scene.refreshHud?.();
+    return 'hit';
   }
 
   usePotion() {
-    if (this.potions <= 0 || this.hp >= this.maxHp) return false;
-    this.potions -= 1;
-    this.hp = Math.min(this.maxHp, this.hp + 70);
+    const res = this.party.usePotion();
+    if (!res.ok) {
+      if (res.reason === 'empty') UIBuilder.showToast(this.scene, 'Sem Poções de Cura!', PALETTE.BRIGHT_RED, 48);
+      return false;
+    }
     AudioSystem.playPotion(this.scene);
-    this.showFloatingTag('+70 HP!', PALETTE.LIME);
+    this.showFloatingTag(`+${res.healed} HP (50%)!`, PALETTE.LIME);
     this.scene.refreshHud?.();
     return true;
   }
 
   showFloatingTag(text, color = PALETTE.WHITE) {
+    if (!this.sprite?.active) return;
     const t = UIBuilder.createText(this.scene, this.sprite.x, this.sprite.y - 24, text, {
       color,
       originX: 0.5,
@@ -318,7 +737,7 @@ export class PlayerEp2 {
       targets: t,
       y: t.y - 16,
       alpha: 0,
-      duration: 620,
+      duration: 640,
       onComplete: () => t.destroy(),
     });
   }

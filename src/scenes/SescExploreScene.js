@@ -225,7 +225,7 @@ export class SescExploreScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(d + 2);
 
-    this.hudHpTxt = UIBuilder.createText(this, 28, 12, 'IN', {
+    this.hudHpTxt = UIBuilder.createText(this, 90, 5, '120', {
       color: PALETTE.WHITE,
       depth: d + 2,
     });
@@ -1559,8 +1559,8 @@ export class SescExploreScene extends Phaser.Scene {
     const ultTxt = UIBuilder.createText(
       this,
       topX + 50,
-      topY + 48,
-      `ULTIMATE [R]: ${Math.round(this.player.ultimate)}%  MOEDAS: ${this.saveState.coins ?? 25}`,
+      topY + 36,
+      `ULT[R]: ${Math.round(this.player.ultimate)}%  MOEDAS: ${this.saveState.coins ?? 25}`,
       { color: PALETTE.BRIGHT_GOLD, depth: d + 3 }
     );
 
@@ -1612,8 +1612,8 @@ export class SescExploreScene extends Phaser.Scene {
 
     // Progresso das 3 Missões Secundárias do Ato III
     const fl = this.saveState.flags || {};
-    const qStr = `MISSÕES: Caderno ${fl.paginasCaderno?.length || 0}/3 | Combo ${fl.missao2ResenhaDone ? 'OK' : '0/1'} | Orbes ${fl.orbesMemoria?.length || 0}/3`;
-    const questProgTxt = UIBuilder.createText(this, topX + 8, topY + 106, qStr, {
+    const qStr = `MIS: Cad ${fl.paginasCaderno?.length || 0}/3 | Cmb ${fl.missao2ResenhaDone ? 'OK' : '0/1'} | Orb ${fl.orbesMemoria?.length || 0}/3`;
+    const questProgTxt = UIBuilder.createText(this, topX + 8, topY + 105, qStr, {
       color: PALETTE.CYAN,
       depth: d + 3,
     });
@@ -1663,7 +1663,7 @@ export class SescExploreScene extends Phaser.Scene {
     const eqTxt = UIBuilder.createText(
       this,
       midX + 8,
-      topY + 102,
+      topY + 105,
       eqBadges.length ? `BÔNUS: ${eqBadges.join(' ')}` : 'BÔNUS: Nenhum',
       { color: PALETTE.LIME, depth: d + 3 }
     );
