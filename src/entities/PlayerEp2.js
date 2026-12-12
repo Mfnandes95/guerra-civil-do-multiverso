@@ -362,12 +362,15 @@ export class PlayerEp2 {
       const dual = step === 2;
       const handSide = step === 1 ? -1 : 1;
 
-      // Verifica se há cristal do Prefeito na direção para esticar diretamente nele
+      // Verifica se há cristal do Prefeito por perto para esticar diretamente nele
       let crystalTarget = null;
       enemies.forEach((e) => {
         if (typeof e.pullCrystal === 'function' && Array.isArray(e.wallCrystals)) {
-          const found = e.wallCrystals.find((c) => c.intact && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, c.x, c.y) <= 110);
-          if (found) {
+          const intact = e.wallCrystals
+            .filter((c) => c.intact)
+            .sort((a, b) => Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, b.x, b.y));
+          const found = intact[0];
+          if (found && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, found.x, found.y) <= 145) {
             crystalTarget = { x: found.x, y: found.y };
             e.pullCrystal(found, 48);
           }
@@ -596,10 +599,11 @@ export class PlayerEp2 {
         aura.setStrokeStyle(2, PALETTE.WHITE, 1);
         this.scene.tweens.add({ targets: aura, alpha: 0, scale: 1.35, duration: 360, onComplete: () => aura.destroy() });
         this.showFloatingTag('GOLPE DA GRAÇA! +25% HP', PALETTE.BRIGHT_GOLD);
-        // Purifica o Prefeito Corrompido se estiver próximo e sem cristais
+        // Purifica o Prefeito Corrompido (alcance amplo na sala quando PURIFIABLE!)
         enemies.forEach((e) => {
           if (!e.alive) return;
-          if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 82) {
+          const maxRange = e.bossState === 'PURIFIABLE' ? 280 : 96;
+          if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= maxRange) {
             e.takeDamage(Math.round(hero.atk * 1.4), 0, 0, 50, true, 'holy_purify');
           }
         });

@@ -282,21 +282,38 @@ export class TransmissorFugaTarget extends Ep2BaseEnemy {
 export class MiniBoss_Prefeito extends Ep2BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'boss_fragmento', {
-      maxHp: 210, damage: 15, speed: 50, size: 48, tint: 0xc066ff, isBoss: true, name: 'Prefeito Corrompido',
+      maxHp: 165, damage: 13, speed: 46, size: 48, tint: 0xc066ff, isBoss: true, name: 'Prefeito Corrompido',
     });
     this.bossState = 'PUPPET_SHIELDED'; // PUPPET_SHIELDED -> EXPOSED -> PURIFIABLE -> PURIFIED
     this.nextWaveAt = 0;
     this.puppetGfx = scene.add.graphics().setDepth(7900);
+    this.purifyHaloGfx = scene.add.graphics().setDepth(7920);
+    this.purifyLabel = null;
 
-    // 3 Cristais de Controle na parede da Sala do Prefeito
+    // 3 Cristais de Controle na parede norte da Sala do Prefeito com indicador visual [8]
     this.wallCrystals = [
       { id: 'pc1', x: 58, y: 34, intact: true },
       { id: 'pc2', x: 184, y: 28, intact: true },
       { id: 'pc3', x: 310, y: 34, intact: true },
     ].map((c) => {
-      const spr = scene.add.circle(c.x, c.y, 9, PALETTE.BRIGHT_PURPLE, 0.92).setDepth(8150);
-      spr.setStrokeStyle(2, PALETTE.WHITE, 0.9);
-      return { ...c, sprite: spr };
+      const aura = scene.add.circle(c.x, c.y, 15, PALETTE.BRIGHT_PURPLE, 0.24).setDepth(8140);
+      const spr = scene.add.circle(c.x, c.y, 9, PALETTE.BRIGHT_PURPLE, 0.95).setDepth(8150);
+      spr.setStrokeStyle(2, PALETTE.WHITE, 0.95);
+      const tag = UIBuilder.createText(scene, c.x, c.y - 18, 'v [8]', {
+        color: PALETTE.LIME,
+        originX: 0.5,
+        depth: 8160,
+        scrollFactor: 1,
+      });
+      scene.tweens.add({
+        targets: [aura],
+        scale: { from: 0.9, to: 1.35 },
+        alpha: { from: 0.18, to: 0.45 },
+        duration: 650,
+        yoyo: true,
+        repeat: -1,
+      });
+      return { ...c, sprite: spr, aura, tag };
     });
   }
 
@@ -304,30 +321,55 @@ export class MiniBoss_Prefeito extends Ep2BaseEnemy {
     return this.wallCrystals.filter((c) => c.intact).length;
   }
 
+  getGuideText() {
+    const broken = 3 - this.getIntactCrystalsCount();
+    if (this.bossState === 'PUPPET_SHIELDED') {
+      return `PASSO 1/3: PUXE OS CRISTAIS (${broken}/3) — BOLETO [8]+[Z] OU [E]`;
+    }
+    if (this.bossState === 'EXPOSED') {
+      return 'PASSO 2/3: FIOS ROMPIDOS! ENFRAQUEÇA O PREFEITO!';
+    }
+    return 'PASSO 3/3: PURIFIQUE! USE ALVES [5]+[V] (GOLPE DA GRAÇA) OU [E]!';
+  }
+
   /**
    * Chamado quando Boleto [8] ataca ou interage perto de um cristal da parede.
    */
-  pullCrystal(crystalOrPos, radius = 78) {
+  pullCrystal(crystalOrPos, radius = 120) {
     if (!this.alive) return false;
     let pulled = false;
+    // Puxa o cristal intacto mais próximo dentro do raio (um por puxão para feedback claro)
+    let best = null;
+    let bestDist = radius;
     this.wallCrystals.forEach((c) => {
       if (!c.intact) return;
       const dist = Phaser.Math.Distance.Between(crystalOrPos.x, crystalOrPos.y, c.x, c.y);
-      if (dist <= radius) {
-        c.intact = false;
-        pulled = true;
-        AudioSystem.playExplosion(this.scene);
-        const fx = this.scene.add.circle(c.x, c.y, 14, PALETTE.LIME, 0.7).setDepth(8350);
-        this.scene.tweens.add({ targets: fx, alpha: 0, scale: 1.8, duration: 260, onComplete: () => fx.destroy() });
-        c.sprite?.destroy?.();
-        this.spawnPopup(`CRISTAL PUXADO! (${3 - this.getIntactCrystalsCount()}/3)`, PALETTE.LIME);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = c;
       }
     });
 
+    if (best) {
+      best.intact = false;
+      pulled = true;
+      AudioSystem.playExplosion(this.scene);
+      const fx = this.scene.add.circle(best.x, best.y, 16, PALETTE.LIME, 0.78).setDepth(8350);
+      this.scene.tweens.add({ targets: fx, alpha: 0, scale: 2.0, duration: 280, onComplete: () => fx.destroy() });
+      best.sprite?.destroy?.();
+      best.aura?.destroy?.();
+      best.tag?.destroy?.();
+      const broken = 3 - this.getIntactCrystalsCount();
+      this.spawnPopup(`CRISTAL ${broken}/3 QUEBRADO!`, PALETTE.LIME);
+      this.applyStun(900, 'FIO ROMPIDO!', PALETTE.LIME);
+    }
+
     if (pulled && this.getIntactCrystalsCount() === 0) {
       this.bossState = 'EXPOSED';
-      this.applyStun(2200, 'FIOS ROMPIDOS!', PALETTE.BRIGHT_GOLD);
-      UIBuilder.showToast(this.scene, 'Fios rompidos! Enfraqueça e purifique com Alves [5]+[V]!', PALETTE.BRIGHT_GOLD, 48);
+      this.sprite.clearTint();
+      this.sprite.setTint(0xe0b0ff);
+      this.applyStun(2200, 'TODOS OS FIOS ROMPIDOS!', PALETTE.BRIGHT_GOLD);
+      UIBuilder.showToast(this.scene, 'Passo 2/3: Fios rompidos! Enfraqueça o Prefeito agora!', PALETTE.BRIGHT_GOLD, 48);
     }
     return pulled;
   }
@@ -335,21 +377,26 @@ export class MiniBoss_Prefeito extends Ep2BaseEnemy {
   takeDamage(amount, dirX, dirY, knockback = 60, isCrit = false, specialTag = '') {
     if (!this.alive) return 0;
 
-    // Se Alves usar dano sagrado quando estiver EXPOSED ou PURIFIABLE -> purifica!
+    // Se Alves usar dano sagrado quando estiver EXPOSED (<=50% HP) ou PURIFIABLE -> purifica!
     if (specialTag === 'holy_purify') {
-      if (this.getIntactCrystalsCount() === 0 && (this.bossState === 'PURIFIABLE' || this.hp <= this.maxHp * 0.45)) {
+      if (this.getIntactCrystalsCount() === 0 && (this.bossState === 'PURIFIABLE' || this.hp <= this.maxHp * 0.5)) {
         this.purify();
         return amount;
       }
       if (this.getIntactCrystalsCount() > 0) {
-        this.spawnPopup('PUXE OS 3 CRISTAIS COM BOLETO [8]!', PALETTE.LIME);
+        this.spawnPopup('PASSO 1: PUXE OS 3 CRISTAIS COM BOLETO [8]!', PALETTE.LIME);
       }
+    }
+
+    if (this.bossState === 'PURIFIABLE') {
+      this.spawnPopup('USE ALVES [5]+[V] OU [E] P/ PURIFICAR!', PALETTE.BRIGHT_GOLD);
+      return 0;
     }
 
     let mult = 1.0;
     if (this.getIntactCrystalsCount() > 0) {
-      mult = 0.28;
-      this.spawnPopup('FIOS ROXOS! USE BOLETO [8]!', PALETTE.BRIGHT_PURPLE);
+      mult = 0.25;
+      this.spawnPopup('ESCUDO DOS FIOS! USE BOLETO [8]!', PALETTE.BRIGHT_PURPLE);
     }
 
     const dmg = Math.max(1, Math.round(amount * mult));
@@ -357,12 +404,19 @@ export class MiniBoss_Prefeito extends Ep2BaseEnemy {
     AudioSystem.playHit(this.scene);
     this.spawnPopup(`${dmg}`, isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE);
 
-    if (this.getIntactCrystalsCount() === 0 && this.hp <= Math.round(this.maxHp * 0.30)) {
+    if (this.getIntactCrystalsCount() === 0 && this.hp <= Math.round(this.maxHp * 0.38)) {
       if (this.bossState !== 'PURIFIABLE') {
         this.bossState = 'PURIFIABLE';
-        this.speed = 24;
-        this.spawnPopup('USE ALVES [5]+[V] GOLPE DA GRAÇA!', PALETTE.BRIGHT_GOLD);
-        UIBuilder.showToast(this.scene, 'Prefeito vulnerável! Use Alves [5] + [V] Golpe da Graça para purificar!', PALETTE.BRIGHT_GOLD, 48);
+        this.speed = 0;
+        this.sprite.body?.setVelocity(0, 0);
+        this.sprite.setTint(PALETTE.BRIGHT_GOLD);
+        this.purifyLabel = UIBuilder.createText(this.scene, this.sprite.x, this.sprite.y - 44, 'ALVES [5]+[V] PURIFICAR!', {
+          color: PALETTE.BRIGHT_GOLD,
+          originX: 0.5,
+          depth: 9150,
+          scrollFactor: 1,
+        });
+        UIBuilder.showToast(this.scene, 'Passo 3/3: Troque para Alves [5] e aperte [V] (ou [E]) para purificar!', PALETTE.BRIGHT_GOLD, 48);
       }
     }
     return dmg;
@@ -374,10 +428,10 @@ export class MiniBoss_Prefeito extends Ep2BaseEnemy {
     this.alive = false;
     this.cleanupVisuals();
     AudioSystem.playUltimate(this.scene);
-    this.scene.cameras.main.flash(320, 255, 235, 130);
+    this.scene.cameras.main.flash(360, 255, 235, 130);
     if (this.sprite?.active) {
-      const halo = this.scene.add.circle(this.sprite.x, this.sprite.y - 8, 28, PALETTE.BRIGHT_GOLD, 0.75).setDepth(8500);
-      this.scene.tweens.add({ targets: halo, alpha: 0, scale: 2.2, duration: 480, onComplete: () => halo.destroy() });
+      const halo = this.scene.add.circle(this.sprite.x, this.sprite.y - 8, 32, PALETTE.BRIGHT_GOLD, 0.8).setDepth(8500);
+      this.scene.tweens.add({ targets: halo, alpha: 0, scale: 2.5, duration: 520, onComplete: () => halo.destroy() });
       this.sprite.destroy();
     }
   }
@@ -385,9 +439,16 @@ export class MiniBoss_Prefeito extends Ep2BaseEnemy {
   cleanupVisuals() {
     this.puppetGfx?.clear?.();
     this.puppetGfx?.destroy?.();
+    this.purifyHaloGfx?.clear?.();
+    this.purifyHaloGfx?.destroy?.();
+    this.purifyLabel?.destroy?.();
     this.hpBarGfx?.clear?.();
     this.hpBarGfx?.destroy?.();
-    this.wallCrystals.forEach((c) => c.sprite?.destroy?.());
+    this.wallCrystals.forEach((c) => {
+      c.sprite?.destroy?.();
+      c.aura?.destroy?.();
+      c.tag?.destroy?.();
+    });
   }
 
   die() {
@@ -397,20 +458,38 @@ export class MiniBoss_Prefeito extends Ep2BaseEnemy {
   update(time, player) {
     if (!this.alive || !this.sprite.active) return;
 
-    // Desenha os fios roxos ligando os cristais intactos ao Prefeito
+    // Desenha os fios roxos pulsantes ligando os cristais intactos ao Prefeito
     this.puppetGfx.clear();
     this.wallCrystals.forEach((c) => {
       if (!c.intact) return;
-      this.puppetGfx.lineStyle(2, PALETTE.BRIGHT_PURPLE, 0.85);
+      this.puppetGfx.lineStyle(3, PALETTE.BRIGHT_PURPLE, 0.45);
+      this.puppetGfx.lineBetween(c.x, c.y, this.sprite.x, this.sprite.y - 16);
+      this.puppetGfx.lineStyle(1.5, 0xf0c0ff, 0.95);
       this.puppetGfx.lineBetween(c.x, c.y, this.sprite.x, this.sprite.y - 16);
     });
+
+    // Se estiver pronto para purificação, para de atacar e exibe aura dourada pulsante!
+    this.purifyHaloGfx.clear();
+    if (this.bossState === 'PURIFIABLE') {
+      this.sprite.body?.setVelocity(0, 0);
+      this.refreshBar();
+      const pulseR = 26 + Math.sin(time / 160) * 5;
+      this.purifyHaloGfx.lineStyle(2.5, PALETTE.BRIGHT_GOLD, 0.95);
+      this.purifyHaloGfx.strokeCircle(this.sprite.x, this.sprite.y - 8, pulseR);
+      this.purifyHaloGfx.fillStyle(PALETTE.BRIGHT_GOLD, 0.18);
+      this.purifyHaloGfx.fillCircle(this.sprite.x, this.sprite.y - 8, pulseR);
+      if (this.purifyLabel) {
+        this.purifyLabel.setPosition(this.sprite.x, this.sprite.y - 44 + Math.sin(time / 200) * 3);
+      }
+      return;
+    }
 
     super.update(time, player);
     if (!this.alive || time < this.stunnedUntil) return;
 
-    if (time >= this.nextWaveAt && this.bossState !== 'PURIFIABLE') {
-      this.nextWaveAt = time + 2100;
-      this.shootPlasma(player, 145, 14, PALETTE.BRIGHT_PURPLE);
+    if (time >= this.nextWaveAt) {
+      this.nextWaveAt = time + 2300;
+      this.shootPlasma(player, 138, 12, PALETTE.BRIGHT_PURPLE);
     }
   }
 }

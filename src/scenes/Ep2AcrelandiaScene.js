@@ -1403,7 +1403,14 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     }
 
     const near = this.findNearestInteract();
-    if (near) {
+    const prefeitoBoss = this.battleTag === 'prefeito_boss'
+      ? activeEnemies.find((e) => typeof e.getGuideText === 'function')
+      : null;
+
+    if (prefeitoBoss) {
+      this.promptBg.setVisible(true);
+      this.promptText.setText(prefeitoBoss.getGuideText()).setVisible(true);
+    } else if (near) {
       this.promptBg.setVisible(true);
       this.promptText.setText(near.prompt).setVisible(true);
     } else if (this.timerEndAt > time) {
@@ -1418,6 +1425,30 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     const interact = Phaser.Input.Keyboard.JustDown(this.keys.e)
       || Phaser.Input.Keyboard.JustDown(this.keys.enter)
       || GamepadSystem.justPressed('confirm');
+
+    // Ação contextual intuitiva [E] na batalha do Prefeito Corrompido!
+    if (interact && prefeitoBoss && !this.isInteracting && !DialogSystem.isRecentlyClosed(this)) {
+      if (prefeitoBoss.bossState === 'PUPPET_SHIELDED') {
+        const intact = prefeitoBoss.wallCrystals
+          .filter((c) => c.intact)
+          .sort((a, b) => Phaser.Math.Distance.Between(this.player.sprite.x, this.player.sprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.player.sprite.x, this.player.sprite.y, b.x, b.y));
+        const targetCrystal = intact[0];
+        if (targetCrystal && Phaser.Math.Distance.Between(this.player.sprite.x, this.player.sprite.y, targetCrystal.x, targetCrystal.y) <= 145) {
+          if (this.player.getActiveHero().id !== 'boleto') this.player.switchHero(7);
+          this.player.animateBoletoElasticArmToPoint(targetCrystal.x, targetCrystal.y, { dual: true });
+          prefeitoBoss.pullCrystal(targetCrystal, 48);
+          return;
+        }
+        UIBuilder.showToast(this, 'Aproxime-se de um cristal roxo na parede norte e aperte [E] ou [Z]!', PALETTE.LIME, 48);
+        return;
+      }
+      if (prefeitoBoss.bossState === 'PURIFIABLE') {
+        if (this.player.getActiveHero().id !== 'alves') this.player.switchHero(4);
+        this.player.performSpecial(time, activeEnemies);
+        return;
+      }
+    }
+
     if (interact && near && !this.isInteracting && !DialogSystem.isRecentlyClosed(this)) {
       this.isInteracting = true;
       this.handleInteract(near).finally(() => { this.isInteracting = false; });
