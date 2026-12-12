@@ -1,13 +1,8 @@
 /**
- * Mapas Top-Down 16x16 do EPISÓDIO 2 — ACRELÂNDIA: A CIDADE PARADA NO TEMPO.
- * Inclui:
- * - Prólogo: Pátio do Sesc em Ruínas + Entrada Principal do Colégio Sesc (Portaria & Fenda)
- * - Mundo Semi-Aberto de Acrelândia (Expandido):
- *   Praça Central, Igreja Velha (Abrigo), Poço dos Desejos, Mercado Municipal,
- *   Bairro Residencial Norte, Casa de Marcelo Lima, Hospital Regional,
- *   Estação Ferroviária, Avenida Comercial Sul,
- *   Prefeitura (Saguão, Porão/Cela de Boleto, Galeria Oeste, Sala do Prefeito),
- *   Praça Central — Zona de Guerra (Capítulo 3).
+ * Mapas Top-Down 16x16 do EPISÓDIO 2 — ACRELÂNDIA: CINZAS E ESTÁTICA.
+ * - Colisões limpas: apenas paredes de perímetro e obstáculos visíveis (sem barreiras invisíveis).
+ * - Entradas e saídas largas com zonas de transição confortáveis e spawns seguros.
+ * - Total exato de 25 Civis em Estase (3 Praça + 2 Poço + 3 Mercado + 2 Hospital + 4 Saguão + 4 Sala Prefeito + 7 Guerra).
  */
 
 export const TILE_SIZE_EP2 = 16;
@@ -21,15 +16,15 @@ const EP2_CHAR = {
   'w': 7,  // Parede janela (sólido)
   'R': 8,  // Telhado (sólido)
   'r': 9,  // Beiral (sólido)
-  'D': 10, // Porta
+  'D': 10, // Porta (caminhável)
   'm': 11, // Tapete / Piso interno
   'B': 14, // Banco / Mesa (sólido)
-  'X': 15, // Fenda dimensional
+  'X': 15, // Fenda dimensional (caminhável)
   '#': 17, // Parede interna (sólido)
   '_': 20, // Mármore / Piso claro
   '=': 21, // Tapete vermelho / Faixa
   'A': 22, // Pedestal / Coreto / Altar (sólido)
-  'E': 25, // Saída / Transição
+  'E': 25, // Saída / Transição (caminhável)
   ' ': 26, // Vazio escuro (sólido)
   'V': 28, // Piso especial / Vitral / Água rasa
 };
@@ -45,76 +40,31 @@ function parseEp2(rows) {
 }
 
 export const EP2_MAPS = {
-  // ===== PRÓLOGO: SESC EM RUÍNAS & ENTRADA DO COLÉGIO SESC =====
+  // ===== PRÓLOGO: PÁTIO DO SESC EM COLAPSO =====
   ep2_sesc_patio: {
     id: 'ep2_sesc_patio',
-    title: 'Prólogo — Sesc: Pátio em Ruínas',
+    title: 'Prólogo — Sesc: Pátio em Colapso',
     tint: 0xc9b8e0,
     grid: parseEp2([
-      'WWWWWWWWWWEEWWWWWWWWWWWW',
-      'Wsssssssss==sssssssssssW',
-      'WssBssssss==ssssssBssssW',
-      'Wsssssssss==sssssssssssW',
+      'WWWWWWWWWEEEEWWWWWWWWWWW',
+      'Wssssssss====ssssssssssW',
+      'Wssssssss====ssssssssssW',
+      'Wssssssss====ssssssssssW',
       'WsssspppppppppppppsssssW',
-      'Wssssp...sssss...psssssW',
-      'Wssssp...s...s...psssssW',
-      'Wssssp...sssss...psssssW',
       'WsssspppppppppppppsssssW',
-      'WssBssssssssssssssBssssW',
+      'WsssspppppppppppppsssssW',
+      'WsssspppppppppppppsssssW',
+      'WsssspppppppppppppsssssW',
       'WssssssssssssssssssssssW',
-      'WbbbbssssssssssssssbbbbW',
+      'WssssssssssssssssssssssW',
+      'WssssssssssssssssssssssW',
       'WWWWWWWWWWWWWWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 176, y: 20, text: 'ENTRADA DO COLÉGIO SESC ^' },
+      { x: 184, y: 22, text: 'PORTÃO NORTE — FENDA' },
     ],
-    entrances: [
-      {
-        x: 156, y: 0, w: 40, h: 20,
-        targetMap: 'ep2_sesc_entrada', targetX: 192, targetY: 184, targetFacing: 'up',
-        label: 'Entrada do Colégio Sesc',
-      },
-    ],
-    interactables: [
-      { id: 'sesc_patio_placa', type: 'lore', frame: 6, x: 112, y: 92, prompt: '[E] Marcas da Incursão', text: 'O chão do pátio ainda está marcado pelas chamas da Primeira Incursão.' },
-    ],
-  },
-
-  ep2_sesc_entrada: {
-    id: 'ep2_sesc_entrada',
-    title: 'Prólogo — Entrada do Colégio Sesc',
-    tint: 0xd4c8ea,
-    grid: parseEp2([
-      'WWWWWWWWWXXXXWWWWWWWWWWW',
-      'Wpppppppp====ppppppppppW',
-      'Wpp..pppp====pppp..ppppW',
-      'Wpp..pppp====pppp..ppppW',
-      'WWWWWWpp======ppWWWWWWWW',
-      'W#____pp==VV==pp____w#WW',
-      'W#_B__pp==VV==pp__B_w#WW',
-      'W#____pp======pp____w#WW',
-      'WWWWWWpp======ppWWWWWWWW',
-      'Wssssssss====ssssssssssW',
-      'Wssbbssss====ssssbbssssW',
-      'Wssssssss====ssssssssssW',
-      'WWWWWWWWWEEEEWWWWWWWWWWW',
-    ]),
-    signs: [
-      { x: 184, y: 66, text: 'COLÉGIO SESC — PORTARIA' },
-      { x: 184, y: 18, text: 'PORTÃO NORTE / FENDA' },
-    ],
-    entrances: [
-      {
-        x: 140, y: 188, w: 72, h: 20,
-        targetMap: 'ep2_sesc_patio', targetX: 176, targetY: 36, targetFacing: 'down',
-        label: 'Pátio do Sesc',
-      },
-    ],
-    interactables: [
-      { id: 'sesc_catraca', type: 'lore', frame: 8, x: 120, y: 108, prompt: '[E] Catracas do Colégio', text: 'Catracas eletrônicas do Colégio Sesc. O visor pisca: "AULA SUSPENSA — ANOMALIA".' },
-      { id: 'sesc_guarita', type: 'lore', frame: 6, x: 256, y: 108, prompt: '[E] Guarita / Secretaria', text: 'Quadro de avisos do Colégio Sesc: "Feira de Ciências adiada. Fiquem em segurança."' },
-      { id: 'sesc_fenda_portal', type: 'prologo_portal', frame: 10, x: 176, y: 28, prompt: '[E] Falar com Andrey & Abrir Fenda' },
-    ],
+    entrances: [],
+    interactables: [],
   },
 
   // ===== CAPÍTULO 1: ACRELÂNDIA — PRAÇA CENTRAL (HUB) =====
@@ -128,35 +78,35 @@ export const EP2_MAPS = {
       'Wpp..pppp====pppp..ppppW',
       'Wpp..pppp====pppp..ppppW',
       'WppppppppppppppppppppppW',
-      'E====ppppAAAApppp====ppE',
-      'E====ppppAVVApppp====ppE',
-      'WppppppppAAAAppppppppppW',
+      'E====pppppppppppp====ppE',
+      'E====ppppAAVVpppp====ppE',
+      'E====pppppppppppp====ppE',
       'WppppppppppppppppppppppW',
       'Wpp..pppp====pppp..ppDDW',
-      'Wpp..pppp====pppp..ppppW',
+      'Wpp..pppp====pppp..ppDDW',
       'Wpppppppp====ppppppppppW',
       'WWWWWWWWWEEEEWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 184, y: 34, text: 'BAIRRO NORTE / PREFEITURA' },
-      { x: 52, y: 80, text: '< MERCADO' },
-      { x: 326, y: 80, text: 'HOSPITAL REGIONAL >' },
+      { x: 184, y: 30, text: '^ BAIRRO NORTE / PREFEITURA' },
+      { x: 52, y: 74, text: '< MERCADO' },
+      { x: 326, y: 74, text: 'HOSPITAL >' },
       { x: 184, y: 184, text: 'v AVENIDA SUL (TORRE)' },
-      { x: 324, y: 130, text: 'IGREJA VELHA' },
+      { x: 324, y: 136, text: 'IGREJA VELHA' },
     ],
     entrances: [
-      { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 162, targetFacing: 'up', label: 'Bairro Norte & Prefeitura' },
-      { x: 0, y: 76, w: 18, h: 40, targetMap: 'ep2_mercado', targetX: 344, targetY: 104, targetFacing: 'left', label: 'Mercado Municipal' },
-      { x: 366, y: 76, w: 18, h: 40, targetMap: 'ep2_hospital', targetX: 32, targetY: 84, targetFacing: 'right', label: 'Hospital Regional' },
-      { x: 144, y: 190, w: 68, h: 18, targetMap: 'ep2_avenida_sul', targetX: 184, targetY: 32, targetFacing: 'down', label: 'Avenida Comercial Sul' },
-      { x: 330, y: 144, w: 36, h: 24, targetMap: 'ep2_igreja_abrigo', targetX: 184, targetY: 132, targetFacing: 'up', label: 'Igreja Velha (Abrigo)' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 148, targetFacing: 'up', label: 'Bairro Norte & Prefeitura' },
+      { x: 0, y: 76, w: 24, h: 56, dir: 'left', targetMap: 'ep2_mercado', targetX: 332, targetY: 100, targetFacing: 'left', label: 'Mercado Municipal' },
+      { x: 360, y: 76, w: 24, h: 56, dir: 'right', targetMap: 'ep2_hospital', targetX: 44, targetY: 84, targetFacing: 'right', label: 'Hospital Regional' },
+      { x: 140, y: 184, w: 76, h: 24, dir: 'down', targetMap: 'ep2_avenida_sul', targetX: 184, targetY: 42, targetFacing: 'down', label: 'Avenida Comercial Sul' },
+      { x: 332, y: 142, w: 40, h: 34, dir: 'right', targetMap: 'ep2_igreja_abrigo', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Igreja Velha (Abrigo)' },
     ],
     interactables: [
-      { id: 'praca_poco', type: 'poco_entrada', frame: 9, x: 184, y: 136, prompt: '[E] Desenhar Corda (Lima) — Poço dos Desejos' },
+      { id: 'praca_poco', type: 'poco_entrada', frame: 9, x: 184, y: 138, prompt: '[E] Desenhar Corda (Lima) — Poço dos Desejos' },
       { id: 'civil_praca_1', type: 'civil', x: 104, y: 60, prompt: '[E] Libertar Civil (Seu Joaquim)', isJoaquim: true },
       { id: 'civil_praca_2', type: 'civil', x: 264, y: 60, prompt: '[E] Libertar Civil em Estase' },
       { id: 'civil_praca_3', type: 'civil', x: 104, y: 156, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'praca_cap3_trigger', type: 'cap3_trigger', frame: 10, x: 184, y: 74, prompt: '[E] Coreto — Iniciar Batalha Final (Cap. 3)' },
+      { id: 'praca_cap3_trigger', type: 'cap3_trigger', frame: 10, x: 184, y: 78, prompt: '[E] Coreto — Iniciar Batalha Final (Cap. 3)' },
     ],
   },
 
@@ -166,24 +116,23 @@ export const EP2_MAPS = {
     title: 'Acrelândia — Igreja Velha (Abrigo)',
     tint: 0xdccaa8,
     grid: parseEp2([
-      '                        ',
-      ' ###################### ',
-      ' #________AAAA________# ',
-      ' #_________==_________# ',
-      ' #__BB_____==_____BB__# ',
-      ' #_________==_________# ',
-      ' #__BB_____==_____BB__# ',
-      ' #_________==_________# ',
-      ' #____________________# ',
-      ' ##########EE########## ',
-      '                        ',
+      '########################',
+      '#______________________#',
+      '#______________________#',
+      '#_________==___________#',
+      '#_________==___________#',
+      '#_________==___________#',
+      '#_________==___________#',
+      '#_________==___________#',
+      '#_________==___________#',
+      '#########EEEE###########',
     ]),
-    signs: [{ x: 192, y: 30, text: 'ABRIGO DOS SOBREVIVENTES' }],
+    signs: [{ x: 192, y: 28, text: 'ABRIGO DOS SOBREVIVENTES' }],
     entrances: [
-      { x: 156, y: 140, w: 48, h: 24, targetMap: 'ep2_praca_central', targetX: 316, targetY: 162, targetFacing: 'left', label: 'Praça Central' },
+      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_praca_central', targetX: 306, targetY: 158, targetFacing: 'left', label: 'Sair para Praça Central' },
     ],
     interactables: [
-      { id: 'igreja_joaquim', type: 'heal_shelter', frame: 4, x: 192, y: 66, prompt: '[E] Falar com Seu Joaquim (Curar Esquadrão)' },
+      { id: 'igreja_joaquim', type: 'heal_shelter', frame: 4, x: 192, y: 58, prompt: '[E] Falar com Seu Joaquim (Curar Esquadrão)' },
     ],
   },
 
@@ -193,26 +142,25 @@ export const EP2_MAPS = {
     title: 'Poço dos Desejos — Caverna',
     tint: 0x7aa4d6,
     grid: parseEp2([
-      '                        ',
-      ' #########EEEE######### ',
-      ' #VVVV____====____VVVV# ',
-      ' #VV________________VV# ',
-      ' #______VVVVVVVV______# ',
-      ' #______V______V______# ',
-      ' #______V__AA__V______# ',
-      ' #______V______V______# ',
-      ' #VV________________VV# ',
-      ' ###################### ',
-      '                        ',
+      '#########EEEE###########',
+      '#VVVV____====______VVVV#',
+      '#VV__________________VV#',
+      '#______________________#',
+      '#______VVVVVVVV________#',
+      '#______VVVVVVVV________#',
+      '#______VVVVVVVV________#',
+      '#VV__________________VV#',
+      '#______________________#',
+      '########################',
     ]),
-    signs: [{ x: 192, y: 122, text: 'INSCRIÇÃO ANTIGA' }],
+    signs: [{ x: 192, y: 126, text: 'INSCRIÇÃO ANTIGA' }],
     entrances: [
-      { x: 156, y: 16, w: 68, h: 20, targetMap: 'ep2_praca_central', targetX: 184, targetY: 156, targetFacing: 'down', label: 'Subir para a Praça' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_praca_central', targetX: 184, targetY: 162, targetFacing: 'down', label: 'Subir para a Praça' },
     ],
     interactables: [
-      { id: 'poco_cristal_1', type: 'cristal_1', frame: 5, x: 192, y: 112, prompt: '[E] Examinar Inscrição & 1º Cristal' },
-      { id: 'civil_poco_1', type: 'civil', x: 76, y: 80, prompt: '[E] Pulso Libertador (Explorador)' },
-      { id: 'civil_poco_2', type: 'civil', x: 300, y: 80, prompt: '[E] Pulso Libertador (Explorador)' },
+      { id: 'poco_cristal_1', type: 'cristal_1', frame: 5, x: 192, y: 102, prompt: '[E] Examinar Inscrição & 1º Cristal' },
+      { id: 'civil_poco_1', type: 'civil', x: 76, y: 80, prompt: '[E] Libertar Civil (Explorador)' },
+      { id: 'civil_poco_2', type: 'civil', x: 300, y: 80, prompt: '[E] Libertar Civil (Explorador)' },
     ],
   },
 
@@ -224,25 +172,25 @@ export const EP2_MAPS = {
     grid: parseEp2([
       'WWWWWWWWWWWWWWWWWWWWWWWW',
       'W______________________W',
-      'W__BBB____BBB____BBB___W',
       'W______________________W',
-      'W__BBB____BBB____BBB___W',
+      'W______________________W',
       'W_____________________=E',
       'W_____________________=E',
-      'W__BBB____BBB____BBB___W',
+      'W_____________________=E',
       'W______________________W',
-      'W__BBB___________BBB___W',
+      'W______________________W',
+      'W______________________W',
       'W______________________W',
       'WWWWWWWWWWWWWWWWWWWWWWWW',
     ]),
-    signs: [{ x: 184, y: 20, text: 'MERCADO MUNICIPAL' }],
+    signs: [{ x: 184, y: 22, text: 'MERCADO MUNICIPAL' }],
     entrances: [
-      { x: 364, y: 76, w: 20, h: 40, targetMap: 'ep2_praca_central', targetX: 30, targetY: 100, targetFacing: 'right', label: 'Praça Central' },
+      { x: 358, y: 60, w: 26, h: 56, dir: 'right', targetMap: 'ep2_praca_central', targetX: 44, targetY: 100, targetFacing: 'right', label: 'Praça Central' },
     ],
     interactables: [
       { id: 'mercado_suprimentos', type: 'mercado_reward', frame: 3, x: 64, y: 144, prompt: '[E] Suprimentos (+3 Poções + Defesa Acerola)' },
-      { id: 'civil_mercado_1', type: 'civil', x: 64, y: 36, prompt: '[E] Libertar Civil (Feirante)' },
-      { id: 'civil_mercado_2', type: 'civil', x: 184, y: 36, prompt: '[E] Libertar Civil (Feirante)' },
+      { id: 'civil_mercado_1', type: 'civil', x: 64, y: 42, prompt: '[E] Libertar Civil (Feirante)' },
+      { id: 'civil_mercado_2', type: 'civil', x: 184, y: 42, prompt: '[E] Libertar Civil (Feirante)' },
       { id: 'civil_mercado_3', type: 'civil', x: 296, y: 152, prompt: '[E] Libertar Civil (Cliente)' },
     ],
   },
@@ -267,16 +215,16 @@ export const EP2_MAPS = {
       'WWWWWWWWWEEEEWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 184, y: 18, text: '^ PREFEITURA MUNICIPAL' },
-      { x: 64, y: 84, text: 'FAMÍLIA LIMA' },
+      { x: 184, y: 22, text: '^ PREFEITURA MUNICIPAL' },
+      { x: 68, y: 84, text: 'FAMÍLIA LIMA' },
     ],
     entrances: [
-      { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 132, targetFacing: 'up', label: 'Prefeitura Municipal' },
-      { x: 144, y: 174, w: 68, h: 18, targetMap: 'ep2_praca_central', targetX: 184, targetY: 32, targetFacing: 'down', label: 'Praça Central' },
-      { x: 44, y: 60, w: 36, h: 24, targetMap: 'ep2_casa_lima', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Casa de Marcelo Lima' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Prefeitura Municipal' },
+      { x: 140, y: 168, w: 76, h: 24, dir: 'down', targetMap: 'ep2_praca_central', targetX: 184, targetY: 44, targetFacing: 'down', label: 'Praça Central' },
+      { x: 44, y: 60, w: 40, h: 26, dir: 'up', targetMap: 'ep2_casa_lima', targetX: 184, targetY: 112, targetFacing: 'up', label: 'Casa de Marcelo Lima' },
     ],
     interactables: [
-      { id: 'bairro_placa_lima', type: 'lore', frame: 6, x: 112, y: 92, prompt: '[E] Caixa de Correio', text: 'Caixa de correio: "Família Lima — Rua das Cinzas, 42". A porta da casa está entreaberta.' },
+      { id: 'bairro_placa_lima', type: 'lore', frame: 6, x: 112, y: 98, prompt: '[E] Caixa de Correio', text: 'Caixa de correio: "Família Lima — Rua das Cinzas, 42". A porta da casa está entreaberta.' },
     ],
   },
 
@@ -286,23 +234,22 @@ export const EP2_MAPS = {
     title: 'Bairro Norte — Casa da Família Lima',
     tint: 0x9ab0ca,
     grid: parseEp2([
-      '                        ',
-      ' ###################### ',
-      ' #__BB____________BB__# ',
-      ' #____________________# ',
-      ' #____BB________BB____# ',
-      ' #____________________# ',
-      ' #_________==_________# ',
-      ' #_________==_________# ',
-      ' ##########EE########## ',
-      '                        ',
+      '########################',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '#_________==___________#',
+      '#_________==___________#',
+      '#########EEEE###########',
     ]),
-    signs: [{ x: 192, y: 30, text: 'QUARTO DE LIMA (VARIANTE)' }],
+    signs: [{ x: 192, y: 26, text: 'QUARTO DE LIMA (VARIANTE)' }],
     entrances: [
-      { x: 156, y: 124, w: 56, h: 24, targetMap: 'ep2_bairro_norte', targetX: 64, targetY: 96, targetFacing: 'down', label: 'Sair para Bairro Norte' },
+      { x: 140, y: 120, w: 76, h: 24, dir: 'down', targetMap: 'ep2_bairro_norte', targetX: 64, targetY: 102, targetFacing: 'down', label: 'Sair para Bairro Norte' },
     ],
     interactables: [
-      { id: 'casa_lima_diario', type: 'lima_diario', frame: 7, x: 192, y: 54, prompt: '[E] Ler Diário da Variante de Lima' },
+      { id: 'casa_lima_diario', type: 'lima_diario', frame: 7, x: 192, y: 52, prompt: '[E] Ler Diário da Variante de Lima' },
     ],
   },
 
@@ -314,53 +261,29 @@ export const EP2_MAPS = {
     grid: parseEp2([
       'WWWWWWWWWWWWWWWWWWWWWWWW',
       'W______________________W',
-      'W__BB____AAAA____BB____W',
       'W______________________W',
-      'E=____________________=E',
-      'E=____________________=E',
+      'E=_____________________W',
+      'E=_____________________W',
+      'E=_____________________W',
       'W______________________W',
-      'W__BB____________BB____W',
+      'W______________________W',
       'W______________________W',
       'WWWWWWWWWWWWWWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 184, y: 20, text: 'HOSPITAL REGIONAL' },
+      { x: 184, y: 22, text: 'HOSPITAL REGIONAL' },
     ],
     entrances: [
-      { x: 0, y: 60, w: 18, h: 40, targetMap: 'ep2_praca_central', targetX: 344, targetY: 100, targetFacing: 'left', label: 'Praça Central' },
+      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_praca_central', targetX: 332, targetY: 100, targetFacing: 'left', label: 'Praça Central' },
     ],
     interactables: [
       { id: 'hospital_farmacia', type: 'hospital_potions', frame: 3, x: 184, y: 64, prompt: '[E] Farmácia & Gerador (+3 Poções + Upgrade Marya)' },
-      { id: 'civil_hosp_1', type: 'civil', x: 84, y: 112, prompt: '[E] Libertar Civil (Médico)' },
-      { id: 'civil_hosp_2', type: 'civil', x: 284, y: 112, prompt: '[E] Libertar Civil (Enfermeira)' },
+      { id: 'civil_hosp_1', type: 'civil', x: 96, y: 114, prompt: '[E] Libertar Civil (Médico)' },
+      { id: 'civil_hosp_2', type: 'civil', x: 284, y: 114, prompt: '[E] Libertar Civil (Enfermeira)' },
     ],
   },
 
-  // ===== ESTAÇÃO FERROVIÁRIA ABANDONADA (MINI-CHEFE ARCONTE DE FERRO) =====
-  ep2_estacao: {
-    id: 'ep2_estacao',
-    title: 'Acrelândia — Estação Ferroviária',
-    tint: 0x9aa4b8,
-    grid: parseEp2([
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
-      'WssssssssssssssssssssssW',
-      'W======================W',
-      'WssssssssssssssssssssssW',
-      'E=sssssssssssssssssssssW',
-      'E=sssssssssssssssssssssW',
-      'WssssssssssssssssssssssW',
-      'W======================W',
-      'WssssssssssssssssssssssW',
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
-    ]),
-    signs: [{ x: 184, y: 20, text: 'POSTO AVANÇADO DOS BOTS' }],
-    entrances: [
-      { x: 0, y: 60, w: 18, h: 40, targetMap: 'ep2_hospital', targetX: 344, targetY: 84, targetFacing: 'left', label: 'Hospital Regional' },
-    ],
-    interactables: [],
-  },
-
-  // ===== AVENIDA COMERCIAL SUL (EXPANSÃO DA CIDADE — 3º CRISTAL + 4º DOCUMENTO) =====
+  // ===== AVENIDA COMERCIAL SUL (3º CRISTAL + 4º DOCUMENTO) =====
   ep2_avenida_sul: {
     id: 'ep2_avenida_sul',
     title: 'Acrelândia — Avenida Comercial Sul',
@@ -368,18 +291,18 @@ export const EP2_MAPS = {
     grid: parseEp2([
       'WWWWWWWWWEEEEWWWWWWWWWWW',
       'Wpppppppp====ppppppppppW',
-      'WppBBpppp====ppppBBppppW',
+      'Wpppppppp====ppppppppppW',
       'Wpppppppp====ppppppppppW',
       'Wssssssss====ssssssssssW',
       'Wssssssss====ssssssssssW',
       'Wpppppppp====ppppppppppW',
-      'Wpp..ppppAAAApppp..ppppW',
+      'Wpp..pppp====pppp..ppppW',
       'WppppppppppppppppppppppW',
       'WWWWWWWWWWWWWWWWWWWWWWWW',
     ]),
-    signs: [{ x: 184, y: 136, text: 'PRAÇA DA TORRE' }],
+    signs: [{ x: 184, y: 132, text: 'PRAÇA DA TORRE' }],
     entrances: [
-      { x: 144, y: 0, w: 68, h: 18, targetMap: 'ep2_praca_central', targetX: 184, targetY: 174, targetFacing: 'up', label: 'Praça Central' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_praca_central', targetX: 184, targetY: 162, targetFacing: 'up', label: 'Praça Central' },
     ],
     interactables: [
       { id: 'avenida_professora', type: 'professora_quest', frame: 5, x: 184, y: 100, prompt: '[E] Falar com Professora Clara (3º Cristal + Doc. 4)' },
@@ -394,31 +317,31 @@ export const EP2_MAPS = {
     grid: parseEp2([
       '#########EEEE###########',
       '#________====__________#',
-      '#__BB____====____BB____#',
       '#________====__________#',
       'E========____==========E',
       'E========____==========E',
+      'E========____==========E',
       '#________====__________#',
-      '#__BB____====____BB____#',
+      '#________====__________#',
       '#________====__________#',
       '#########EEEE###########',
     ]),
     signs: [
-      { x: 176, y: 18, text: '^ SALA DO PREFEITO' },
-      { x: 46, y: 66, text: '< GALERIA' },
-      { x: 332, y: 66, text: 'PORÃO (CELA) >' },
+      { x: 184, y: 22, text: '^ SALA DO PREFEITO' },
+      { x: 52, y: 58, text: '< GALERIA' },
+      { x: 326, y: 58, text: 'PORÃO (CELA) >' },
     ],
     entrances: [
-      { x: 140, y: 0, w: 68, h: 18, targetMap: 'ep2_prefeitura_sala', targetX: 184, targetY: 136, targetFacing: 'up', label: 'Sala do Prefeito' },
-      { x: 0, y: 60, w: 18, h: 40, targetMap: 'ep2_prefeitura_galeria', targetX: 344, targetY: 84, targetFacing: 'left', label: 'Galeria Oeste' },
-      { x: 364, y: 60, w: 20, h: 40, targetMap: 'ep2_prefeitura_porao', targetX: 32, targetY: 84, targetFacing: 'right', label: 'Subsolo / Porão' },
-      { x: 140, y: 144, w: 68, h: 20, targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 32, targetFacing: 'down', label: 'Bairro Norte' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_prefeitura_sala', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Sala do Prefeito' },
+      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_prefeitura_galeria', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Galeria Oeste' },
+      { x: 358, y: 46, w: 26, h: 56, dir: 'right', targetMap: 'ep2_prefeitura_porao', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Subsolo / Porão' },
+      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 44, targetFacing: 'down', label: 'Bairro Norte' },
     ],
     interactables: [
-      { id: 'civil_pref_1', type: 'civil', x: 76, y: 36, prompt: '[E] Pulso Libertador (Funcionário)' },
-      { id: 'civil_pref_2', type: 'civil', x: 296, y: 36, prompt: '[E] Pulso Libertador (Funcionária)' },
-      { id: 'civil_pref_3', type: 'civil', x: 76, y: 124, prompt: '[E] Pulso Libertador (Arquivista)' },
-      { id: 'civil_pref_4', type: 'civil', x: 296, y: 124, prompt: '[E] Pulso Libertador (Segurança)' },
+      { id: 'civil_pref_1', type: 'civil', x: 76, y: 36, prompt: '[E] Libertar Civil (Funcionário)' },
+      { id: 'civil_pref_2', type: 'civil', x: 296, y: 36, prompt: '[E] Libertar Civil (Funcionária)' },
+      { id: 'civil_pref_3', type: 'civil', x: 76, y: 124, prompt: '[E] Libertar Civil (Arquivista)' },
+      { id: 'civil_pref_4', type: 'civil', x: 296, y: 124, prompt: '[E] Libertar Civil (Segurança)' },
     ],
   },
 
@@ -430,22 +353,22 @@ export const EP2_MAPS = {
     grid: parseEp2([
       '########################',
       '#______________________#',
-      '#____________#####_____#',
-      '#____________#VVV#_____#',
-      'E=___________DVVD______#',
-      'E=___________#VVV#_____#',
-      '#____________#####_____#',
+      '#______________________#',
+      'E=_____________________#',
+      'E=_____________________#',
+      'E=_____________________#',
+      '#______________________#',
       '#______________________#',
       '########################',
     ]),
-    signs: [{ x: 244, y: 30, text: 'CELA ENERGÉTICA' }],
+    signs: [{ x: 236, y: 28, text: 'CELA ENERGÉTICA' }],
     entrances: [
-      { x: 0, y: 60, w: 18, h: 40, targetMap: 'ep2_prefeitura_saguao', targetX: 344, targetY: 84, targetFacing: 'left', label: 'Saguão da Prefeitura' },
+      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_prefeitura_saguao', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Saguão da Prefeitura' },
     ],
     interactables: [
       { id: 'porao_painel_andrey', type: 'boleto_panel_andrey', frame: 8, x: 176, y: 46, prompt: '[E] Hackear Painel (Andrey [6])' },
       { id: 'porao_carga_marya', type: 'boleto_charge_marya', frame: 5, x: 176, y: 106, prompt: '[E] Absorver Carga Elétrica (Marya [4])' },
-      { id: 'porao_boleto_cela', type: 'boleto_rescue', frame: 4, x: 214, y: 76, prompt: '[E] Falar com o Prisioneiro (Boleto)' },
+      { id: 'porao_boleto_cela', type: 'boleto_rescue', frame: 4, x: 224, y: 76, prompt: '[E] Falar com o Prisioneiro (Boleto)' },
     ],
   },
 
@@ -456,21 +379,21 @@ export const EP2_MAPS = {
     tint: 0xa49ec8,
     grid: parseEp2([
       '########################',
-      '#__VV____VV____VV______#',
       '#______________________#',
-      '#__AA__________________#',
+      '#______________________#',
       '#____________________=E#',
       '#____________________=E#',
+      '#____________________=E#',
       '#______________________#',
-      '#__VV____VV____VV______#',
+      '#______________________#',
       '########################',
     ]),
-    signs: [{ x: 84, y: 36, text: 'RETRATO ANTIGO' }],
+    signs: [{ x: 84, y: 34, text: 'RETRATO ANTIGO' }],
     entrances: [
-      { x: 356, y: 60, w: 28, h: 40, targetMap: 'ep2_prefeitura_saguao', targetX: 32, targetY: 84, targetFacing: 'right', label: 'Saguão da Prefeitura' },
+      { x: 354, y: 46, w: 30, h: 56, dir: 'right', targetMap: 'ep2_prefeitura_saguao', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Saguão da Prefeitura' },
     ],
     interactables: [
-      { id: 'galeria_simbolo', type: 'galeria_cristal2', frame: 5, x: 64, y: 76, prompt: '[E] Tocar Símbolo Oculto (2º Cristal)' },
+      { id: 'galeria_simbolo', type: 'galeria_cristal2', frame: 5, x: 64, y: 74, prompt: '[E] Tocar Símbolo Oculto (2º Cristal)' },
     ],
   },
 
@@ -481,10 +404,10 @@ export const EP2_MAPS = {
     tint: 0xb298c8,
     grid: parseEp2([
       '########################',
-      '#________AAAA__________#',
+      '#______________________#',
       '#________====__________#',
       '#________====__________#',
-      '#__BB____====____BB____#',
+      '#________====__________#',
       '#________====__________#',
       '#________====__________#',
       '#________====__________#',
@@ -493,14 +416,14 @@ export const EP2_MAPS = {
     ]),
     signs: [{ x: 184, y: 20, text: 'COFRE DO PREFEITO (13-7-1)' }],
     entrances: [
-      { x: 140, y: 144, w: 68, h: 20, targetMap: 'ep2_prefeitura_saguao', targetX: 176, targetY: 32, targetFacing: 'down', label: 'Saguão da Prefeitura' },
+      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 44, targetFacing: 'down', label: 'Saguão da Prefeitura' },
     ],
     interactables: [
-      { id: 'prefeito_cofre', type: 'cofre_prefeito', frame: 7, x: 184, y: 40, prompt: '[E] Abrir Cofre do Prefeito (13-7-1)' },
-      { id: 'civil_sala_1', type: 'civil', x: 60, y: 40, prompt: '[E] Pulso Libertador (Secretária)' },
-      { id: 'civil_sala_2', type: 'civil', x: 312, y: 40, prompt: '[E] Pulso Libertador (Assessor)' },
-      { id: 'civil_sala_3', type: 'civil', x: 60, y: 112, prompt: '[E] Pulso Libertador (Vereador)' },
-      { id: 'civil_sala_4', type: 'civil', x: 312, y: 112, prompt: '[E] Pulso Libertador (Vereadora)' },
+      { id: 'prefeito_cofre', type: 'cofre_prefeito', frame: 7, x: 184, y: 42, prompt: '[E] Abrir Cofre do Prefeito (13-7-1)' },
+      { id: 'civil_sala_1', type: 'civil', x: 60, y: 44, prompt: '[E] Libertar Civil (Secretária)' },
+      { id: 'civil_sala_2', type: 'civil', x: 312, y: 44, prompt: '[E] Libertar Civil (Assessor)' },
+      { id: 'civil_sala_3', type: 'civil', x: 60, y: 112, prompt: '[E] Libertar Civil (Vereador)' },
+      { id: 'civil_sala_4', type: 'civil', x: 312, y: 112, prompt: '[E] Libertar Civil (Vereadora)' },
     ],
   },
 
@@ -515,9 +438,9 @@ export const EP2_MAPS = {
       'Wpppppppp====ppppppppppW',
       'Wpppppppp====ppppppppppW',
       'WppppppppppppppppppppppW',
-      'W====ppppAAAApppp====ppW',
-      'W====ppppAVVApppp====ppW',
-      'WppppppppAAAAppppppppppW',
+      'W====pppppppppppp====ppW',
+      'W====ppppAAVVpppp====ppW',
+      'WppppppppppppppppppppppW',
       'WppppppppppppppppppppppW',
       'Wpppppppp====ppppppppppW',
       'Wpppppppp====ppppppppppW',
@@ -530,14 +453,14 @@ export const EP2_MAPS = {
     ],
     entrances: [],
     interactables: [
-      { id: 'guerra_coreto', type: 'ativar_escudo', frame: 5, x: 184, y: 126, prompt: '[E] Instalar 3 Cristais & Ativar Escudo!' },
-      { id: 'civil_guerra_1', type: 'civil', x: 60, y: 48, prompt: '[E] Pulso Libertador (Civil)' },
-      { id: 'civil_guerra_2', type: 'civil', x: 320, y: 48, prompt: '[E] Pulso Libertador (Civil)' },
-      { id: 'civil_guerra_3', type: 'civil', x: 60, y: 164, prompt: '[E] Pulso Libertador (Civil)' },
-      { id: 'civil_guerra_4', type: 'civil', x: 320, y: 164, prompt: '[E] Pulso Libertador (Civil)' },
-      { id: 'civil_guerra_5', type: 'civil', x: 120, y: 104, prompt: '[E] Pulso Libertador (Civil)' },
-      { id: 'civil_guerra_6', type: 'civil', x: 256, y: 104, prompt: '[E] Pulso Libertador (Civil)' },
-      { id: 'civil_guerra_7', type: 'civil', x: 184, y: 176, prompt: '[E] Pulso Libertador (Civil)' },
+      { id: 'guerra_coreto', type: 'ativar_escudo', frame: 5, x: 184, y: 128, prompt: '[E] Instalar 3 Cristais & Ativar Escudo!' },
+      { id: 'civil_guerra_1', type: 'civil', x: 60, y: 48, prompt: '[E] Libertar Civil em Estase' },
+      { id: 'civil_guerra_2', type: 'civil', x: 320, y: 48, prompt: '[E] Libertar Civil em Estase' },
+      { id: 'civil_guerra_3', type: 'civil', x: 60, y: 164, prompt: '[E] Libertar Civil em Estase' },
+      { id: 'civil_guerra_4', type: 'civil', x: 320, y: 164, prompt: '[E] Libertar Civil em Estase' },
+      { id: 'civil_guerra_5', type: 'civil', x: 120, y: 104, prompt: '[E] Libertar Civil em Estase' },
+      { id: 'civil_guerra_6', type: 'civil', x: 256, y: 104, prompt: '[E] Libertar Civil em Estase' },
+      { id: 'civil_guerra_7', type: 'civil', x: 184, y: 176, prompt: '[E] Libertar Civil em Estase' },
     ],
   },
 };

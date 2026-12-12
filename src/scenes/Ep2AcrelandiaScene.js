@@ -390,8 +390,13 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
         this.mapGroup.add(spr);
 
         if (EP2_SOLID_TILES.has(tile)) {
-          const wall = this.wallBodies.create(x + 8, y + 8, null);
-          wall.setSize(TILE_SIZE_EP2, TILE_SIZE_EP2).setVisible(false).refreshBody();
+          // Usa Zone 16x16 exata (mesmo método do Episódio 1 — sem hitbox 32x32 invisível!)
+          const wallZone = this.add.zone(x + 8, y + 8, TILE_SIZE_EP2, TILE_SIZE_EP2);
+          this.wallBodies.add(wallZone);
+          if (wallZone.body) {
+            wallZone.body.setSize(TILE_SIZE_EP2, TILE_SIZE_EP2);
+            wallZone.body.updateFromGameObject();
+          }
         }
       }
     }
@@ -430,6 +435,32 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     });
 
     this.entrances = def.entrances || [];
+    this.transitionCooldownUntil = this.time.now + 380;
+
+    // Marcadores visuais 16-bit sutis em todas as entradas e saídas
+    this.entrances.forEach((ent) => {
+      const cx = ent.x + ent.w / 2;
+      const cy = ent.y + ent.h / 2;
+      const pad = this.add.rectangle(cx, cy, Math.min(ent.w, 34), Math.min(ent.h, 16), PALETTE.BRIGHT_GOLD, 0.16).setDepth(4500);
+      pad.setStrokeStyle(1, PALETTE.BRIGHT_GOLD, 0.55);
+      const arrow = ent.dir === 'up' ? '^' : ent.dir === 'down' ? 'v' : ent.dir === 'left' ? '<' : '>';
+      const marker = UIBuilder.createText(this, cx, cy - 4, arrow, {
+        color: PALETTE.BRIGHT_GOLD,
+        originX: 0.5,
+        depth: 4510,
+        scrollFactor: 1,
+      });
+      this.tweens.add({
+        targets: [pad, marker.main],
+        alpha: { from: 0.35, to: 0.9 },
+        duration: 750,
+        yoyo: true,
+        repeat: -1,
+      });
+      this.mapGroup.add(pad);
+      this.mapGroup.add(marker.main);
+      if (marker.shadow) this.mapGroup.add(marker.shadow);
+    });
 
     (def.interactables || []).forEach((item) => {
       if (item.type === 'civil' && this.worldState.getCivilState(item.id) === 'FREED') return;
@@ -1352,7 +1383,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       }
     }
 
-    if (!this.inBattle) {
+    if (!this.inBattle && time >= (this.transitionCooldownUntil || 0)) {
       const hitDoor = this.entrances.find((d) =>
         this.player.sprite.x >= d.x && this.player.sprite.x <= d.x + d.w &&
         this.player.sprite.y >= d.y && this.player.sprite.y <= d.y + d.h

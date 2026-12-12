@@ -356,13 +356,51 @@ export class PlayerEp2 {
     const dir = this.getFacingVector();
     const baseAtk = this.party.getEffectiveAtk(hero);
 
-    // Boleto [8]: puxa cristais da parede do Prefeito Corrompido!
+    // Boleto [8]: ESTICA OS BRAÇOS DE VERDADE para atacar, puxar inimigos e arrancar cristais!
     if (hero.id === 'boleto') {
+      const reach = step === 2 ? 86 : step === 1 ? 76 : 72;
+      const dual = step === 2;
+      const handSide = step === 1 ? -1 : 1;
+
+      // Verifica se há cristal do Prefeito na direção para esticar diretamente nele
+      let crystalTarget = null;
       enemies.forEach((e) => {
-        if (typeof e.pullCrystal === 'function') {
-          e.pullCrystal({ x: this.sprite.x + dir.x * 46, y: this.sprite.y + dir.y * 46 }, 86);
+        if (typeof e.pullCrystal === 'function' && Array.isArray(e.wallCrystals)) {
+          const found = e.wallCrystals.find((c) => c.intact && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, c.x, c.y) <= 110);
+          if (found) {
+            crystalTarget = { x: found.x, y: found.y };
+            e.pullCrystal(found, 48);
+          }
         }
       });
+
+      if (crystalTarget) {
+        this.animateBoletoElasticArmToPoint(crystalTarget.x, crystalTarget.y, { dual: true });
+      } else {
+        this.animateBoletoElasticArm(dir, reach, { dual, handSide });
+      }
+
+      const endX = this.sprite.x + dir.x * reach;
+      const endY = this.sprite.y - 8 + dir.y * reach;
+      const armLine = new Phaser.Geom.Line(this.sprite.x, this.sprite.y - 8, endX, endY);
+      enemies.forEach((e) => {
+        if (!e.alive) return;
+        const closest = Phaser.Geom.Line.GetNearestPoint(armLine, new Phaser.Geom.Point(e.sprite.x, e.sprite.y - 6));
+        const dist = Phaser.Math.Distance.Between(closest.x, closest.y, e.sprite.x, e.sprite.y - 6);
+        if (dist <= 24) {
+          const dmg = Math.round(baseAtk * hitMult);
+          e.takeDamage(dmg, dir.x, dir.y, -110, step === 2, 'boleto');
+          // Puxa o inimigo na direção de Boleto junto com a retração do braço!
+          if (!e.isBoss && e.sprite?.active && e.speed > 0) {
+            const pullX = Phaser.Math.Linear(e.sprite.x, this.sprite.x + dir.x * 22, 0.45);
+            const pullY = Phaser.Math.Linear(e.sprite.y, this.sprite.y + dir.y * 22, 0.45);
+            this.scene.tweens.add({ targets: e.sprite, x: pullX, y: pullY, duration: 150, ease: 'Quad.easeOut' });
+          }
+          this.party.addEnergy(8);
+        }
+      });
+      this.scene.refreshHud?.();
+      return;
     }
 
     // Andrey [6] e Mv [7]: disparam projéteis rápidos à distância
@@ -448,10 +486,11 @@ export class PlayerEp2 {
 
     if (hero.id === 'alves' && hero.holyCharge) hero.holyCharge = false;
 
-    // Boleto também puxa cristais no pesado
+    // Boleto [8]: varredura giratória 360° esticando os dois braços!
     if (hero.id === 'boleto') {
+      this.animateBoletoHelicopter(68);
       enemies.forEach((e) => {
-        if (typeof e.pullCrystal === 'function') e.pullCrystal(this.sprite, 92);
+        if (typeof e.pullCrystal === 'function') e.pullCrystal(this.sprite, 108);
       });
     }
 
@@ -640,8 +679,9 @@ export class PlayerEp2 {
 
     const dir = this.getFacingVector();
     if (this.party.boletoUnlocked) {
-      // Sinergia Acerola + Boleto: Elasticidade Caótica!
+      // Sinergia Acerola + Boleto: Elasticidade Caótica (Boleto estica os dois braços como estilingue gigante!)
       this.showFloatingTag('ELASTICIDADE CAÓTICA!', PALETTE.LIME);
+      this.animateBoletoSlingshot(dir);
       const proj = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 16, PALETTE.ORANGE, 0.85).setDepth(8320);
       proj.setStrokeStyle(3, PALETTE.LIME, 1);
       const endX = Phaser.Math.Clamp(this.sprite.x + dir.x * 165, 24, this.scene.physics.world.bounds.width - 24);
@@ -762,6 +802,153 @@ export class PlayerEp2 {
     this.showFloatingTag(`+${res.healed} HP (50%)!`, PALETTE.LIME);
     this.scene.refreshHud?.();
     return true;
+  }
+
+  // =========================================================================
+  // ANIMAÇÕES REAIS DE ESTICAMENTO ELÁSTICO DOS BRAÇOS DE BOLETO [8]
+  // =========================================================================
+  animateBoletoElasticArm(dir, reach = 74, opts = {}) {
+    const endX = this.sprite.x + dir.x * reach;
+    const endY = this.sprite.y - 10 + dir.y * reach;
+    this.animateBoletoElasticArmToPoint(endX, endY, opts);
+  }
+
+  animateBoletoElasticArmToPoint(targetX, targetY, opts = {}) {
+    const dual = Boolean(opts.dual);
+    const handSide = opts.handSide ?? 1;
+    const gfx = this.scene.add.graphics().setDepth(8290);
+    const state = { t: 0 };
+
+    const drawFrame = () => {
+      if (!this.sprite?.active) return;
+      gfx.clear();
+      const baseX = this.sprite.x;
+      const baseY = this.sprite.y - 11;
+      const dx = targetX - baseX;
+      const dy = targetY - baseY;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const perpX = -dy / len;
+      const perpY = dx / len;
+
+      // Curva elástica: 0->1 estica rápido, 1->0 retrai com leve vibração de borracha
+      const p = state.t;
+      const ext = p < 0.42 ? (p / 0.42) : Math.max(0, 1 - (p - 0.42) / 0.58);
+      const wobble = p > 0.42 ? Math.sin((p - 0.42) * 28) * 5 * ext : 0;
+
+      const arms = dual ? [-1, 1] : [handSide];
+      arms.forEach((side) => {
+        const sx = baseX + perpX * (side * 5);
+        const sy = baseY + perpY * (side * 5);
+        const ex = sx + dx * ext;
+        const ey = sy + dy * ext;
+        const mx = (sx + ex) / 2 + perpX * (wobble + side * 3 * (1 - ext));
+        const my = (sy + ey) / 2 + perpY * (wobble + side * 3 * (1 - ext));
+
+        // Contorno elástico verde-limão
+        gfx.lineStyle(7, 0x1c7a32, 0.9);
+        gfx.beginPath();
+        gfx.moveTo(sx, sy);
+        gfx.lineTo(mx, my);
+        gfx.lineTo(ex, ey);
+        gfx.strokePath();
+
+        // Braço elástico (tom de pele + brilho de borracha)
+        gfx.lineStyle(4, 0xe8b58a, 1);
+        gfx.beginPath();
+        gfx.moveTo(sx, sy);
+        gfx.lineTo(mx, my);
+        gfx.lineTo(ex, ey);
+        gfx.strokePath();
+
+        // Manga verde no ombro
+        gfx.fillStyle(0x2db84d, 1);
+        gfx.fillCircle(sx, sy, 3.5);
+
+        // Punho pixel-art ampliado na ponta do braço esticado!
+        const fistR = 5.5 + ext * 2.5;
+        gfx.fillStyle(0x1c7a32, 1);
+        gfx.fillCircle(ex, ey, fistR + 1.5);
+        gfx.fillStyle(0xe8b58a, 1);
+        gfx.fillCircle(ex, ey, fistR);
+        gfx.fillStyle(0xfff1d6, 0.85);
+        gfx.fillCircle(ex - 1.5, ey - 1.5, fistR * 0.4);
+      });
+    };
+
+    this.scene.tweens.add({
+      targets: state,
+      t: 1,
+      duration: 280,
+      ease: 'Linear',
+      onUpdate: drawFrame,
+      onComplete: () => gfx.destroy(),
+    });
+  }
+
+  animateBoletoHelicopter(radius = 68) {
+    const gfx = this.scene.add.graphics().setDepth(8290);
+    const state = { angle: 0, ext: 0.2 };
+    this.scene.tweens.add({
+      targets: state,
+      angle: Math.PI * 2.4,
+      ext: 1,
+      duration: 320,
+      ease: 'Cubic.easeOut',
+      onUpdate: () => {
+        if (!this.sprite?.active) return;
+        gfx.clear();
+        const cx = this.sprite.x;
+        const cy = this.sprite.y - 10;
+        const r = radius * (state.angle > Math.PI * 1.8 ? Math.max(0.1, 1 - (state.angle - Math.PI * 1.8) / 1.9) : state.ext);
+        [0, Math.PI].forEach((offset) => {
+          const a = state.angle + offset;
+          const ex = cx + Math.cos(a) * r;
+          const ey = cy + Math.sin(a) * r;
+          gfx.lineStyle(6, 0x1c7a32, 0.9);
+          gfx.lineBetween(cx, cy, ex, ey);
+          gfx.lineStyle(3.5, 0xe8b58a, 1);
+          gfx.lineBetween(cx, cy, ex, ey);
+          gfx.fillStyle(0xe8b58a, 1);
+          gfx.fillCircle(ex, ey, 6.5);
+          gfx.lineStyle(1.5, 0x98ff66, 1);
+          gfx.strokeCircle(ex, ey, 7);
+        });
+      },
+      onComplete: () => gfx.destroy(),
+    });
+  }
+
+  animateBoletoSlingshot(dir) {
+    const gfx = this.scene.add.graphics().setDepth(8315);
+    const perpX = -dir.y;
+    const perpY = dir.x;
+    const state = { t: 0 };
+    this.scene.tweens.add({
+      targets: state,
+      t: 1,
+      duration: 320,
+      onUpdate: () => {
+        if (!this.sprite?.active) return;
+        gfx.clear();
+        const cx = this.sprite.x;
+        const cy = this.sprite.y - 10;
+        const leftX = cx + perpX * 26 + dir.x * 16;
+        const leftY = cy + perpY * 26 + dir.y * 16;
+        const rightX = cx - perpX * 26 + dir.x * 16;
+        const rightY = cy - perpY * 26 + dir.y * 16;
+        const pullBack = state.t < 0.4 ? -28 * (state.t / 0.4) : -28 + 80 * ((state.t - 0.4) / 0.6);
+        const midX = cx + dir.x * pullBack;
+        const midY = cy + dir.y * pullBack;
+
+        gfx.lineStyle(6, 0x98ff66, 0.95);
+        gfx.lineBetween(leftX, leftY, midX, midY);
+        gfx.lineBetween(rightX, rightY, midX, midY);
+        gfx.lineStyle(3.5, 0xe8b58a, 1);
+        gfx.lineBetween(leftX, leftY, midX, midY);
+        gfx.lineBetween(rightX, rightY, midX, midY);
+      },
+      onComplete: () => gfx.destroy(),
+    });
   }
 
   showFloatingTag(text, color = PALETTE.WHITE) {
