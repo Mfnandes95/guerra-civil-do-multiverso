@@ -27,6 +27,8 @@ import {
   EP2_CAP2_PORAO_ENCONTRO,
   EP2_CAP2_BOLETO_LIVRE,
   EP2_CAP2_GALERIA_SIMBOLO,
+  EP2_CAP2_PAPEL_CODIGO,
+  EP2_CAP2_COFRE_TRANCADO,
   EP2_CAP2_SALA_PREFEITO_INTRO,
   EP2_CAP2_PREFEITO_LIVRE,
   EP2_CAP2_COFRE_PREFEITO,
@@ -465,6 +467,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     (def.interactables || []).forEach((item) => {
       if (item.type === 'civil' && this.worldState.getCivilState(item.id) === 'FREED') return;
       if (item.type === 'cap3_trigger' && (!this.ep2.cofreDone || this.ep2.ep2Complete)) return;
+      if (item.type === 'papel_codigo_cofre' && this.ep2.cofreCodigoEncontrado) return;
 
       let spr;
       if (item.type === 'civil') {
@@ -1007,9 +1010,26 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
         }
         break;
 
+      case 'papel_codigo_cofre':
+        if (!this.ep2.cofreCodigoEncontrado) {
+          this.ep2.cofreCodigoEncontrado = true;
+          AudioSystem.playConfirm(this);
+          item.sprite?.destroy?.();
+          await this.playScript(EP2_CAP2_PAPEL_CODIGO);
+          this.refreshHud();
+        }
+        break;
+
       case 'cofre_prefeito':
         if (!this.ep2.cofreDone) {
+          if (!this.ep2.cofreCodigoEncontrado) {
+            AudioSystem.playCancel(this);
+            await this.playScript(EP2_CAP2_COFRE_TRANCADO);
+            return;
+          }
           await this.openPrefeitoSafePrompt();
+        } else {
+          UIBuilder.showToast(this, 'O Cofre do Prefeito já foi aberto!', PALETTE.CYAN, 48);
         }
         break;
 
@@ -1059,22 +1079,27 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
   async openPrefeitoSafePrompt() {
     this.inCutscene = true;
-    const choice = await DialogSystem.choose(
-      this,
-      {
-        speaker: 'Cofre do Prefeito',
-        text: 'Digite a combinação do cofre (Dica na Galeria Oeste: fundação de Acrelândia):',
-        color: PALETTE.BRIGHT_GOLD,
-        portraitSheet: 'portraits_ep1',
-        portrait: 10,
-      },
-      [
-        { id: 'wrong1', label: '07-13-9' },
-        { id: 'correct', label: '13-7-1' },
-        { id: 'wrong2', label: '19-9-1' },
-      ]
-    );
-    this.inCutscene = false;
+    let choice = 'cancel';
+    try {
+      choice = await DialogSystem.askChoice(
+        this,
+        {
+          speaker: 'Cofre do Prefeito',
+          text: 'Você está com o papel anotado (13-7-1). Selecione a combinação correta:',
+          color: PALETTE.BRIGHT_GOLD,
+          portraitSheet: 'portraits_ep1',
+          portrait: 10,
+        },
+        [
+          { id: 'wrong1', label: '07-13-9' },
+          { id: 'correct', label: '13-7-1' },
+          { id: 'wrong2', label: '19-9-1' },
+          { id: 'cancel', label: 'Voltar' },
+        ]
+      );
+    } finally {
+      this.inCutscene = false;
+    }
 
     if (choice === 'correct') {
       this.ep2.cofreDone = true;
@@ -1083,9 +1108,9 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       AudioSystem.playConfirm(this);
       await this.playScript(EP2_CAP2_COFRE_PREFEITO);
       this.refreshHud();
-    } else {
+    } else if (choice !== 'cancel') {
       AudioSystem.playCancel(this);
-      UIBuilder.showToast(this, 'Código incorreto! Confira os quadros na Galeria Oeste (13-7-1).', PALETTE.BRIGHT_RED, 48);
+      UIBuilder.showToast(this, 'Código incorreto! Confira o papel da Galeria Oeste (13-7-1).', PALETTE.BRIGHT_RED, 48);
     }
   }
 

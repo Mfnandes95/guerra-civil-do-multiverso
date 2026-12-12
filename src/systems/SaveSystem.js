@@ -138,6 +138,7 @@ function defaultEp2Flags() {
     boletoPuzzleMarya: false,
     boletoFreed: false,
     galeriaDone: false,
+    cofreCodigoEncontrado: false,
     prefeitoDefeated: false,
     cofreDone: false,
     cap3Started: false,

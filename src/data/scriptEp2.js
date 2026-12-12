@@ -156,9 +156,22 @@ export const EP2_CAP2_BOLETO_LIVRE = [
 ];
 
 export const EP2_CAP2_GALERIA_SIMBOLO = [
-  { speaker: 'O Vigia', text: 'Atrás dos quadros históricos do Corredor Oeste, um símbolo geométrico brilha em roxo e revela a data da fundação de Acrelândia: 13-07-1991.' },
-  { speaker: 'ALVES', text: 'Olhem! Um compartimento secreto com o 2º Cristal do Escudo — e essa data deve ser a senha do cofre do prefeito: 13-7-1!' },
+  { speaker: 'O Vigia', text: 'Atrás dos quadros históricos do Corredor Oeste, um símbolo geométrico brilha em roxo e revela um compartimento secreto.' },
+  { speaker: 'ALVES', text: 'Olhem! O 2º Cristal do Escudo estava escondido aqui! E deem uma olhada nos quadros da galeria — pode ter alguma pista do cofre do prefeito.' },
   { speaker: 'Sistema', text: 'MISSÃO SECUNDÁRIA 6 CONCLUÍDA! +2º CRISTAL DO ESCUDO!' },
+];
+
+export const EP2_CAP2_PAPEL_CODIGO = [
+  { speaker: 'O Vigia', text: 'Caído sob o quadro central da Galeria Oeste, há um papel amassado com a caligrafia apressada do prefeito.' },
+  { speaker: 'ANDREY', text: 'Achamos! Olhem a anotação: "Não esquecer a combinação do cofre da minha sala: 13-7-1 — data de fundação de Acrelândia."' },
+  { speaker: 'LIMA', text: 'Ótimo! Agora já temos o papel com o código 13-7-1 para abrir o cofre na Sala do Prefeito!' },
+  { speaker: 'Sistema', text: 'ITEM-CHAVE OBTIDO: Papel com Código do Cofre (13-7-1)!' },
+];
+
+export const EP2_CAP2_COFRE_TRANCADO = [
+  { speaker: 'ANDREY', text: 'Esse cofre tem trava mecânica de 3 dígitos... se eu tentar chutar sem o código exato, o mecanismo trava de vez.' },
+  { speaker: 'BOLETO', text: 'O prefeito vivia esquecendo senhas e anotando tudo em papel! Procura pela Galeria Oeste (à esquerda do Saguão) — com certeza ele deixou o código por lá.' },
+  { speaker: 'Sistema', text: 'COFRE TRANCADO! Encontre o papel com o código na Galeria Oeste da Prefeitura antes de tentar abrir.' },
 ];
 
 export const EP2_CAP2_SALA_PREFEITO_INTRO = [
@@ -170,7 +183,7 @@ export const EP2_CAP2_SALA_PREFEITO_INTRO = [
 export const EP2_CAP2_PREFEITO_LIVRE = [
   { speaker: 'O Vigia', text: 'A luz dourada do Golpe da Graça dissipa os fios roxos! O Prefeito cai de joelhos, exausto, mas vivo e livre do controle.' },
   { speaker: 'ALVES', text: 'Graças a Deus... ele tá respirando. Leve ele pro abrigo assim que pudermos.' },
-  { speaker: 'LIMA', text: 'Conseguimos purificar ele sem feri-lo! Agora vamos libertar os 4 civis da sala e abrir o Cofre do Prefeito com o código 13-7-1.' },
+  { speaker: 'LIMA', text: 'Conseguimos purificar ele sem feri-lo! Agora vamos libertar os 4 civis da sala e dar um jeito de abrir o Cofre do Prefeito.' },
 ];
 
 export const EP2_CAP2_COFRE_PREFEITO = [

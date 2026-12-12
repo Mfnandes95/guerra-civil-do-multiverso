@@ -111,6 +111,7 @@ export class AcrelandiaWorldState {
       boletoPuzzleMarya: false,
       boletoFreed: false,
       galeriaDone: false,
+      cofreCodigoEncontrado: false,
       prefeitoDefeated: false,
       cofreDone: false,
       cap3Started: false,
@@ -225,6 +226,7 @@ export class AcrelandiaWorldState {
     if (!this.data.pracaBotsDone) return 'Cap. 1: Elimine os 6 Bots na Praça Central';
     if (!this.data.boletoFreed) return 'Cap. 2: Invada a Prefeitura e liberte Boleto no Subsolo';
     if (!this.data.prefeitoDefeated) return 'Cap. 2: Purifique o Prefeito Corrompido';
+    if (!this.data.cofreCodigoEncontrado) return 'Cap. 2: Ache o papel c/ o código do cofre (Galeria Oeste)';
     if (!this.data.cofreDone) return 'Cap. 2: Abra o Cofre do Prefeito (13-7-1)';
     if (!this.hasAllCrystals()) {
       return `Reúna os Cristais do Escudo (${this.getCrystalsCount()}/3) e volte ao Coreto`;

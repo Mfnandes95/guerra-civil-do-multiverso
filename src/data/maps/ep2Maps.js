@@ -394,6 +394,7 @@ export const EP2_MAPS = {
     ],
     interactables: [
       { id: 'galeria_simbolo', type: 'galeria_cristal2', frame: 5, x: 64, y: 74, prompt: '[E] Tocar Símbolo Oculto (2º Cristal)' },
+      { id: 'galeria_papel_codigo', type: 'papel_codigo_cofre', frame: 7, x: 184, y: 44, prompt: '[E] Pegar Papel Amassado (Código do Cofre)' },
     ],
   },
 
@@ -414,12 +415,12 @@ export const EP2_MAPS = {
       '#________====__________#',
       '#########EEEE###########',
     ]),
-    signs: [{ x: 184, y: 20, text: 'COFRE DO PREFEITO (13-7-1)' }],
+    signs: [{ x: 184, y: 20, text: 'COFRE DO PREFEITO' }],
     entrances: [
       { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 44, targetFacing: 'down', label: 'Saguão da Prefeitura' },
     ],
     interactables: [
-      { id: 'prefeito_cofre', type: 'cofre_prefeito', frame: 7, x: 184, y: 42, prompt: '[E] Abrir Cofre do Prefeito (13-7-1)' },
+      { id: 'prefeito_cofre', type: 'cofre_prefeito', frame: 7, x: 184, y: 42, prompt: '[E] Examinar Cofre do Prefeito' },
       { id: 'civil_sala_1', type: 'civil', x: 60, y: 44, prompt: '[E] Libertar Civil (Secretária)' },
       { id: 'civil_sala_2', type: 'civil', x: 312, y: 44, prompt: '[E] Libertar Civil (Assessor)' },
       { id: 'civil_sala_3', type: 'civil', x: 60, y: 112, prompt: '[E] Libertar Civil (Vereador)' },
