@@ -35,13 +35,9 @@ export class CharacterSelectScene extends Phaser.Scene {
     const save = SaveSystem.load();
     const money = save?.money ?? 0;
     const capNum = save?.activeChapter ?? 1;
-    UIBuilder.createText(this, 14, 7, `Dinheiro: ${money} • Cap. ${capNum}`, {
+    UIBuilder.createText(this, centerX(), 34, `Dinheiro: ${money} • Cap. ${capNum}`, {
       color: PALETTE.WHITE,
-      depth: 10,
-    });
-    UIBuilder.createText(this, GAME_WIDTH - 14, 7, 'Cap. 1 - Explore!', {
-      color: PALETTE.WHITE,
-      originX: 1,
+      originX: 0.5,
       depth: 10,
     });
 

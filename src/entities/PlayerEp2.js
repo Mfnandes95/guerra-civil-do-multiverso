@@ -132,8 +132,11 @@ export class PlayerEp2 {
     }
   }
 
-  switchHero(index) {
-    const res = this.party.switchToIndex(index);
+  switchHero(index, opts) {
+    const res = this.party.switchToIndex(index, opts);
+    if (res.reason === 'down') {
+      UIBuilder.showToast(this.scene, `${res.member.shortName} está caído! Volta em ${res.secondsLeft}s (ou use poção).`, PALETTE.ORANGE, 48);
+    }
     if (!res.ok) {
       if (res.reason === 'locked' && index === 7) {
         UIBuilder.showToast(this.scene, 'Resgate Boleto no Subsolo da Prefeitura [Cap. 2]!', PALETTE.ORANGE, 48);
@@ -196,7 +199,7 @@ export class PlayerEp2 {
       }
     }
     if (keys.q && Phaser.Input.Keyboard.JustDown(keys.q)) {
-      const next = (this.party.activeIndex + 1) % this.party.getUnlockedCount();
+      const next = this.party.getNextAliveIndex();
       this.switchHero(next);
     }
 
@@ -779,6 +782,7 @@ export class PlayerEp2 {
 
     const dmg = Math.max(1, Math.round(amount * mult));
     hero.hp = Math.max(0, hero.hp - dmg);
+    if (hero.hp <= 0) hero.downedAt = Date.now();
     this.invulnerableUntil = now + 480;
     AudioSystem.playHit(this.scene);
     this.scene.cameras.main.shake(95, 0.008);

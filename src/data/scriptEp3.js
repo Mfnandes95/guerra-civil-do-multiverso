@@ -79,7 +79,7 @@ export const EP3_CAP1_MONITOR_NOTICIAS = [
   },
   {
     speaker: 'Marcelo Lima',
-    text: 'Idênticas às nossas? Você quer dizer... variantes? Igual o Medeiros era do Mv?',
+    text: 'Idênticas às nossas? Você quer dizer... variantes? Outras versões da gente, morando neste universo?',
   },
   {
     speaker: 'Marya',

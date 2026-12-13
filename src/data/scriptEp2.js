@@ -125,8 +125,8 @@ export const EP2_HOSPITAL_REWARD = [
 
 export const EP2_AVENIDA_SUL_PROFESSORA = [
   { speaker: 'Professora Clara', text: 'Vocês vieram de outra dimensão para nos salvar? Eu me escondi perto da Torre quando o céu rasgou e guardei este Cristal azul e este documento que um robô derrubou!' },
-  { speaker: 'ANDREY', text: 'É o 3º Cristal do Escudo e o 4º Documento do Arquiteto! Com os 3 Cristais, poderemos erguer a cúpula protetora no Coreto!' },
-  { speaker: 'Sistema', text: 'COLETADO: 3º CRISTAL DO ESCUDO + 4º DOCUMENTO DO ARQUITETO!' },
+  { speaker: 'ANDREY', text: 'É mais um Cristal do Escudo e outro Documento do Arquiteto! Com os 3 Cristais, poderemos erguer a cúpula protetora no Coreto!' },
+  { speaker: 'Sistema', text: 'COLETADO: CRISTAL DO ESCUDO + DOCUMENTO DO ARQUITETO!' },
 ];
 
 // ===== CAPÍTULO 2 — A PREFEITURA E O PRISIONEIRO =====
@@ -231,5 +231,5 @@ export const EP2_POS_CREDITOS_SANTINA = [
   { speaker: 'Supremo Tirano Medeiros', text: 'Excelente. E quanto aos oito sobreviventes — incluindo a minha versão mais jovem e arrogante?' },
   { speaker: 'O Arquiteto', text: 'O General Vex caiu. Eles acabaram de rasgar uma fenda direta em direção a Santina.' },
   { speaker: 'Supremo Tirano Medeiros', text: 'Deixe que venham. Quero ver até onde esse garoto chega quando encarar o próprio futuro. Convoque a Guarda Suprema.' },
-  { speaker: 'O Vigia', text: 'FIM DO EPISÓDIO 2 — CONTINUA NO EPISÓDIO 3: A QUEDA DE SANTINA.' },
+  { speaker: 'O Vigia', text: 'FIM DO EPISÓDIO 2 — CONTINUA NO EPISÓDIO 3: O ESPELHO DO ARANHAVERSO.' },
 ];

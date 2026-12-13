@@ -193,6 +193,9 @@ export const EP2_PARTY_DEFS = [
   },
 ];
 
+/** Tempo até um herói caído poder voltar sozinho (com 25% do HP). */
+export const DOWN_REVIVE_MS = 30000;
+
 export class PartyManager {
   constructor(opts = {}) {
     this.activeIndex = 0; // Começa com [1] Marcelo Lima
@@ -213,11 +216,44 @@ export class PartyManager {
       jasonBuff: null,
     }));
 
-    // Restaurar HP salvo se existir
-    if (typeof opts.savedActiveHp === 'number' && opts.savedActiveHp > 0) {
-      const m = this.members[this.activeIndex];
-      m.hp = Math.min(m.maxHp, opts.savedActiveHp);
+    // Reaplica os upgrades já conquistados (o da Marya é calculado em getEffectiveAtk)
+    if (this.acerolaDefenseUpgrade) {
+      const ac = this.getMemberById('acerola');
+      ac.maxHp = 220;
+      ac.hp = 220;
     }
+
+    this.restore(opts.savedState);
+  }
+
+  /** Estado do esquadrão que vai para o save: HP de cada herói e quem está ativo. */
+  serialize() {
+    return {
+      activeId: this.getActiveMember().id,
+      hp: Object.fromEntries(this.members.map((m) => [m.id, m.hp])),
+    };
+  }
+
+  restore(saved) {
+    if (!saved) return;
+    this.members.forEach((m) => {
+      const hp = saved.hp?.[m.id];
+      if (typeof hp !== 'number') return;
+      m.hp = Math.max(0, Math.min(m.maxHp, hp));
+      if (m.hp <= 0) m.downedAt = Date.now();
+    });
+    const idx = this.members.findIndex((m) => m.id === saved.activeId);
+    if (idx >= 0 && this.members[idx].unlocked) this.activeIndex = idx;
+  }
+
+  /** Próximo herói desbloqueado e de pé (para a tecla Q). */
+  getNextAliveIndex() {
+    const max = this.getUnlockedCount();
+    for (let step = 1; step < max; step += 1) {
+      const idx = (this.activeIndex + step) % max;
+      if (this.members[idx].hp > 0) return idx;
+    }
+    return this.activeIndex;
   }
 
   static ensureSprites(scene) {
@@ -253,25 +289,26 @@ export class PartyManager {
     const ac = this.getMemberById('acerola');
     if (ac) {
       ac.maxHp = 220;
-      ac.hp = Math.min(ac.maxHp, ac.hp + 40);
+      if (ac.hp > 0) ac.hp = Math.min(ac.maxHp, ac.hp + 40);
     }
   }
 
   applyMaryaElectricUpgrade() {
     this.maryaElectricUpgrade = true;
-    const ma = this.getMemberById('marya');
-    if (ma) {
-      ma.atk = 21;
-    }
   }
 
-  switchToIndex(index) {
+  switchToIndex(index, { force = false } = {}) {
     const max = this.getUnlockedCount();
     if (index < 0 || index >= max) return { ok: false, reason: 'locked' };
     if (index === this.activeIndex) return { ok: false, reason: 'same' };
     const target = this.members[index];
     if (!target.unlocked) return { ok: false, reason: 'locked' };
     if (target.hp <= 0) {
+      const waitMs = DOWN_REVIVE_MS - (Date.now() - (target.downedAt ?? Date.now()));
+      // force: trocas exigidas pela história nunca podem travar o progresso
+      if (!force && waitMs > 0) {
+        return { ok: false, reason: 'down', member: target, secondsLeft: Math.ceil(waitMs / 1000) };
+      }
       target.hp = Math.round(target.maxHp * 0.25);
     }
     this.activeIndex = index;
@@ -354,7 +391,7 @@ export class PartyManager {
   healSquadPercent(pct = 0.25) {
     let totalHealed = 0;
     this.members.forEach((m) => {
-      if (!m.unlocked) return;
+      if (!m.unlocked || m.hp <= 0) return;
       const before = m.hp;
       m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * pct));
       totalHealed += m.hp - before;

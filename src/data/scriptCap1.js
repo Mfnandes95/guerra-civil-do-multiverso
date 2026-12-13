@@ -53,7 +53,7 @@ export const CENA1_VIGIA_COSMIC_1 = [
     'O VIGIA',
     EP1_PORTRAITS.VIGIA,
     0xdbeeff,
-    'Um mundo onde sete estudantes comuns achavam que o maior problema de suas vidas era o fim do semestre.'
+    'Um mundo onde sete estudantes achavam que o maior problema de suas vidas era o fim do semestre.'
   ),
 ];
 
@@ -283,7 +283,7 @@ export const CENA4_CREPUSCULO_ROXO = [
     'Andrey',
     EP1_PORTRAITS.ANDREY,
     PALETTE.SKY_HORIZON,
-    'Gente... nuvens não giram no sentido anti-horário desse jeito. A menos que... espera. O que tava falando na minha campanha mesmo?'
+    'Gente... nuvens não giram no sentido anti-horário desse jeito. A menos que... espera. O que era que a minha campanha dizia mesmo?'
   ),
   ep1Line(
     'Acerola',
@@ -652,7 +652,7 @@ export const CENA12_FASE3_DRAGAOZINHO = [
     'Marcelo Lima',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
-    'A gente não vai deixar você apagar a nossa história! Vai, Dragaozinho!'
+    'A gente não vai deixar você apagar a nossa história! Vai, Dragãozinho!'
   ),
 ];
 

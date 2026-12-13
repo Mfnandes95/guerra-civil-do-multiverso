@@ -85,7 +85,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
       maryaUpgrade: true,
       teamEnergy: this.saveState.ultimate ?? 25,
       potions: this.saveState.potions ?? 4,
-      savedActiveHp: this.saveState.hp,
+      savedState: this.saveState.ep3?.partyState,
     });
 
     this.watcher = new DialogueAndWatcherSystem(this, this.worldState);
@@ -156,6 +156,11 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     });
   }
 
+  persistGame() {
+    this.ep3.partyState = this.party.serialize();
+    SaveSystem.persist(this.saveState);
+  }
+
   setupKeys() {
     const K = Phaser.Input.Keyboard.KeyCodes;
     this.keys = this.input.keyboard.addKeys({
@@ -187,9 +192,9 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
 
     this.hudHeroText = UIBuilder.createText(this, 6, 4, '', { color: PALETTE.CYAN, depth: d + 2 }).setScrollFactor(0);
     this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
-    this.hudModeText = UIBuilder.createText(this, centerX(), 4, '', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
-    this.hudAreaText = UIBuilder.createText(this, centerX(), 14, '', { color: PALETTE.LIGHT_SILVER, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
-    this.hudRightText = UIBuilder.createText(this, GAME_WIDTH - 46, 14, '', { color: PALETTE.LIME, originX: 1, depth: d + 2 }).setScrollFactor(0);
+    this.hudModeText = UIBuilder.createText(this, GAME_WIDTH - 6, 4, '', { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 2 }).setScrollFactor(0);
+    this.hudAreaText = UIBuilder.createText(this, GAME_WIDTH - 6, 14, '', { color: PALETTE.LIGHT_SILVER, originX: 1, depth: d + 2 }).setScrollFactor(0);
+    this.hudRightText = UIBuilder.createText(this, 154, 4, '', { color: PALETTE.LIME, originX: 0, depth: d + 2 }).setScrollFactor(0);
 
     // Barra de prompt contextual no rodapé
     this.promptBg = this.add.rectangle(centerX(), GAME_HEIGHT - 12, GAME_WIDTH - 24, 16, PALETTE.DARK_NAVY, 0.86)
@@ -207,18 +212,18 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
   refreshHud() {
     if (!this.player) return;
     const h = this.player.getActiveHero();
-    this.hudHeroText.setText(`[${h.slot}] ${h.shortName}  HP:${h.hp}/${h.maxHp}`);
+    this.hudHeroText.setText(`${h.shortName} ${h.hp}/${h.maxHp}`);
     this.hudBarsGfx.clear();
-    UIBuilder.drawBar(this.hudBarsGfx, 6, 15, 76, 5, h.hp / Math.max(1, h.maxHp), PALETTE.LIME);
-    UIBuilder.drawBar(this.hudBarsGfx, 88, 15, 44, 5, this.party.teamEnergy / 100, PALETTE.BRIGHT_GOLD);
+    UIBuilder.drawBar(this.hudBarsGfx, 6, 15, 62, 5, h.hp / Math.max(1, h.maxHp), PALETTE.LIME);
+    UIBuilder.drawBar(this.hudBarsGfx, 72, 15, 42, 5, this.party.teamEnergy / 100, PALETTE.BRIGHT_GOLD);
 
     if (this.gauntletActive) {
       const idx = Math.min(7, this.ep3.currentDuelIndex + 1);
-      this.hudModeText.setText(`GAUNTLET 1v1 • DUELO ${idx}/7`).setTint(PALETTE.BRIGHT_RED);
-      this.hudRightText.setText('POÇÕES BLOQ.').setTint(PALETTE.BRIGHT_RED);
+      this.hudModeText.setText(`DUELO ${idx}/7`).setTint(PALETTE.BRIGHT_RED);
+      this.hudRightText.setText('[H] --').setTint(PALETTE.BRIGHT_RED);
     } else {
-      this.hudModeText.setText('EP. 3 — FURTIVIDADE [Ctrl/S]').setTint(PALETTE.CYAN);
-      this.hudRightText.setText(`POÇÃO[H]:${this.party.potions}`).setTint(PALETTE.LIME);
+      this.hudModeText.setText('FURTIVO [Ctrl]').setTint(PALETTE.CYAN);
+      this.hudRightText.setText(`[H]x${this.party.potions}`).setTint(PALETTE.LIME);
     }
 
     const mapName = EP3_MAPS[this.currentMapId]?.name || 'Nova Teia';
@@ -280,7 +285,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     rings.forEach((r) => r.destroy());
 
     this.ep3.prologoConcluido = true;
-    SaveSystem.persist(this.saveState);
+    this.persistGame();
     this.inCutscene = false;
 
     // Cena 2 — Aterrissagem no Beco de Néon
@@ -293,8 +298,8 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     await this.playScript(EP3_CAP1_BECO_INTRO);
     this.ep3.becoIntroSeen = true;
     // Marya [4] assume a liderança da infiltração furtiva!
-    this.player.switchHero(3);
-    SaveSystem.persist(this.saveState);
+    this.player.switchHero(3, { force: true });
+    this.persistGame();
     this.inCutscene = false;
     await this.watcher.triggerWatcher('ep3_stealth_tutorial');
   }
@@ -402,7 +407,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     this.player.setDirection(facing);
     this.saveState.areaId = mapId;
     this.saveState.position = { x: Math.round(spawnX), y: Math.round(spawnY) };
-    SaveSystem.persist(this.saveState);
+    this.persistGame();
 
     AudioSystem.playMusic(this, mapData.music || 'cap2_dark');
     this.refreshHud();
@@ -410,7 +415,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     // Gatilhos automáticos ao entrar em mapas-chave
     if (mapId === 'ep3_torre_servidores' && !this.ep3.torreEntradaSeen) {
       this.ep3.torreEntradaSeen = true;
-      SaveSystem.persist(this.saveState);
+      this.persistGame();
       this.playScript(EP3_CAP2_TORRE_ENTRADA).then(() => {
         this.watcher.triggerWatcher('ep3_torre_dica');
       });
@@ -464,7 +469,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     if (!this.ep3.gauntletIntroSeen) {
       this.ep3.gauntletIntroSeen = true;
       this.ep3.gauntletStarted = true;
-      SaveSystem.persist(this.saveState);
+      this.persistGame();
       await this.playScript(EP3_CAP3_GAUNTLET_INTRO);
       await this.watcher.triggerWatcher('ep3_gauntlet_rules');
     }
@@ -761,13 +766,13 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     if (near.kind === 'stealth_takedown') {
       near.target.stealthTakedown();
       this.ep3.stealthTakedowns += 1;
-      SaveSystem.persist(this.saveState);
+      this.persistGame();
       return;
     }
 
     if (near.kind === 'grapple_beam') {
       if (hero.id !== 'marya') {
-        this.player.switchHero(3); // Troca automaticamente para Marya [4]
+        this.player.switchHero(3, { force: true }); // Troca automaticamente para Marya [4]
       }
       this.player.grappleTo(near.target.targetX, near.target.targetY);
       return;
@@ -778,20 +783,20 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
       await this.playScript([{ speaker: 'Sistema', text: it.text }]);
     } else if (it.type === 'news_monitor') {
       this.ep3.monitorNoticiasSeen = true;
-      SaveSystem.persist(this.saveState);
+      this.persistGame();
       await this.playScript(EP3_CAP1_MONITOR_NOTICIAS);
     } else if (it.type === 'side_mapa_rede') {
       if (this.ep3.sideMapaRedeDone) {
         UIBuilder.showToast(this, 'Mapa da Torre já baixado!', PALETTE.LIME, 48);
         return;
       }
-      if (hero.id !== 'andrey') this.player.switchHero(5);
+      if (hero.id !== 'andrey') this.player.switchHero(5, { force: true });
       this.inCutscene = true;
       const ok = await RuneHackMinigame.run(this, 'MISSÃO SEC. 1 — DRONE CAÍDO', 4);
       this.inCutscene = false;
       if (ok) {
         this.ep3.sideMapaRedeDone = true;
-        SaveSystem.persist(this.saveState);
+        this.persistGame();
         await this.playScript(EP3_CAP1_SIDE_MAPA);
       }
     } else if (it.type === 'side_suprimentos') {
@@ -802,12 +807,12 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
       this.ep3.sideSuprimentosDone = true;
       this.party.potions = Math.min(10, this.party.potions + 3);
       AudioSystem.playSave(this);
-      SaveSystem.persist(this.saveState);
+      this.persistGame();
       this.refreshHud();
       UIBuilder.showToast(this, 'MISSÃO SEC. 2 CONCLUÍDA! +3 Poções de Cura!', PALETTE.LIME, 48);
     } else if (it.type === 'side_rastro') {
       this.ep3.sideRastroDone = true;
-      SaveSystem.persist(this.saveState);
+      this.persistGame();
       await this.playScript(EP3_CAP1_SIDE_RASTRO);
       UIBuilder.showToast(this, 'MISSÃO SEC. 3 CONCLUÍDA: O Rastro do Arquiteto!', PALETTE.BRIGHT_GOLD, 48);
     } else if (it.type === 'terminal_porta') {
@@ -815,13 +820,13 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
         UIBuilder.showToast(this, 'Porta Magnética do Laboratório já destrancada!', PALETTE.LIME, 48);
         return;
       }
-      if (hero.id !== 'andrey') this.player.switchHero(5);
+      if (hero.id !== 'andrey') this.player.switchHero(5, { force: true });
       this.inCutscene = true;
       const ok = await RuneHackMinigame.run(this, 'TERMINAL MAGNÉTICO — TORRE', 4);
       this.inCutscene = false;
       if (ok) {
         this.ep3.portaMagneticaAberta = true;
-        SaveSystem.persist(this.saveState);
+        this.persistGame();
         UIBuilder.showToast(this, 'PORTA MAGNÉTICA DESTRANCADA! Siga para o Laboratório (Leste)!', PALETTE.LIME, 48);
       }
     } else if (it.type === 'side_arquivo') {
@@ -829,13 +834,13 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
         await this.playScript(EP3_CAP2_ARQUIVO_VARIANTES);
         return;
       }
-      if (hero.id !== 'andrey') this.player.switchHero(5);
+      if (hero.id !== 'andrey') this.player.switchHero(5, { force: true });
       this.inCutscene = true;
       const ok = await RuneHackMinigame.run(this, 'MISSÃO SEC. 6 — ARQUIVO SECRETO', 5);
       this.inCutscene = false;
       if (ok) {
         this.ep3.sideArquivoVariantesDone = true;
-        SaveSystem.persist(this.saveState);
+        this.persistGame();
         await this.playScript(EP3_CAP2_ARQUIVO_VARIANTES);
       }
     } else if (it.type === 'side_sabotagem') {
@@ -948,7 +953,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
         depth: d + 3,
         onSelect: (opt) => {
           if (opt.id === 'save') {
-            SaveSystem.persist(this.saveState);
+            this.persistGame();
             AudioSystem.playSave(this);
             UIBuilder.showToast(this, 'Episódio 3 salvo!', PALETTE.LIME, 48);
             this.togglePause();
@@ -1015,7 +1020,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
       this.battleTag = null;
       this.ep3.labMiniBossDefeated = true;
       this.ep3.chaveAcessoColetada = true;
-      SaveSystem.persist(this.saveState);
+      this.persistGame();
       AudioSystem.playSave(this);
       this.playScript(EP3_CAP2_LAB_VICTORY);
     } else if (this.battleTag === 'side_sabotagem') {
@@ -1026,7 +1031,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
         this.timerEndAt = 0;
         this.ep3.sideSabotagemDone = true;
         this.party.potions = Math.min(10, this.party.potions + 2);
-        SaveSystem.persist(this.saveState);
+        this.persistGame();
         AudioSystem.playSave(this);
         this.refreshHud();
         UIBuilder.showToast(this, 'MISSÃO SEC. 5 CONCLUÍDA! Sabotagem Relâmpago (+2 Poções)!', PALETTE.LIME, 52);

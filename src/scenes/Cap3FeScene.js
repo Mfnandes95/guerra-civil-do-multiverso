@@ -4,6 +4,7 @@
  * 3 missões secundárias, cutscene de transição P1 -> P2 e cena pós-créditos de Medeiros.
  */
 
+import { fitCamera } from '../systems/cameraFit.js';
 import { GAME_WIDTH, GAME_HEIGHT, PALETTE } from '../data/palette.js';
 import { CAP3_MAPS, TILE_SIZE_C3, C3_SOLID_TILES } from '../data/maps/cap3Maps.js';
 import {
@@ -202,7 +203,18 @@ export class Cap3FeScene extends Phaser.Scene {
     const rows = mapData.grid.length;
     const cols = mapData.grid[0].length;
     this.physics.world.setBounds(0, 0, cols * TILE_SIZE_C3, rows * TILE_SIZE_C3);
-    this.cameras.main.setBounds(0, 0, cols * TILE_SIZE_C3, rows * TILE_SIZE_C3);
+    fitCamera(this.cameras.main, cols * TILE_SIZE_C3, rows * TILE_SIZE_C3);
+    if (mapId === 'corredor_vitrais') {
+      const colors = [0x5ce1e6, 0xd080ff, 0xffd24d, 0xff6b7a];
+      colors.forEach((color, i) => {
+        const x = 56 + i * 82;
+        const beam = this.add.graphics().setDepth(2);
+        beam.fillStyle(color, 0.22);
+        beam.fillPoints([{ x, y: 24 }, { x: x + 14, y: 24 }, { x: x + 46, y: 136 }, { x: x + 14, y: 136 }], true);
+        this.mapGroup.add(beam);
+        this.tweens.add({ targets: beam, alpha: 0.45, duration: 1600 + i * 250, yoyo: true, repeat: -1 });
+      });
+    }
     this.cameras.main.setBackgroundColor(mapId === 'patio_incursao' ? PALETTE.DARK_RED : PALETTE.BLACK);
 
     for (let r = 0; r < rows; r += 1) {

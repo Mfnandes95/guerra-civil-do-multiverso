@@ -4,6 +4,7 @@
  * do Episódio 1 (SescExploreScene), utilizando a skin oficial `marcelo_lima`.
  */
 
+import { fitCamera } from '../systems/cameraFit.js';
 import { GAME_WIDTH, GAME_HEIGHT, PALETTE } from '../data/palette.js';
 import { EP2_MAPS, TILE_SIZE_EP2, EP2_SOLID_TILES } from '../data/maps/ep2Maps.js';
 import {
@@ -91,7 +92,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       maryaUpgrade: Boolean(this.ep2.maryaUpgrade),
       teamEnergy: this.saveState.ultimate ?? 0,
       potions: this.saveState.potions ?? 3,
-      savedActiveHp: this.saveState.hp,
+      savedState: this.ep2.partyState,
     });
 
     this.watcher = new DialogueAndWatcherSystem(this, this.worldState);
@@ -380,7 +381,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     const worldH = rows * TILE_SIZE_EP2;
 
     this.physics.world.setBounds(0, 0, worldW, worldH);
-    this.cameras.main.setBounds(0, 0, worldW, worldH);
+    fitCamera(this.cameras.main, worldW, worldH);
 
     for (let r = 0; r < rows; r += 1) {
       for (let c = 0; c < cols; c += 1) {
@@ -907,7 +908,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
         if (!this.ep2.limaRopeDrawn) {
           if (this.player.getActiveHero().id !== 'lima') {
             await this.watcher.triggerWatcher('ep2_poco_corda');
-            this.player.switchHero(0);
+            this.player.switchHero(0, { force: true });
           }
           this.ep2.limaRopeDrawn = true;
           await this.playScript(EP2_POCO_CORDA);
@@ -1116,6 +1117,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
   syncSaveState() {
     const active = this.player.getActiveHero();
+    this.ep2.partyState = this.party.serialize();
     this.saveState.hp = active.hp;
     this.saveState.maxHp = active.maxHp;
     this.saveState.potions = this.party.potions;
@@ -1476,7 +1478,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
           .sort((a, b) => Phaser.Math.Distance.Between(this.player.sprite.x, this.player.sprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.player.sprite.x, this.player.sprite.y, b.x, b.y));
         const targetCrystal = intact[0];
         if (targetCrystal && Phaser.Math.Distance.Between(this.player.sprite.x, this.player.sprite.y, targetCrystal.x, targetCrystal.y) <= 145) {
-          if (this.player.getActiveHero().id !== 'boleto') this.player.switchHero(7);
+          if (this.player.getActiveHero().id !== 'boleto') this.player.switchHero(7, { force: true });
           this.player.animateBoletoElasticArmToPoint(targetCrystal.x, targetCrystal.y, { dual: true });
           prefeitoBoss.pullCrystal(targetCrystal, 48);
           return;
@@ -1485,7 +1487,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
         return;
       }
       if (prefeitoBoss.bossState === 'PURIFIABLE') {
-        if (this.player.getActiveHero().id !== 'alves') this.player.switchHero(4);
+        if (this.player.getActiveHero().id !== 'alves') this.player.switchHero(4, { force: true });
         this.player.performSpecial(time, activeEnemies);
         return;
       }

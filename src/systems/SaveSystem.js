@@ -103,11 +103,50 @@ function defaultEquipment() {
 }
 
 function defaultCap2Flags() {
-  return { c2_chapter2Complete: false };
+  return {
+    c2_introSeen: false,
+    c2_doorUnlocked: false,
+    c2_pactAwakened: false,
+    c2_etherealUnlocked: false,
+    c2_lousaClueRead: false,
+    c2_lousaSeq: [],
+    c2_lousaPuzzleDone: false,
+    c2_setor1WavesDone: false,
+    c2_pagina1: false,
+    c2_labIntroSeen: false,
+    c2_mirrors: [1, 2, 1], // 0 = alinhado horizontalmente com o cofre!
+    c2_vaultOpened: false,
+    c2_pagina2: false,
+    c2_bloodThirst: false,
+    c2_pagina3: false,
+    c2_reflexoDefeated: false,
+    c2_drainUnlocked: false,
+    c2_sideLockers: [],
+    c2_sideReactors: [],
+    c2_sideDossiers: [],
+    c2_elixirs: 2,
+    c2_tonicos: 1,
+    c2_collectedItems: [],
+    c2_maxHpBonus: 0,
+    c2_atkBonusPct: 0,
+    c2_sacrificedMemory: null, // 'memoria_1' | 'memoria_2' | 'memoria_3'
+    c2_guardiaoDefeated: false,
+    c2_chapter2Complete: false,
+  };
 }
 
 function defaultCap3Flags() {
-  return { c3_complete: false };
+  return {
+    c3_demonioDefeated: false,
+    c3_rosarioContas: [],
+    c3_rosarioDone: false,
+    c3_part2Started: false,
+    c3_caliceBonus: false,
+    c3_aurisdeteDefeated: false,
+    c3_interrogatorioDone: false,
+    c3_collectedItems: [],
+    c3_complete: false,
+  };
 }
 
 function defaultEp2Flags() {

@@ -269,6 +269,8 @@ export const AranhaversoRenderer = {
       this.drawPracaEspelhos(scene, addGfx, objs, W, H, mapData);
     }
 
+    this.drawBuildings(scene, addGfx, mapData);
+
     // Desenha sombras furtivas (para clareza visual do jogador)
     if (mapData?.shadows?.length) {
       const sg = addGfx(2);
@@ -297,6 +299,31 @@ export const AranhaversoRenderer = {
     return objs;
   },
 
+  /** Paredes internas viram prédios: fachada, janelas acesas e beiral néon. */
+  drawBuildings(scene, addGfx, mapData) {
+    const grid = mapData?.grid;
+    if (!grid) return;
+    const g = addGfx(3);
+    const lights = addGfx(4);
+    for (let r = 1; r < grid.length - 1; r += 1) {
+      for (let c = 1; c < grid[r].length - 1; c += 1) {
+        if (grid[r][c] !== 1) continue;
+        const x = c * 16;
+        const y = r * 16;
+        g.fillStyle(0x2b2f55, 1).fillRect(x, y, 16, 16);
+        g.fillStyle(0x1a1d38, 1).fillRect(x, y + 13, 16, 3);
+        if (grid[r - 1][c] !== 1) g.fillStyle(0xd080ff, 0.9).fillRect(x, y, 16, 2);
+        [3, 10].forEach((dx, i) => {
+          const lit = (c * 7 + r * 3 + i) % 4 !== 0;
+          const warm = (c + r + i) % 3 === 0;
+          lights.fillStyle(lit ? (warm ? 0xffd24d : 0x5ce1e6) : 0x11142a, lit ? 0.85 : 1);
+          lights.fillRect(x + dx, y + 5, 3, 5);
+        });
+      }
+    }
+    scene.tweens.add({ targets: lights, alpha: 0.6, duration: 900, yoyo: true, repeat: -1 });
+  },
+
   drawBecoNeon(scene, addGfx, objs, W, H) {
     const g = addGfx(1);
     // Asfalto molhado azul-petróleo escuro
@@ -323,6 +350,7 @@ export const AranhaversoRenderer = {
     const neon1 = scene.add.rectangle(160, 22, 48, 8, 0xd080ff, 0.75).setDepth(5);
     const neon2 = scene.add.rectangle(320, 22, 56, 8, 0x5ce1e6, 0.75).setDepth(5);
     objs.push(neon1, neon2);
+    scene.tweens.add({ targets: [neon1, neon2], alpha: 0.25, duration: 140, yoyo: true, repeat: -1, repeatDelay: 1700 });
   },
 
   drawTelhados(scene, addGfx, objs, W, H) {

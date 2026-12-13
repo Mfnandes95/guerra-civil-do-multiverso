@@ -29,7 +29,7 @@ export const EP1_CHARACTERS = [
       '[Z] Combo 3 Cortes de Luz Azul',
       '[X] Golpe Pesado / Lança de Grafite',
       '[V] Escudo de Papel (Parry 0.2s)',
-      '[R] ULT: Invoca o Dragaozinho',
+      '[R] ULT: Invoca o Dragãozinho',
     ],
     passive: 'Imaginação Viva: Parry reflete projéteis e atordoa.',
     personalityType: 'artist',

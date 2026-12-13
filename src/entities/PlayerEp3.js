@@ -156,13 +156,16 @@ export class PlayerEp3 {
     }
   }
 
-  switchHero(index) {
+  switchHero(index, opts) {
     if (this.gauntletMode) {
       AudioSystem.playCancel(this.scene);
       UIBuilder.showToast(this.scene, 'GAUNTLET 1v1: Troca de personagem desativada!', PALETTE.BRIGHT_RED, 48);
       return false;
     }
-    const res = this.party.switchToIndex(index);
+    const res = this.party.switchToIndex(index, opts);
+    if (res.reason === 'down') {
+      UIBuilder.showToast(this.scene, `${res.member.shortName} está caído! Volta em ${res.secondsLeft}s (ou use poção).`, PALETTE.ORANGE, 48);
+    }
     if (!res.ok) return false;
     const h = res.member;
     this.sprite.setTexture(h.spriteKey, 0);
@@ -210,6 +213,7 @@ export class PlayerEp3 {
     }
 
     hero.hp = Math.max(0, hero.hp - dmg);
+    if (hero.hp <= 0) hero.downedAt = Date.now();
     this.invulnerableUntil = now + 520;
     AudioSystem.playHit(this.scene);
     this.scene.cameras.main.shake(110, 0.008);
@@ -301,7 +305,7 @@ export class PlayerEp3 {
       if (this.gauntletMode) {
         this.switchHero(0); // dispara aviso de bloqueio
       } else {
-        const nextIdx = (this.party.activeIndex + 1) % this.party.getUnlockedCount();
+        const nextIdx = this.party.getNextAliveIndex();
         this.switchHero(nextIdx);
       }
     }
