@@ -157,6 +157,34 @@ function defaultEp2Flags() {
   };
 }
 
+function defaultEp3Flags() {
+  return {
+    prologoConcluido: false,
+    becoIntroSeen: false,
+    monitorNoticiasSeen: false,
+    sideMapaRedeDone: false,
+    sideSuprimentosDone: false,
+    sideRastroDone: false,
+    torreEntradaSeen: false,
+    portaMagneticaAberta: false,
+    sideArquivoVariantesDone: false,
+    sideSabotagemDone: false,
+    labMiniBossDefeated: false,
+    chaveAcessoColetada: false,
+    gauntletIntroSeen: false,
+    gauntletStarted: false,
+    currentDuelIndex: 0,
+    duelResults: [],
+    gauntletCompleted: false,
+    boletoStatus: 'ACTIVE',
+    recruitedVariants: [],
+    activeWarriorsCount: 8,
+    ep3Complete: false,
+    stealthTakedowns: 0,
+    vigiaHintsSeen: [],
+  };
+}
+
 class SaveSystemClass {
   constructor() {
     this.activeState = null;
@@ -237,6 +265,7 @@ class SaveSystemClass {
       cap2: defaultCap2Flags(),
       cap3: defaultCap3Flags(),
       ep2: defaultEp2Flags(),
+      ep3: defaultEp3Flags(),
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -361,6 +390,31 @@ class SaveSystemClass {
     return nextState;
   }
 
+  startEpisode3FromCurrent() {
+    const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const nextState = {
+      ...base,
+      version: 5,
+      part: 6,
+      activeChapter: 5,
+      chapter: 5,
+      chapterName: 'Ep. 3 — O Espelho do Aranhaverso',
+      areaId: 'ep3_beco_neon',
+      facing: 'right',
+      selectedCharacterId: 'marcelo_lima',
+      hp: 145,
+      maxHp: 145,
+      potions: 4,
+      ultimate: 25,
+      position: { x: 52, y: 132 },
+      ep3: defaultEp3Flags(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.activeState = nextState;
+    this.persist(nextState);
+    return nextState;
+  }
+
   load() {
     try {
       const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
@@ -382,6 +436,7 @@ class SaveSystemClass {
       parsed.cap2 = { ...defaultCap2Flags(), ...(parsed.cap2 || {}) };
       parsed.cap3 = { ...defaultCap3Flags(), ...(parsed.cap3 || {}) };
       parsed.ep2 = { ...defaultEp2Flags(), ...(parsed.ep2 || {}) };
+      parsed.ep3 = { ...defaultEp3Flags(), ...(parsed.ep3 || {}) };
 
       this.activeState = parsed;
       return parsed;

@@ -1153,12 +1153,29 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     const t3 = UIBuilder.createText(this, centerX(), 88, `Civis Resgatados: ${this.worldState.getCivilsCount()}/25`, { color: PALETTE.WHITE, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
     const t4 = UIBuilder.createText(this, centerX(), 102, `Cristais: ${this.worldState.getCrystalsCount()}/3  •  Docs: ${this.worldState.getDocumentsCount()}/4`, { color: PALETTE.LIME, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
     const t5 = UIBuilder.createText(this, centerX(), 118, 'O SESC VIROU CINZAS. OS 8 HERÓIS PARTEM PARA SANTINA.', { color: PALETTE.ORANGE, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
-    const t6 = UIBuilder.createText(this, centerX(), 134, 'NO EPISÓDIO 3: A QUEDA DE SANTINA', { color: PALETTE.BRIGHT_RED, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
+    const t6 = UIBuilder.createText(this, centerX(), 134, 'PRÓXIMO: EP. 3 — O ESPELHO DO ARANHAVERSO', { color: PALETTE.CYAN, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
 
     const menu = UIBuilder.createMenu(
       this,
-      [{ id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true }],
-      { startX: centerX() - 62, startY: 162, spacingY: 18, hitWidth: 124, depth: d + 3, onSelect: () => this.scene.start('TitleScene') }
+      [
+        { id: 'ep3', label: 'JOGAR EPISÓDIO 3', enabled: true },
+        { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
+      ],
+      {
+        startX: centerX() - 68,
+        startY: 156,
+        spacingY: 17,
+        hitWidth: 136,
+        depth: d + 3,
+        onSelect: (opt) => {
+          if (opt.id === 'ep3') {
+            SaveSystem.startEpisode3FromCurrent();
+            this.scene.start('Ep3AranhaversoScene');
+          } else {
+            this.scene.start('TitleScene');
+          }
+        },
+      }
     );
     this.endOverlayObjects = [bg, panel, t1, t2, t3, t4, t5, t6, menu];
   }

@@ -43,6 +43,17 @@ const SPEAKER_PROFILES = {
   'Professora Clara': { portrait: EP1_PORTRAITS.ALUNO, color: PALETTE.CYAN },
   'Diário da Variante': { portrait: EP1_PORTRAITS.LIMA, color: 0x99bbdd },
   'Sistema': { portrait: EP1_PORTRAITS.SISTEMA, color: PALETTE.BRIGHT_GOLD },
+  // Episódio 3 — O Espelho do Aranhaverso
+  'Âncora Holográfica': { portrait: EP1_PORTRAITS.SISTEMA, color: PALETTE.CYAN },
+  'Aranha-2099': { portrait: EP1_PORTRAITS.FRAGMENTO, color: PALETTE.BRIGHT_RED },
+  'Aranha-Punk': { portrait: EP1_PORTRAITS.FRAGMENTO, color: 0xff4da6 },
+  'Lima-Aranha': { portrait: EP1_PORTRAITS.LIMA, color: PALETTE.BRIGHT_RED },
+  'Mv-Armadura': { portrait: EP1_PORTRAITS.MV, color: PALETTE.NEON_VIOLET },
+  'Marya-Energia': { portrait: EP1_PORTRAITS.MARYA, color: 0x66f0ff },
+  'Alves-Espada': { portrait: EP1_PORTRAITS.ALVES, color: PALETTE.BRIGHT_GOLD },
+  'Acerola-Manopla': { portrait: EP1_PORTRAITS.ACEROLA, color: PALETTE.ORANGE },
+  'Jason-Holograma': { portrait: EP1_PORTRAITS.JASON, color: PALETTE.LIME },
+  'Andrey-Livro': { portrait: EP1_PORTRAITS.ANDREY, color: PALETTE.SKY_HORIZON },
 };
 
 export const EP2_VIGIA_PRESETS = {

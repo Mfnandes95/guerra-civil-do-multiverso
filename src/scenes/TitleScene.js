@@ -546,7 +546,9 @@ export class TitleScene extends Phaser.Scene {
           return;
         }
         SaveSystem.setActiveState(loaded);
-        if (loaded.activeChapter === 4) {
+        if (loaded.activeChapter === 5) {
+          this.scene.start('Ep3AranhaversoScene', { fromContinue: true });
+        } else if (loaded.activeChapter === 4) {
           this.scene.start('Ep2AcrelandiaScene', { fromContinue: true });
         } else if (loaded.activeChapter === 3 || loaded.selectedCharacterId === 'marcelo_alves') {
           this.scene.start('Cap3FeScene', { fromContinue: true });
@@ -591,14 +593,14 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(50)
       .setInteractive();
 
-    const mw = 276;
+    const mw = 286;
     const mx = Math.round(centerX() - mw / 2);
-    const panel = UIBuilder.drawPanel(this, mx, 50, mw, 134, {
+    const panel = UIBuilder.drawPanel(this, mx, 40, mw, 154, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: 52,
     });
 
-    const title = UIBuilder.createText(this, centerX(), 60, 'INICIAR JORNADA', {
+    const title = UIBuilder.createText(this, centerX(), 50, 'INICIAR JORNADA', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: 54,
@@ -610,13 +612,14 @@ export class TitleScene extends Phaser.Scene {
         { id: 'ep1', label: 'EP. 1 — O ÚLTIMO DIA NO SESC', enabled: true },
         { id: 'ng_plus', label: 'NEW GAME+ (O VIGIA)', tag: vigiaUnlocked ? 'DIVINO' : 'FINAL BOM', enabled: vigiaUnlocked },
         { id: 'ep2', label: 'EP. 2 — ACRELÂNDIA', enabled: true },
+        { id: 'ep3', label: 'EP. 3 — O ESPELHO DO ARANHAVERSO', tag: 'NOVO', enabled: true },
         { id: 'chars', label: 'GALERIA DE HERÓIS / LIVRE', tag: hasFreeRoam ? 'ABERTO' : 'BLOQ.', enabled: hasFreeRoam },
         { id: 'back', label: 'VOLTAR', enabled: true },
       ],
       {
         startX: mx + 20,
-        startY: 80,
-        spacingY: 19,
+        startY: 70,
+        spacingY: 18,
         hitWidth: mw - 32,
         depth: 56,
         onSelect: (opt, _idx, allowed) => {
@@ -644,6 +647,9 @@ export class TitleScene extends Phaser.Scene {
           } else if (opt.id === 'ep2') {
             SaveSystem.startEpisode2FromCurrent();
             this.scene.start('Ep2AcrelandiaScene');
+          } else if (opt.id === 'ep3') {
+            SaveSystem.startEpisode3FromCurrent();
+            this.scene.start('Ep3AranhaversoScene');
           } else if (opt.id === 'chars') {
             this.closeModal();
             this.scene.start('CharacterSelectScene', { mode: 'free_roam' });
