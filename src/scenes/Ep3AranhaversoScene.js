@@ -404,6 +404,8 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
 
     // Posiciona o jogador
     this.player.sprite.setPosition(spawnX, spawnY);
+    this.player.sprite.setDepth(100 + Math.round(spawnY));
+    this.player.groundShadow.setPosition(spawnX, spawnY + 1);
     this.player.setDirection(facing);
     this.saveState.areaId = mapId;
     this.saveState.position = { x: Math.round(spawnX), y: Math.round(spawnY) };

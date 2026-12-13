@@ -61,8 +61,9 @@ export class PlayerEp3 {
     this.sprite.setCollideWorldBounds(true);
     this.sprite.body.setSize(10, 10);
     this.sprite.body.setOffset(11, 18);
+    this.sprite.setDepth(100 + Math.round(y));
 
-    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.45).setDepth(1);
+    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.45).setDepth(10);
     this.shieldGfx = scene.add.circle(x, y - 6, 18, PALETTE.CYAN, 0.25).setVisible(false).setDepth(8100);
     this.shieldGfx.setStrokeStyle(2, PALETTE.BRIGHT_GOLD, 0.95);
 
@@ -287,6 +288,7 @@ export class PlayerEp3 {
   update(time, keys, enemies, projectiles, shadowZones = []) {
     if (!this.sprite?.body || this.isGrappling) return;
 
+    this.sprite.setDepth(100 + Math.round(this.sprite.y));
     this.groundShadow.setPosition(this.sprite.x, this.sprite.y + 1);
     this.shieldGfx.setPosition(this.sprite.x, this.sprite.y - 6);
     this.shieldGfx.setVisible(time < this.shieldActiveUntil || time < this.parryWindowUntil);

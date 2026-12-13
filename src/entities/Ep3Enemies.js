@@ -31,6 +31,7 @@ export class Ep3BaseEnemy {
     this.sprite.body.setSize(14, 12);
     this.sprite.body.setOffset(9, 17);
     if (opts.scale) this.sprite.setScale(opts.scale);
+    this.sprite.setDepth(100 + Math.round(y));
 
     this.hpBarGfx = scene.add.graphics().setDepth(8050);
     this.extraObjs = [];
@@ -47,6 +48,7 @@ export class Ep3BaseEnemy {
   refreshBar() {
     this.hpBarGfx.clear();
     if (!this.alive) return;
+    if (this.sprite?.active) this.sprite.setDepth(100 + Math.round(this.sprite.y));
     if (this.hp < this.maxHp || this.isBoss) {
       const bw = this.isBoss ? 56 : 26;
       const top = this.isBoss ? 40 : 28;
