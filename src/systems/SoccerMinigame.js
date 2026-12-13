@@ -121,7 +121,7 @@ export const SoccerMinigame = {
 
       const refreshScore = () => {
         const secs = Math.max(0, Math.ceil(remainingMs / 1000));
-        scoreTxt.setText(`ESQUADRÃO LIMA ${scoreHome} x ${scoreAway} TURMA B`);
+        scoreTxt.setText(`ESQUADRÃO DZ ${scoreHome} x ${scoreAway} TURMA B`);
         clockTxt.setText(`PELADA NO SESC — ${secs}s`);
       };
       refreshScore();
@@ -170,7 +170,7 @@ export const SoccerMinigame = {
           return;
         }
 
-        // Movimento de Marcelo Lima
+        // Movimento de Dz
         let vx = 0;
         let vy = 0;
         if (keys.left.isDown || keys.a.isDown) vx -= 1;

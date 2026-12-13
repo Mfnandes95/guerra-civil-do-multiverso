@@ -12,8 +12,8 @@ export const EP1_CHARACTERS = [
   {
     numId: 1,
     id: 'marcelo_lima',
-    name: 'Marcelo Lima',
-    shortName: 'M. Lima',
+    name: 'Dz',
+    shortName: 'Dz',
     age: 20,
     roleTitle: 'Protagonista / Equilibrado',
     title: 'O Desenhista',

@@ -34,10 +34,10 @@ export const ARCHITECT_DOCUMENTS = {
     id: 'd1',
     num: 1,
     title: 'Doc. 1 — Protocolo de Colheita',
-    location: 'Casa da Variante de Lima (Bairro Norte)',
+    location: 'Casa da Variante do Dz (Bairro Norte)',
     body:
       'FASE 1: ESTASE TEMPORAL. Congelar os habitantes mantém a assinatura vital ativa sem gerar resistência. ' +
-      'A variante local de Marcelo Lima mostrou imunidade parcial e foi arquivada como rascunho descartado.',
+      'A variante local do Dz mostrou imunidade parcial e foi arquivada como rascunho descartado.',
   },
   d2: {
     id: 'd2',

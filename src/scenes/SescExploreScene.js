@@ -160,7 +160,7 @@ export class SescExploreScene extends Phaser.Scene {
       AudioSystem.stopMusic();
     });
 
-    // Inicia Cena 1 (Abertura Cósmica de O Vigia) + Cena 2 (Lima no Banco + Tutorial de O Vigia)
+    // Inicia Cena 1 (Abertura Cósmica de O Vigia) + Cena 2 (Dz no Banco + Tutorial de O Vigia)
     const fl = this.saveState.flags || {};
     if (!fl.prologueOpeningSeen && startMap === 'sesc_patio_central') {
       this.time.delayedCall(220, async () => {
@@ -595,7 +595,7 @@ export class SescExploreScene extends Phaser.Scene {
 
     // 2. Missões Secundárias do Ato III (após Cena 6)
     if (flags.cena6SkirmishDone) {
-      // Missão Secundária 1: 3 Páginas Rasgadas do Caderno de Lima
+      // Missão Secundária 1: 3 Páginas Rasgadas do Caderno do Dz
       if (mapData.id === 'sesc_norte_jardim' && !(flags.paginasCaderno || []).includes('patio_norte')) {
         this.spawnInteractableProp({
           id: 'pagina_patio_norte',

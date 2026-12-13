@@ -758,7 +758,7 @@ export class PlayerEp2 {
     if (now < this.invulnerableUntil) return 'invuln';
 
     const hero = this.getActiveHero();
-    // Parry exato de Lima [1] ou Boleto [8] contra investidas corpo a corpo (ex: General Vex)
+    // Parry exato de Dz [1] ou Boleto [8] contra investidas corpo a corpo (ex: General Vex)
     if (this.isParryActive(now) && (hero.id === 'lima' || hero.id === 'boleto')) {
       AudioSystem.playParry(this.scene);
       this.party.addEnergy(16);

@@ -596,7 +596,7 @@ export class MiniBoss_Prefeito extends Ep2BaseEnemy {
       if (time >= this.attackUntil) {
         this.attackState = 'IDLE';
         this.nextPatternAt = time + 2300;
-        // Dispara 3 orbes lentos (fáceis de refletir com Boleto [8]+[V] ou Lima [1]+[V]!)
+        // Dispara 3 orbes lentos (fáceis de refletir com Boleto [8]+[V] ou Dz [1]+[V]!)
         this.shootPlasma(player, 128, 12, PALETTE.BRIGHT_PURPLE, 0);
         this.shootPlasma(player, 122, 11, PALETTE.BRIGHT_PURPLE, 0.36);
         this.shootPlasma(player, 122, 11, PALETTE.BRIGHT_PURPLE, -0.36);

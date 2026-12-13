@@ -14,7 +14,7 @@ function d(speaker, portrait, color, text) {
 // TRANSIÇÃO CAPÍTULO 2 -> CAPÍTULO 3 (PARTE 1)
 // =============================================================================
 export const TRANSICAO_CAP2_CAP3 = [
-  d('NARRADOR (V.O.)', PORTRAITS.SISTEMA, PALETTE.CREAM, 'Enquanto Marcelo Vitor selava seu pacto no segundo andar do Bloco B e Lima sangrava no pátio...'),
+  d('NARRADOR (V.O.)', PORTRAITS.SISTEMA, PALETTE.CREAM, 'Enquanto Marcelo Vitor selava seu pacto no segundo andar do Bloco B e Dz sangrava no pátio...'),
   d('NARRADOR (V.O.)', PORTRAITS.SISTEMA, PALETTE.CREAM, 'Marcelo Alves buscou abrigo no único lugar onde sempre encontrou respostas.'),
   d('NARRADOR (V.O.)', PORTRAITS.SISTEMA, PALETTE.CREAM, 'O problema é que, quando o céu rasga, até o silêncio aprende a gritar.'),
 ];
@@ -49,7 +49,7 @@ export const C3P1_DEMONIO_FASE1_BARK = [
 
 export const C3P1_DEMONIO_FASE2 = [
   d('DEMÔNIO DA DÚVIDA', PORTRAITS.ARQUITETO, PALETTE.BRIGHT_RED, 'Bela frase de efeito! Vamos ver se ela aguenta quando você ouvir a verdade da boca de quem você ama!'),
-  d('Ilusão de Lima', PORTRAITS.LIMA, PALETTE.NEON_VIOLET, 'Qual é, Alves? A gente só te chama porque dá pena deixar o esquisito da igreja sobrando!'),
+  d('Ilusão do Dz', PORTRAITS.LIMA, PALETTE.NEON_VIOLET, 'Qual é, Alves? A gente só te chama porque dá pena deixar o esquisito da igreja sobrando!'),
   d('Ilusão de Marcos', PORTRAITS.MARCOS, PALETTE.NEON_VIOLET, 'Na moral, você só atrapalha. A gente lutando lá fora e você ajoelhado falando sozinho? Patético!'),
   d('Ilusão de Felipe', PORTRAITS.FELIPE, PALETTE.NEON_VIOLET, 'Quando o bicho pega, você corre pra rezar em vez de ajudar! Covarde!'),
   d('Ilusão de Vitor', PORTRAITS.VITOR, PALETTE.NEON_VIOLET, 'Eu tenho poder de verdade agora. Você não passa de um peso morto, Alves. Sempre foi.'),
@@ -92,13 +92,13 @@ export const TRANSICAO_P1_P2 = [
 // =============================================================================
 export const C3P2_ABERTURA_PATIO = [
   d('Marcelo Vitor', PORTRAITS.VITOR, PALETTE.NEON_VIOLET, 'Eu... eu consigo ver tudo... cada linha... cada universo...'),
-  d('Marcelo Lima', PORTRAITS.LIMA, PALETTE.CYAN, 'Mas que porra é essa no céu?!'),
+  d('Dz', PORTRAITS.LIMA, PALETTE.CYAN, 'Mas que porra é essa no céu?!'),
   d('Andrey', PORTRAITS.ANDREY, PALETTE.SKY_HORIZON, 'É uma incursão! Dois universos colidindo no mesmo ponto! Se aquela fenda estabilizar, a Terra vai pro saco!'),
   d('Marcelo Alves', PORTRAITS.ALVES, PALETTE.BRIGHT_GOLD, 'É o Vitor! O grimório tá usando ele como antena! A gente precisa tirar aquele livro dele agora!'),
   d('GENERAL AURISDETE', PORTRAITS.ARQUITETO, PALETTE.BRIGHT_RED, 'Pelos decretos do Supremo Tirano Medeiros! Este mundo agora pertence à Coroa de Santina! Matem qualquer um que resistir!'),
   d('Felipe', PORTRAITS.FELIPE, PALETTE.SKY_HORIZON, 'Gente... eu acho que a gente não vai chegar na aula de amanhã, né?'),
   d('Marcos', PORTRAITS.MARCOS, PALETTE.BRIGHT_GREEN, 'Foco, caralho! Se a gente morrer aqui, ninguém vai saber o que aconteceu! Vamos abrir caminho pro Alves chegar no Vitor!'),
-  d('Sistema — Troca de Heróis', PORTRAITS.SISTEMA, PALETTE.BRIGHT_GOLD, 'Troque de herói com [1]Lima [2]Alves [3]Andrey [4]Marcos [5]Felipe (ou [Q])! [Z]Atq [X]Especial [C]Esq/Cura [R]Sinergia!'),
+  d('Sistema — Troca de Heróis', PORTRAITS.SISTEMA, PALETTE.BRIGHT_GOLD, 'Troque de herói com [1]Dz [2]Alves [3]Andrey [4]Marcos [5]Felipe (ou [Q])! [Z]Atq [X]Especial [C]Esq/Cura [R]Sinergia!'),
 ];
 
 export const C3P2_ONDA1_BARK = [
@@ -108,7 +108,7 @@ export const C3P2_ONDA1_BARK = [
 
 export const C3P2_ONDA2_INTRO = [
   d('Andrey', PORTRAITS.ANDREY, PALETTE.SKY_HORIZON, 'Eles fecharam uma falange com escudos de plasma! Ataque frontal não vai furar isso!'),
-  d('Marcelo Lima', PORTRAITS.LIMA, PALETTE.CYAN, 'Rampa de tinta pronta! Vai, Marcos!'),
+  d('Dz', PORTRAITS.LIMA, PALETTE.CYAN, 'Rampa de tinta pronta! Vai, Marcos!'),
   d('Marcos', PORTRAITS.MARCOS, PALETTE.BRIGHT_GREEN, 'Segura essa bomba, seus filhos da puta!'),
 ];
 
@@ -124,7 +124,7 @@ export const C3P2_DILEMA_MORAL = {
 
 export const C3P2_AURISDETE_INTRO = [
   d('GENERAL AURISDETE', PORTRAITS.ARQUITETO, PALETTE.BRIGHT_RED, 'Impressionante para um bando de crianças assustadas. Mas brinquedos quebram rápido quando encontram aço de verdade!'),
-  d('Marcelo Lima', PORTRAITS.LIMA, PALETTE.CYAN, 'Você fala demais pra quem veio invadir o quintal dos outros.'),
+  d('Dz', PORTRAITS.LIMA, PALETTE.CYAN, 'Você fala demais pra quem veio invadir o quintal dos outros.'),
   d('GENERAL AURISDETE', PORTRAITS.ARQUITETO, PALETTE.BRIGHT_RED, 'Quintal? Este mundo é uma falha geográfica! Medeiros vai construir um império sobre as cinzas de vocês!'),
   d('Marcelo Alves', PORTRAITS.ALVES, PALETTE.BRIGHT_GOLD, 'Você não vai encostar um dedo nessa cidade!'),
 ];
@@ -136,12 +136,12 @@ export const C3P2_AURISDETE_FASE2 = [
 
 export const C3P2_AURISDETE_FASE3 = [
   d('GENERAL AURISDETE', PORTRAITS.ARQUITETO, PALETTE.BRIGHT_RED, 'CHEGA! VOU ESMAGAR TODOS VOCÊS DE UMA VEZ!'),
-  d('Marcelo Lima', PORTRAITS.LIMA, PALETTE.CYAN, 'Agora, galera! Aperta [R / RT] pra Sinergia de Equipe!!'),
+  d('Dz', PORTRAITS.LIMA, PALETTE.CYAN, 'Agora, galera! Aperta [R / RT] pra Sinergia de Equipe!!'),
 ];
 
 export const C3P2_AURISDETE_DERROTA = [
   d('GENERAL AURISDETE', PORTRAITS.ARQUITETO, PALETTE.BRIGHT_RED, 'Como... como moleques sem treino... têm tanto poder?!'),
-  d('Marcelo Lima', PORTRAITS.LIMA, PALETTE.CYAN, 'Porque a gente não tá lutando por um tirano, seu merda. A gente tá lutando um pelo outro!'),
+  d('Dz', PORTRAITS.LIMA, PALETTE.CYAN, 'Porque a gente não tá lutando por um tirano, seu merda. A gente tá lutando um pelo outro!'),
 ];
 
 export const C3P2_RESGATE_VITOR_TWIST = [
@@ -149,7 +149,7 @@ export const C3P2_RESGATE_VITOR_TWIST = [
   d('Marcelo Vitor', PORTRAITS.VITOR, PALETTE.NEON_VIOLET, 'Eu não consigo... Alves... ele tá na minha cabeça... eu sou fraco sem ele...'),
   d('Marcelo Alves', PORTRAITS.ALVES, PALETTE.BRIGHT_GOLD, 'Você não é fraco, porra! Você é meu irmão! Lembra de quem você é!'),
   d('GENERAL AURISDETE', PORTRAITS.ARQUITETO, PALETTE.BRIGHT_RED, 'Hahahaha! Vocês acham que venceram?! Aquele garoto... o rosto dele... O SUPREMO TIRANO MEDEIROS TEM O MESMO ROSTO QUE VOCÊ!'),
-  d('Marcelo Lima', PORTRAITS.LIMA, PALETTE.CYAN, '...O quê?! Que porra ele tá falando?!'),
+  d('Dz', PORTRAITS.LIMA, PALETTE.CYAN, '...O quê?! Que porra ele tá falando?!'),
   d('GENERAL AURISDETE', PORTRAITS.ARQUITETO, PALETTE.BRIGHT_RED, 'Medeiros não é estrangeiro! Ele é uma variante! É o que acontece quando um de vocês para de ter pena! Nos vemos na guerra!'),
 ];
 
@@ -169,7 +169,7 @@ export const C3P2_RESCALDO_E_FINAL = [
   d('Felipe', PORTRAITS.FELIPE, PALETTE.SKY_HORIZON, 'Pelo menos a prova de matemática de amanhã foi cancelada, né?'),
   d('Andrey', PORTRAITS.ANDREY, PALETTE.SKY_HORIZON, 'Não é só o Sesc. As redes caíram na cidade inteira. O mundo inteiro acabou de descobrir que a realidade quebrou.'),
   d('Marcelo Alves', PORTRAITS.ALVES, PALETTE.BRIGHT_GOLD, 'Amanhã a gente se reúne no galpão antigo perto da estação. Vamos treinar e preparar a defesa dessa cidade.'),
-  d('Marcelo Lima', PORTRAITS.LIMA, PALETTE.CYAN, 'Um futuro melhor. A gente ainda vai desenhar isso.'),
+  d('Dz', PORTRAITS.LIMA, PALETTE.CYAN, 'Um futuro melhor. A gente ainda vai desenhar isso.'),
 ];
 
 export const C3P2_POS_CREDITOS_MEDEIROS = [

@@ -147,7 +147,7 @@ export const Cap1QuestController = {
       const choice = await DialogSystem.askChoice(
         scene,
         {
-          speaker: 'Marcelo Lima',
+          speaker: 'Dz',
           portraitSheet: 'portraits_ep1',
           portrait: EP1_PORTRAITS.LIMA,
           color: PALETTE.CYAN,
@@ -245,7 +245,7 @@ export const Cap1QuestController = {
     scene.saveState.chapter = 1;
     scene.saveState.chapterName = 'Cap. 1 — O Despertar das Armas';
 
-    // UnlockCharacter(1): Marcelo Lima desperta o Caderno de Desenhos & Espada/Escudo de Grafite!
+    // UnlockCharacter(1): Dz desperta o Caderno de Desenhos & Espada/Escudo de Grafite!
     SaveSystem.unlockEp1Character(1);
     scene.player.unlockCharacter(1);
 
@@ -828,7 +828,7 @@ export const Cap1QuestController = {
   // Momento Clímax da Fase 3: Barra de Ultimate Coletiva enche -> Comando Final de O Vigia!
   onBossReadyForUltimate(scene) {
     scene.player.ultimate = 100;
-    // Alterna automaticamente ou permite Lima finalizar com o Dragaozinho!
+    // Alterna automaticamente ou permite Dz finalizar com o Dragaozinho!
     if (scene.player.activeCharNum !== 1 && scene.player.activeCharNum !== 8) {
       scene.player.switchCharacter(1);
     }
@@ -840,7 +840,7 @@ export const Cap1QuestController = {
     if (scene.activeEncounter?.id === 'final_boss_fragmento') {
       UIBuilder.showToast(
         scene,
-        'Lima: "A gente não vai deixar você apagar a nossa história! Vai, Dragaozinho!"',
+        'Dz: "A gente não vai deixar você apagar a nossa história! Vai, Dragaozinho!"',
         PALETTE.CYAN,
         42
       );

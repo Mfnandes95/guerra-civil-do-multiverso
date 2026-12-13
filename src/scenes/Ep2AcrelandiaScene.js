@@ -518,7 +518,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       callback: () => this.cameras.main.shake(200, 0.0045),
     });
 
-    // Instancia todos os 7 heróis no pátio do Sesc em colapso (com Marcelo Lima usando a skin oficial!)
+    // Instancia todos os 7 heróis no pátio do Sesc em colapso (com Dz usando a skin oficial!)
     const castSpecs = [
       { id: 'lima', key: 'marcelo_lima', x: 184, y: 152, dir: 'up' },
       { id: 'acerola', key: 'hero_acerola', x: 146, y: 144, dir: 'up' },
@@ -614,7 +614,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     alvesShield.setVisible(false);
     await leapIntoPortal(actors.alves);
 
-    // Marcelo Lima (skin oficial) avança, olha uma última vez para o Sesc e salta no portal!
+    // Dz (skin oficial) avança, olha uma última vez para o Sesc e salta no portal!
     await CutsceneSystem.moveActor(this, actors.lima.spr, portalX, portalY + 42, 85, 'marcelo_lima');
     if (this.anims.exists('marcelo_lima_down_idle')) actors.lima.spr.play('marcelo_lima_down_idle');
     await this.watcher.playDialogue(EP2_PROLOGO_SALTO_LIMA);

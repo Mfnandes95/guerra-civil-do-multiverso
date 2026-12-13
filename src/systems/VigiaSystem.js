@@ -42,7 +42,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
     hint: '[E] ou Mover p/ fechar',
     lines: [
-      'Este é Marcelo Lima. Criativo, observador e o coração deste grupo. No momento, ele é apenas um estudante comum com um lápis na mão.',
+      'Este é Dz. Criativo, observador e o coração deste grupo. No momento, ele é apenas um estudante comum com um lápis na mão.',
       'Use as setas ou WASD para caminhar pelo Sesc. Segure Shift para correr e pressione E ou Enter para interagir. Vá falar com seus amigos — aproveite a paz enquanto ela dura.',
     ],
   },
@@ -61,7 +61,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'KeyZ', 'KeyX', 'KeyC', 'KeyV'],
     hint: '[E] ou [Z/X/C/V] p/ lutar',
     lines: [
-      'Preste atenção, viajante. A imaginação de Lima tornou-se sua lâmina. Domine os fundamentos:\n- Z: Combo leve (3 golpes)\n- X: Golpe pesado (quebra guarda)\n- C: Esquiva (0.25s invencível)\n- V: Escudo de Papel (Parry 0.2s)',
+      'Preste atenção, viajante. A imaginação de Dz tornou-se sua lâmina. Domine os fundamentos:\n- Z: Combo leve (3 golpes)\n- X: Golpe pesado (quebra guarda)\n- C: Esquiva (0.25s invencível)\n- V: Escudo de Papel (Parry 0.2s)',
     ],
   },
   unlock_acerola: {
@@ -129,7 +129,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'],
     hint: '[E] Iniciar Batalha',
     lines: [
-      'Chegou a hora do teste final deste capítulo. Alterne entre os sete personagens [1-7]:\n- Acerola e Alves: quebram guarda frontal.\n- Andrey, Marya e Mv: ataque à distância e paralisia.\n- Jason: gera caos e Lima finaliza com combos!',
+      'Chegou a hora do teste final deste capítulo. Alterne entre os sete personagens [1-7]:\n- Acerola e Alves: quebram guarda frontal.\n- Andrey, Marya e Mv: ataque à distância e paralisia.\n- Jason: gera caos e Dz finaliza com combos!',
     ],
   },
   comando_final_ult: {
@@ -138,7 +138,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyR', 'KeyE', 'Enter', 'Space'],
     hint: 'Pressione [R] Ultimate!',
     lines: [
-      'A união deles despertou a centelha máxima! Pressione R para liberar a Ultimate de Marcelo Lima!',
+      'A união deles despertou a centelha máxima! Pressione R para liberar a Ultimate de Dz!',
     ],
   },
   ng_plus_vigia: {

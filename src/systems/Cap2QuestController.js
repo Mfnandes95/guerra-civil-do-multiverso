@@ -102,7 +102,7 @@ export class Cap2QuestController {
       list.push(
         { id: 'mem_esfera_1', type: 'memory_orb', memoryId: 'memoria_1', frame: 15, tint: PALETTE.BRIGHT_RED, x: 124, y: 184, prompt: '[E] Esfera Vermelha (7 Anos)' },
         { id: 'mem_esfera_2', type: 'memory_orb', memoryId: 'memoria_2', frame: 15, tint: PALETTE.CYAN, x: 192, y: 174, prompt: '[E] Esfera Azul (A Final)' },
-        { id: 'mem_esfera_3', type: 'memory_orb', memoryId: 'memoria_3', frame: 15, tint: PALETTE.NEON_VIOLET, x: 260, y: 184, prompt: '[E] Esfera Negra (Lima)' }
+        { id: 'mem_esfera_3', type: 'memory_orb', memoryId: 'memoria_3', frame: 15, tint: PALETTE.NEON_VIOLET, x: 260, y: 184, prompt: '[E] Esfera Negra (Dz)' }
       );
     }
 
@@ -518,7 +518,7 @@ export class Cap2QuestController {
     const descMap = {
       memoria_1: { title: 'ESFERA VERMELHA (7 ANOS)', bonus: '+20% Dano | Custo: -15% HP Máx.' },
       memoria_2: { title: 'ESFERA AZUL (A FINAL)', bonus: '-25% Recarga | Custo: +15% Dano Sofrido' },
-      memoria_3: { title: 'ESFERA NEGRA (BANCO DO SESC)', bonus: '+25% Roubo Vida | Custo: Frieza c/ Lima' },
+      memoria_3: { title: 'ESFERA NEGRA (BANCO DO SESC)', bonus: '+25% Roubo Vida | Custo: Frieza c/ Dz' },
     };
     const info = descMap[memoryId];
 

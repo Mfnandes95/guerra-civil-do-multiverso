@@ -16,233 +16,420 @@ function createPixelSprite(scene, key, drawFn, size = 32) {
   tex.refresh();
 }
 
-function drawHumanoidBase(ctx, cfg) {
-  // Contorno / corpo estilo SNES 32x32
-  // Pernas
-  ctx.fillStyle = cfg.pants || '#1b1d2e';
-  ctx.fillRect(11, 21, 4, 8);
-  ctx.fillRect(17, 21, 4, 8);
-  // Botas
-  ctx.fillStyle = cfg.boots || '#111320';
-  ctx.fillRect(10, 27, 5, 3);
-  ctx.fillRect(17, 27, 5, 3);
-  // Torso
-  ctx.fillStyle = cfg.suit || '#2a2255';
-  ctx.fillRect(9, 12, 14, 10);
-  // Detalhe peitoral / emblema aranha ou energia
-  ctx.fillStyle = cfg.emblem || '#ff3355';
-  ctx.fillRect(13, 14, 6, 4);
-  ctx.fillRect(11, 15, 2, 2);
-  ctx.fillRect(19, 15, 2, 2);
-  // Braços
-  ctx.fillStyle = cfg.arms || cfg.suit || '#2a2255';
-  ctx.fillRect(6, 13, 3, 8);
-  ctx.fillRect(23, 13, 3, 8);
-  // Cabeça / máscara
-  ctx.fillStyle = cfg.head || cfg.suit || '#2a2255';
-  ctx.fillRect(10, 4, 12, 9);
-  // Olhos / visor estilo aranha
-  ctx.fillStyle = cfg.eyes || '#ffffff';
-  ctx.fillRect(11, 7, 4, 3);
-  ctx.fillRect(17, 7, 4, 3);
-  ctx.fillStyle = '#0f0e17';
-  ctx.fillRect(12, 8, 1, 1);
-  ctx.fillRect(19, 8, 1, 1);
+const OUTLINE = '#131024';
+
+function px(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function drawSpiderHeroBase(ctx, cfg) {
+  const suit = cfg.suit || '#2a2255';
+  const suitHi = cfg.suitHi || suit;
+  const suitShade = cfg.suitShade || '#171230';
+  const pants = cfg.pants || '#1b1d2e';
+  const pantsShade = cfg.pantsShade || '#101220';
+  const boots = cfg.boots || '#111320';
+  const bootTrim = cfg.bootTrim || cfg.emblem || '#ff3355';
+  const arms = cfg.arms || suit;
+  const head = cfg.head || suit;
+  const headHi = cfg.headHi || suitHi;
+  const emblem = cfg.emblem || '#ff3355';
+  const eyes = cfg.eyes || '#ffffff';
+  const eyeRim = cfg.eyeRim || OUTLINE;
+
+  // Sombra elíptica no chão
+  px(ctx, 8, 28, 16, 3, 'rgba(10, 8, 22, 0.42)');
+
+  // Camada traseira (capas, asas, braços mecânicos, auras)
+  if (cfg.backExtra) cfg.backExtra(ctx);
+
+  // Pernas atléticas com sombreamento e botas estilizadas
+  px(ctx, 10, 21, 5, 9, OUTLINE);
+  px(ctx, 17, 21, 5, 9, OUTLINE);
+  px(ctx, 11, 21, 3, 5, pants);
+  px(ctx, 11, 21, 1, 5, pantsShade);
+  px(ctx, 18, 21, 3, 5, pants);
+  px(ctx, 20, 21, 1, 5, pantsShade);
+  // Botas com cano e detalhe
+  px(ctx, 9, 26, 6, 4, OUTLINE);
+  px(ctx, 17, 26, 6, 4, OUTLINE);
+  px(ctx, 10, 27, 4, 2, boots);
+  px(ctx, 18, 27, 4, 2, boots);
+  px(ctx, 11, 26, 3, 1, bootTrim);
+  px(ctx, 18, 26, 3, 1, bootTrim);
+
+  // Torso heroico (ombros mais largos, cintura afunilada)
+  px(ctx, 8, 12, 16, 10, OUTLINE);
+  px(ctx, 9, 13, 14, 8, suit);
+  // Sombreamento lateral e destaque peitoral
+  px(ctx, 9, 13, 2, 8, suitShade);
+  px(ctx, 21, 13, 2, 8, suitShade);
+  px(ctx, 11, 13, 10, 2, suitHi);
+  // Cinto tático
+  px(ctx, 9, 19, 14, 2, cfg.belt || suitShade);
+  px(ctx, 14, 19, 4, 2, emblem);
+
+  // Emblema Aranha estilizado no peito
+  px(ctx, 14, 14, 4, 4, emblem);
+  px(ctx, 12, 14, 2, 1, emblem);
+  px(ctx, 18, 14, 2, 1, emblem);
+  px(ctx, 11, 16, 3, 1, emblem);
+  px(ctx, 18, 16, 3, 1, emblem);
+  px(ctx, 12, 17, 2, 1, emblem);
+  px(ctx, 18, 17, 2, 1, emblem);
+
+  // Braços articulados com luvas/ombreiras
+  px(ctx, 5, 13, 4, 9, OUTLINE);
+  px(ctx, 23, 13, 4, 9, OUTLINE);
+  px(ctx, 6, 14, 2, 4, arms);
+  px(ctx, 24, 14, 2, 4, arms);
+  px(ctx, 6, 18, 2, 3, cfg.gloves || bootTrim);
+  px(ctx, 24, 18, 2, 3, cfg.gloves || bootTrim);
+
+  // Cabeça / Máscara Aranha arredondada
+  px(ctx, 10, 2, 12, 1, OUTLINE);
+  px(ctx, 9, 3, 14, 9, OUTLINE);
+  px(ctx, 10, 12, 12, 1, OUTLINE);
+  px(ctx, 10, 3, 12, 9, head);
+  px(ctx, 11, 3, 10, 2, headHi);
+  px(ctx, 10, 10, 12, 2, suitShade);
+
+  // Orelhinhas de gato opcionais (para Dz-Aranha)
+  if (cfg.catEars) {
+    px(ctx, 9, 0, 4, 4, OUTLINE);
+    px(ctx, 19, 0, 4, 4, OUTLINE);
+    px(ctx, 10, 1, 2, 3, headHi);
+    px(ctx, 20, 1, 2, 3, headHi);
+    px(ctx, 11, 2, 1, 1, emblem);
+    px(ctx, 20, 2, 1, 1, emblem);
+  }
+
+  // Lentes angulares estilo Aranhaverso (contorno escuro + lente brilhante inclinada)
+  px(ctx, 10, 6, 5, 4, eyeRim);
+  px(ctx, 17, 6, 5, 4, eyeRim);
+  // Lente esquerda inclinada
+  px(ctx, 11, 7, 3, 2, eyes);
+  px(ctx, 11, 6, 2, 1, eyes);
+  // Lente direita inclinada
+  px(ctx, 18, 7, 3, 2, eyes);
+  px(ctx, 19, 6, 2, 1, eyes);
+  // Reflexo branco nas lentes
+  px(ctx, 11, 7, 1, 1, '#ffffff');
+  px(ctx, 20, 7, 1, 1, '#ffffff');
 
   if (cfg.extra) cfg.extra(ctx);
 }
 
 export const AranhaversoRenderer = {
   ensureEp3Sprites(scene) {
-    // 1. Patrulha de Aranhas (guardas stealth)
+    // 1. Patrulha de Aranhas (guardas stealth táticos)
     createPixelSprite(scene, 'ep3_patrulha', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#2a183b',
+      drawSpiderHeroBase(ctx, {
+        suit: '#2e1a42',
+        suitHi: '#4a2b69',
+        suitShade: '#190d26',
         pants: '#1a1026',
+        boots: '#110b1a',
+        bootTrim: '#ff3b5c',
         emblem: '#ff3b5c',
-        head: '#231333',
+        head: '#261438',
+        headHi: '#3d2259',
         eyes: '#ff4d5a',
+        extra: (c) => {
+          // Ombreiras táticas e visor de patrulha
+          px(c, 7, 12, 3, 2, '#5c3b7a');
+          px(c, 22, 12, 3, 2, '#5c3b7a');
+          px(c, 15, 5, 2, 1, '#ff3b5c');
+        },
       });
     });
 
     // 2. Aranha-2099
     createPixelSprite(scene, 'ep3_aranha_2099', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#182b6e',
-        pants: '#101d4a',
+      drawSpiderHeroBase(ctx, {
+        suit: '#18307a',
+        suitHi: '#2c52bd',
+        suitShade: '#0d1b4a',
+        pants: '#102054',
+        boots: '#0c1538',
+        bootTrim: '#ff2b4a',
         emblem: '#ff2b4a',
-        head: '#182b6e',
+        head: '#18307a',
+        headHi: '#2c52bd',
         eyes: '#ff4055',
+        backExtra: (c) => {
+          // Capa de teia laser translúcida vermelha nas costas
+          px(c, 2, 11, 5, 14, 'rgba(255, 43, 74, 0.55)');
+          px(c, 25, 11, 5, 14, 'rgba(255, 43, 74, 0.55)');
+          px(c, 3, 12, 3, 12, 'rgba(255, 120, 140, 0.45)');
+          px(c, 26, 12, 3, 12, 'rgba(255, 120, 140, 0.45)');
+        },
         extra: (c) => {
-          // Capa de teia translúcida vermelha nas costas
-          c.fillStyle = 'rgba(255, 50, 80, 0.72)';
-          c.fillRect(4, 12, 3, 12);
-          c.fillRect(25, 12, 3, 12);
+          // Garras vermelhas nos antebraços
+          px(c, 4, 17, 2, 4, '#ff2b4a');
+          px(c, 26, 17, 2, 4, '#ff2b4a');
         },
       });
     });
 
     // 3. Aranha-Punk
     createPixelSprite(scene, 'ep3_aranha_punk', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#252638',
+      drawSpiderHeroBase(ctx, {
+        suit: '#262b42',
+        suitHi: '#3d4566',
+        suitShade: '#151829',
         pants: '#1b1d2e',
+        boots: '#1a1219',
+        bootTrim: '#ff4da6',
+        arms: '#c91e3a',
         emblem: '#ff4da6',
-        head: '#cc1f3b',
+        head: '#d4203e',
+        headHi: '#ff4d6a',
         eyes: '#ffffff',
         extra: (c) => {
-          // Moicano punk metálico
-          c.fillStyle = '#ffe14d';
-          c.fillRect(14, 0, 4, 4);
-          c.fillRect(11, 2, 2, 3);
-          c.fillRect(19, 2, 2, 3);
-          // Guitarra elétrica cruzada
-          c.fillStyle = '#ff3b5c';
-          c.fillRect(22, 16, 8, 5);
-          c.fillStyle = '#e0e6f5';
-          c.fillRect(26, 10, 2, 7);
+          // Espinhos metálicos do moicano punk
+          px(c, 14, 0, 4, 4, '#ffe14d');
+          px(c, 15, 0, 2, 2, '#ffffff');
+          px(c, 10, 1, 3, 3, '#ffe14d');
+          px(c, 19, 1, 3, 3, '#ffe14d');
+          // Tachas na jaqueta denim
+          px(c, 10, 13, 1, 1, '#e0e6f5');
+          px(c, 21, 13, 1, 1, '#e0e6f5');
+          // Guitarra elétrica estilizada
+          px(c, 22, 15, 9, 7, OUTLINE);
+          px(c, 23, 16, 7, 5, '#ff3b5c');
+          px(c, 24, 17, 3, 3, '#ffffff');
+          px(c, 26, 8, 3, 8, OUTLINE);
+          px(c, 27, 9, 1, 7, '#e0e6f5');
         },
       });
     });
 
-    // 4. [Duelo 1] LIMA-ARANHA
+    // 4. [Duelo 1] DZ-ARANHA (Variante Aranhaverso felina de Dz)
     createPixelSprite(scene, 'ep3_boss_lima_aranha', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#c9243c',
-        pants: '#1c3a8a',
+      drawSpiderHeroBase(ctx, {
+        suit: '#d12640',
+        suitHi: '#ff4d67',
+        suitShade: '#871426',
+        pants: '#1d4099',
+        pantsShade: '#112661',
+        boots: '#c9243c',
+        bootTrim: '#5ce1e6',
         emblem: '#5ce1e6',
         head: '#d92942',
-        eyes: '#e6ffff',
+        headHi: '#ff526b',
+        eyes: '#5ce1e6',
+        catEars: true,
         extra: (c) => {
-          // Teias ciano nos pulsos
-          c.fillStyle = '#5ce1e6';
-          c.fillRect(5, 19, 4, 2);
-          c.fillRect(23, 19, 4, 2);
+          // Lançadores de teia de grafite ciano nos pulsos + brilho
+          px(c, 4, 18, 5, 3, OUTLINE);
+          px(c, 5, 19, 3, 1, '#5ce1e6');
+          px(c, 23, 18, 5, 3, OUTLINE);
+          px(c, 24, 19, 3, 1, '#5ce1e6');
+          px(c, 3, 21, 2, 4, 'rgba(92, 225, 230, 0.7)');
+          px(c, 27, 21, 2, 4, 'rgba(92, 225, 230, 0.7)');
         },
       });
     });
 
-    // 5. [Duelo 2] MV-ARMADURA
+    // 5. [Duelo 2] MV-ARMADURA (Iron-Spider / Armadura Tecnológica Violeta)
     createPixelSprite(scene, 'ep3_boss_mv_armadura', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#4b2a6e',
-        pants: '#2c1942',
+      drawSpiderHeroBase(ctx, {
+        suit: '#522c7a',
+        suitHi: '#7b48b0',
+        suitShade: '#2c1545',
+        pants: '#311a4d',
+        boots: '#59637d',
+        bootTrim: '#d080ff',
         arms: '#7f8ca8',
+        gloves: '#d080ff',
         emblem: '#d080ff',
-        head: '#616882',
+        head: '#636e8a',
+        headHi: '#9ca7c2',
         eyes: '#ff4d5a',
+        backExtra: (c) => {
+          // Pernas mecânicas de Iron-Spider saindo das costas
+          px(c, 2, 5, 3, 9, OUTLINE);
+          px(c, 3, 6, 1, 7, '#d080ff');
+          px(c, 5, 11, 4, 2, '#9ca7c2');
+          px(c, 27, 5, 3, 9, OUTLINE);
+          px(c, 28, 6, 1, 7, '#d080ff');
+          px(c, 23, 11, 4, 2, '#9ca7c2');
+        },
         extra: (c) => {
-          // Ombreiras metálicas pesadas + núcleo brilhante
-          c.fillStyle = '#9ca7c2';
-          c.fillRect(5, 11, 5, 4);
-          c.fillRect(22, 11, 5, 4);
-          c.fillStyle = '#5ce1e6';
-          c.fillRect(14, 15, 4, 3);
+          // Ombreiras blindadas + reator arc-ciano no peito
+          px(c, 5, 11, 6, 4, OUTLINE);
+          px(c, 6, 12, 4, 2, '#9ca7c2');
+          px(c, 21, 11, 6, 4, OUTLINE);
+          px(c, 22, 12, 4, 2, '#9ca7c2');
+          px(c, 14, 15, 4, 3, '#5ce1e6');
+          px(c, 15, 16, 2, 1, '#ffffff');
         },
       });
     });
 
-    // 6. [Duelo 3] MARYA-ENERGIA
+    // 6. [Duelo 3] MARYA-ENERGIA (Forma de Alta Tensão Voltaica)
     createPixelSprite(scene, 'ep3_boss_marya_energia', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#103e5c',
-        pants: '#0b273b',
+      drawSpiderHeroBase(ctx, {
+        suit: '#124669',
+        suitHi: '#2475ab',
+        suitShade: '#092438',
+        pants: '#0b2940',
+        boots: '#0d3654',
+        bootTrim: '#66f0ff',
         emblem: '#66f0ff',
-        head: '#1c5d87',
+        head: '#1c6391',
+        headHi: '#42a5db',
         eyes: '#ffffff',
+        backExtra: (c) => {
+          // Aura elétrica e raios flutuantes ao redor
+          px(c, 3, 5, 3, 18, 'rgba(102, 240, 255, 0.35)');
+          px(c, 26, 5, 3, 18, 'rgba(102, 240, 255, 0.35)');
+          px(c, 9, 1, 14, 3, 'rgba(102, 240, 255, 0.5)');
+        },
         extra: (c) => {
-          // Aura elétrica pulsante
-          c.fillStyle = 'rgba(102, 240, 255, 0.78)';
-          c.fillRect(4, 6, 2, 16);
-          c.fillRect(26, 6, 2, 16);
-          c.fillRect(10, 2, 12, 2);
+          // Raios zigue-zague ciano/branco
+          px(c, 3, 8, 2, 5, '#66f0ff');
+          px(c, 4, 12, 2, 4, '#ffffff');
+          px(c, 27, 9, 2, 5, '#66f0ff');
+          px(c, 26, 13, 2, 4, '#ffffff');
+          px(c, 13, 1, 6, 1, '#ffffff');
         },
       });
     });
 
-    // 7. [Duelo 4] ALVES-ESPADA
+    // 7. [Duelo 4] ALVES-ESPADA (Paladino Dourado do Espelho)
     createPixelSprite(scene, 'ep3_boss_alves_espada', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#a35b1c',
+      drawSpiderHeroBase(ctx, {
+        suit: '#b5671f',
+        suitHi: '#f0a83a',
+        suitShade: '#69370c',
         pants: '#4a2b13',
+        boots: '#8c4c14',
+        bootTrim: '#ffe14d',
         emblem: '#ffe14d',
-        head: '#eb9f26',
+        head: '#e89d24',
+        headHi: '#ffd95e',
         eyes: '#fffce0',
+        backExtra: (c) => {
+          // Capa sagrada branca/dourada
+          px(c, 6, 13, 20, 13, OUTLINE);
+          px(c, 7, 14, 18, 11, '#f2f5fa');
+          px(c, 7, 23, 18, 2, '#ffe14d');
+        },
         extra: (c) => {
-          // Grande Espada Sagrada
-          c.fillStyle = '#ffe14d';
-          c.fillRect(26, 4, 3, 18);
-          c.fillRect(24, 17, 7, 2);
+          // Crista templária no elmo + Grande Espada Sagrada
+          px(c, 15, 0, 2, 4, '#ffe14d');
+          px(c, 25, 2, 5, 19, OUTLINE);
+          px(c, 26, 3, 3, 16, '#ffe14d');
+          px(c, 27, 4, 1, 13, '#ffffff');
+          px(c, 23, 17, 8, 3, OUTLINE);
+          px(c, 24, 18, 6, 1, '#fff3a6');
         },
       });
     });
 
-    // 8. [Duelo 5] ACEROLA-MANOPLA
+    // 8. [Duelo 5] ACEROLA-MANOPLA (Juggernaut-Aranha das Manoplas)
     createPixelSprite(scene, 'ep3_boss_acerola_manopla', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#b84214',
+      drawSpiderHeroBase(ctx, {
+        suit: '#c94716',
+        suitHi: '#ff7038',
+        suitShade: '#752508',
         pants: '#3a2218',
+        boots: '#592c17',
+        bootTrim: '#ffe14d',
         emblem: '#ffe14d',
-        head: '#d95b26',
+        head: '#e05d28',
+        headHi: '#ff8a54',
         eyes: '#ffe14d',
         extra: (c) => {
-          // Manoplas gigantes de metal/pedra
-          c.fillStyle = '#eb9f26';
-          c.fillRect(2, 16, 6, 7);
-          c.fillRect(24, 16, 6, 7);
-          c.fillStyle = '#ff4d5a';
-          c.fillRect(3, 18, 4, 3);
-          c.fillRect(25, 18, 4, 3);
+          // Manoplas colossais blindadas com núcleo incandescente
+          px(c, 1, 14, 8, 10, OUTLINE);
+          px(c, 2, 15, 6, 8, '#eb9f26');
+          px(c, 2, 15, 6, 2, '#ffe14d');
+          px(c, 3, 18, 4, 3, '#ff3b5c');
+          px(c, 4, 19, 2, 1, '#ffffff');
+
+          px(c, 23, 14, 8, 10, OUTLINE);
+          px(c, 24, 15, 6, 8, '#eb9f26');
+          px(c, 24, 15, 6, 2, '#ffe14d');
+          px(c, 25, 18, 4, 3, '#ff3b5c');
+          px(c, 26, 19, 2, 1, '#ffffff');
         },
       });
     });
 
-    // 9. [Duelo 6] JASON-HOLOGRAMA
+    // 9. [Duelo 6] JASON-HOLOGRAMA (Aranha de Luz Sólida)
     createPixelSprite(scene, 'ep3_boss_jason_holograma', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#1d7544',
-        pants: '#12472a',
+      drawSpiderHeroBase(ctx, {
+        suit: '#1d7d48',
+        suitHi: '#42cf7e',
+        suitShade: '#0e4728',
+        pants: '#124a2b',
+        boots: '#0e3620',
+        bootTrim: '#5ce1e6',
         emblem: '#9ee663',
-        head: '#299c59',
+        head: '#28a35d',
+        headHi: '#5ce1e6',
         eyes: '#5ce1e6',
         extra: (c) => {
-          // Linhas de scan holográfico
-          c.fillStyle = 'rgba(92, 225, 230, 0.5)';
-          c.fillRect(8, 10, 16, 1);
-          c.fillRect(8, 16, 16, 1);
-          c.fillRect(8, 22, 16, 1);
+          // Linhas de scan holográfico + pixels flutuantes
+          px(c, 7, 9, 18, 1, 'rgba(92, 225, 230, 0.65)');
+          px(c, 6, 15, 20, 1, 'rgba(158, 230, 99, 0.55)');
+          px(c, 8, 21, 16, 1, 'rgba(92, 225, 230, 0.65)');
+          px(c, 4, 6, 2, 2, '#5ce1e6');
+          px(c, 26, 11, 2, 2, '#9ee663');
         },
       });
     });
 
-    // 10. [Duelo 7] ANDREY-LIVRO
+    // 10. [Duelo 7] ANDREY-LIVRO (Mago-Aranha Rúnico)
     createPixelSprite(scene, 'ep3_boss_andrey_livro', (ctx) => {
-      drawHumanoidBase(ctx, {
-        suit: '#243a7a',
-        pants: '#17224d',
+      drawSpiderHeroBase(ctx, {
+        suit: '#243e85',
+        suitHi: '#4369cc',
+        suitShade: '#13214a',
+        pants: '#162452',
+        boots: '#111a3b',
+        bootTrim: '#75c4f0',
         emblem: '#75c4f0',
-        head: '#2e4c9c',
+        head: '#2d4fa6',
+        headHi: '#5580e8',
         eyes: '#ffe14d',
+        backExtra: (c) => {
+          // Manto arcano azul-real com borda dourada
+          px(c, 6, 13, 20, 13, OUTLINE);
+          px(c, 7, 14, 18, 11, '#1c2f66');
+          px(c, 7, 23, 18, 2, '#75c4f0');
+        },
         extra: (c) => {
-          // Grimório flutuante ao lado
-          c.fillStyle = '#9b4dcc';
-          c.fillRect(24, 8, 7, 9);
-          c.fillStyle = '#ffe14d';
-          c.fillRect(25, 10, 5, 5);
+          // Grimório Rúnico flutuando aberto com aura violeta/dourada
+          px(c, 22, 6, 9, 11, 'rgba(208, 128, 255, 0.35)');
+          px(c, 23, 7, 8, 10, OUTLINE);
+          px(c, 24, 8, 6, 8, '#7b2cbf');
+          px(c, 25, 9, 4, 6, '#fff3c4');
+          px(c, 26, 10, 2, 1, '#ff4d5a');
+          px(c, 26, 12, 2, 1, '#5ce1e6');
         },
       });
     });
 
     // 11. Transmissor da Torre (Missão Secundária 5)
     createPixelSprite(scene, 'ep3_transmissor', (ctx) => {
-      ctx.fillStyle = '#242854';
-      ctx.fillRect(10, 14, 12, 14);
-      ctx.fillStyle = '#9b4dcc';
-      ctx.fillRect(12, 10, 8, 10);
-      ctx.fillStyle = '#ff4d5a';
-      ctx.fillRect(14, 4, 4, 8);
-      ctx.fillStyle = '#5ce1e6';
-      ctx.fillRect(13, 18, 6, 4);
+      px(ctx, 8, 27, 16, 3, 'rgba(10, 8, 22, 0.45)');
+      px(ctx, 8, 14, 16, 14, OUTLINE);
+      px(ctx, 9, 15, 14, 12, '#242854');
+      px(ctx, 10, 15, 12, 2, '#414a8a');
+      px(ctx, 11, 9, 10, 10, OUTLINE);
+      px(ctx, 12, 10, 8, 8, '#7b2cbf');
+      px(ctx, 13, 11, 6, 2, '#d080ff');
+      px(ctx, 14, 2, 4, 9, OUTLINE);
+      px(ctx, 15, 3, 2, 7, '#ff4d5a');
+      px(ctx, 14, 2, 4, 3, '#ff8090');
+      px(ctx, 12, 19, 8, 5, '#121633');
+      px(ctx, 13, 20, 6, 3, '#5ce1e6');
+      px(ctx, 14, 21, 2, 1, '#ffffff');
     });
   },
 

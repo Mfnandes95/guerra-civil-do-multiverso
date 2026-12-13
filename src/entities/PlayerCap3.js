@@ -1,7 +1,7 @@
 /**
  * PlayerCap3: Controlador Action RPG do Capítulo 3.
  * - Parte 1: Marcelo Alves (Z: Escudo Sagrado, X: Expulsão, C: Bênção, V/R: Bênção Divina)
- * - Parte 2: Troca Dinâmica entre os 5 Heróis [1..5 ou Q] (Lima, Alves, Andrey, Marcos, Felipe)
+ * - Parte 2: Troca Dinâmica entre os 5 Heróis [1..5 ou Q] (Dz, Alves, Andrey, Marcos, Felipe)
  *            + Sinergia de Equipe [R / Espaço / RT]
  */
 
@@ -11,7 +11,7 @@ import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
 
 export const CAP3_ROSTER = [
-  { id: 'lima', name: 'M. Lima', spriteKey: 'marcelo_lima', atk: 16, spd: 112, defMult: 1.0, color: PALETTE.CYAN },
+  { id: 'lima', name: 'Dz', spriteKey: 'marcelo_lima', atk: 16, spd: 112, defMult: 1.0, color: PALETTE.CYAN },
   { id: 'alves', name: 'M. Alves', spriteKey: 'npc_marcelo_alves', atk: 15, spd: 102, defMult: 0.85, color: PALETTE.BRIGHT_GOLD },
   { id: 'andrey', name: 'Andrey', spriteKey: 'npc_andrey', atk: 15, spd: 110, defMult: 1.0, color: PALETTE.SKY_HORIZON },
   { id: 'marcos', name: 'Marcos', spriteKey: 'npc_marcos', atk: 18, spd: 126, defMult: 1.0, color: PALETTE.BRIGHT_GREEN },
@@ -22,7 +22,7 @@ export class PlayerCap3 {
   constructor(scene, x, y, opts = {}) {
     this.scene = scene;
     this.part = opts.part || 1; // 1 = Alves solo | 2 = Troca 5 heróis
-    this.rosterIndex = this.part === 1 ? 1 : 0; // 1 = Alves, 0 = Lima
+    this.rosterIndex = this.part === 1 ? 1 : 0; // 1 = Alves, 0 = Dz
     this.facing = opts.facing || 'up';
 
     this.maxHp = opts.maxHp ?? 145;

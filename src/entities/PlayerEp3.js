@@ -11,7 +11,7 @@
  * - Inventário e Poções BLOQUEADOS (canUseItems = false)
  * - Troca manual (1..8 / Q) DESATIVADA
  * - Suporte a física alterada (LOW_GRAVITY, SLIPPERY_FLOOR, INVERTED_CONTROLS),
- *   plataformas de tinta (Lima), pendurar em vigas (Marya), Parry de Julgamento (Alves),
+ *   plataformas de tinta (Dz), pendurar em vigas (Marya), Parry de Julgamento (Alves),
  *   arremesso de escombros (Jason) e Argumentação Lógica (Andrey).
  */
 
@@ -44,7 +44,7 @@ export class PlayerEp3 {
     this.isGrappling = false;
 
     // Estados especiais de duelos 1v1
-    this.isElevatedUntil = 0;      // Lima em plataforma aérea de tinta / Marya pendurada em viga
+    this.isElevatedUntil = 0;      // Dz em plataforma aérea de tinta / Marya pendurada em viga
     this.hangingBeamPos = null;    // { x, y } quando Marya está na viga isolada
     this.physicsMode = 'NORMAL';   // NORMAL | LOW_GRAVITY | SLIPPERY_FLOOR | INVERTED_CONTROLS
     this._slipVx = 0;
@@ -253,7 +253,7 @@ export class PlayerEp3 {
   }
 
   /**
-   * Duelo 1 (Lima): Desenha plataforma aérea de tinta [E] para alcançar Lima-Aranha no teto.
+   * Duelo 1 (Dz): Desenha plataforma aérea de tinta [E] para alcançar Dz-Aranha no teto.
    */
   summonInkPlatform(now) {
     this.isElevatedUntil = now + 2600;
@@ -330,7 +330,7 @@ export class PlayerEp3 {
       }
     }
 
-    // Stun (ex: Teia do Lima-Aranha)
+    // Stun (ex: Teia do Dz-Aranha)
     if (time < this.stunnedUntil) {
       this.sprite.body.setVelocity(0, 0);
       return;
@@ -405,7 +405,7 @@ export class PlayerEp3 {
       this.playAnim('idle');
     }
 
-    // Visual elevado (Lima na plataforma de tinta / Marya na viga)
+    // Visual elevado (Dz na plataforma de tinta / Marya na viga)
     if (time < this.isElevatedUntil) {
       this.sprite.setScale(1.08);
     } else {
@@ -478,7 +478,7 @@ export class PlayerEp3 {
     const vec = this.getFacingVector();
     const dmg = Math.round(hero.atk * 1.65);
 
-    // Lima dispara Tinta Carregada (derruba Lima-Aranha do teto!)
+    // Dz dispara Tinta Carregada (derruba Dz-Aranha do teto!)
     if (hero.id === 'lima' || hero.id === 'mv' || hero.id === 'andrey') {
       this.spawnPlayerProjectile(
         projectiles,
@@ -543,7 +543,7 @@ export class PlayerEp3 {
       AudioSystem.playParry(this.scene);
       this.spawnFloatingText(hero.id === 'alves' ? 'ESCUDO DA CRUZ (PARRY)!' : 'DEFESA / PARRY!', PALETTE.BRIGHT_GOLD);
       if (hero.id === 'lima') {
-        // Lima também dispara um tiro de tinta de defesa
+        // Dz também dispara um tiro de tinta de defesa
         this.spawnPlayerProjectile(projectiles, this.getFacingVector(), 18, PALETTE.CYAN, 'charged_ink');
       }
       return;

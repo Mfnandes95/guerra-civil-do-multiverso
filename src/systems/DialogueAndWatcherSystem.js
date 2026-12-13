@@ -5,7 +5,7 @@
  * - Enriquece automaticamente cada linha de diálogo com o retrato pixel-art correto
  *   (`portraits_ep1`) e cor temática de cada personagem.
  * - Registra gatilhos automáticos de instrução e narração de O Vigia (pausados ou
- *   não-bloqueantes) para: Abertura, Bots & Estase, Poço/Corda de Lima,
+ *   não-bloqueantes) para: Abertura, Bots & Estase, Poço/Corda do Dz,
  *   Recrutamento de Boleto, Mini-Chefe Prefeito Corrompido, Fases do General Vex
  *   e Encerramento do Episódio 2.
  */
@@ -16,8 +16,8 @@ import { EP1_PORTRAITS, Ep1SpriteGenerator } from './Ep1SpriteGenerator.js';
 import { VIGIA_TUTORIALS, VigiaSystem } from './VigiaSystem.js';
 
 const SPEAKER_PROFILES = {
-  'Marcelo Lima': { portrait: EP1_PORTRAITS.LIMA, color: PALETTE.CYAN },
-  'LIMA': { portrait: EP1_PORTRAITS.LIMA, color: PALETTE.CYAN, display: 'Marcelo Lima' },
+  'Dz': { portrait: EP1_PORTRAITS.LIMA, color: PALETTE.CYAN },
+  'DZ': { portrait: EP1_PORTRAITS.LIMA, color: PALETTE.CYAN, display: 'Dz' },
   'Acerola': { portrait: EP1_PORTRAITS.ACEROLA, color: PALETTE.ORANGE },
   'ACEROLA': { portrait: EP1_PORTRAITS.ACEROLA, color: PALETTE.ORANGE, display: 'Acerola' },
   'Jason Krueger': { portrait: EP1_PORTRAITS.JASON, color: PALETTE.BRIGHT_GREEN },
@@ -47,7 +47,7 @@ const SPEAKER_PROFILES = {
   'Âncora Holográfica': { portrait: EP1_PORTRAITS.SISTEMA, color: PALETTE.CYAN },
   'Aranha-2099': { portrait: EP1_PORTRAITS.FRAGMENTO, color: PALETTE.BRIGHT_RED },
   'Aranha-Punk': { portrait: EP1_PORTRAITS.FRAGMENTO, color: 0xff4da6 },
-  'Lima-Aranha': { portrait: EP1_PORTRAITS.LIMA, color: PALETTE.BRIGHT_RED },
+  'Dz-Aranha': { portrait: EP1_PORTRAITS.LIMA, color: PALETTE.BRIGHT_RED },
   'Mv-Armadura': { portrait: EP1_PORTRAITS.MV, color: PALETTE.NEON_VIOLET },
   'Marya-Energia': { portrait: EP1_PORTRAITS.MARYA, color: 0x66f0ff },
   'Alves-Espada': { portrait: EP1_PORTRAITS.ALVES, color: PALETTE.BRIGHT_GOLD },
@@ -77,12 +77,12 @@ export const EP2_VIGIA_PRESETS = {
     ],
   },
   ep2_poco_corda: {
-    title: 'O VIGIA — PASSIVA DE LIMA',
+    title: 'O VIGIA — PASSIVA DO DZ',
     pauseAction: false,
     acceptKeys: ['KeyE', 'Enter', 'Digit1'],
     hint: '[E] Desenhar Corda',
     lines: [
-      'Fendas e abismos não detêm o desenhista! Com Marcelo Lima [1], interaja [E] na borda do Poço dos Desejos para desenhar uma corda de grafite.',
+      'Fendas e abismos não detêm o desenhista! Com Dz [1], interaja [E] na borda do Poço dos Desejos para desenhar uma corda de grafite.',
     ],
   },
   ep2_boleto_puzzle: {
@@ -129,7 +129,7 @@ export const EP2_VIGIA_PRESETS = {
     acceptKeys: ['KeyE', 'Enter'],
     hint: '[E] Enfrentar Vex',
     lines: [
-      'General Vex domina três táticas:\n• 100%-65% HP: Investidas rápidas — use Parry [V] de Lima [1] ou Boleto [8]!\n• 65%-30% HP: Invoca Criaturas das Fendas — paralise-as com Marya [4]+[V]!',
+      'General Vex domina três táticas:\n• 100%-65% HP: Investidas rápidas — use Parry [V] do Dz [1] ou Boleto [8]!\n• 65%-30% HP: Invoca Criaturas das Fendas — paralise-as com Marya [4]+[V]!',
       '• 30%-0% HP: Tornado de Plasma — carregue a barra da equipe e finalize Vex com a Ultimate Coletiva [R]!',
     ],
   },

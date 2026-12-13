@@ -87,7 +87,7 @@ export const DiceMinigame = {
         originX: 0.5,
         depth: 11804,
       });
-      const playerHpTxt = UIBuilder.createText(scene, 226 + ox, 114, 'Lima HP: 30', {
+      const playerHpTxt = UIBuilder.createText(scene, 226 + ox, 114, 'Dz HP: 30', {
         color: PALETTE.LIME,
         originX: 0.5,
         depth: 11804,
@@ -120,7 +120,7 @@ export const DiceMinigame = {
         UIBuilder.drawBar(barsGfx, 46 + ox, 106, 88, 6, busHp / 34, PALETTE.BRIGHT_RED);
         UIBuilder.drawBar(barsGfx, 182 + ox, 106, 88, 6, playerHp / 30, PALETTE.BRIGHT_GREEN);
         enemyHpTxt.setText(`Goblin Bus: ${Math.max(0, busHp)}`);
-        playerHpTxt.setText(`Lima HP: ${Math.max(0, playerHp)}`);
+        playerHpTxt.setText(`Dz HP: ${Math.max(0, playerHp)}`);
         turnTxt.setText(`RODADA ${Math.min(turn, maxTurns)} / ${maxTurns}`);
       };
       refreshBars();

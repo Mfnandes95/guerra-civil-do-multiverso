@@ -88,7 +88,7 @@ function defaultFlags() {
     prologueCompleted: false,        // Cena 4 & Cena 5 concluídas
 
     // Capítulo 1 — Ato I & Ato II (Despertar das Armas 1..7)
-    cena6SkirmishDone: false,        // Cena 6: Lima desperta Caderno & enfrenta O Fragmento
+    cena6SkirmishDone: false,        // Cena 6: Dz desperta Caderno & enfrenta O Fragmento
     acerolaUnlocked: false,          // Cena 7: Depósito de Materiais [2]
     jasonUnlocked: false,            // Cena 8: Quadra Coberta [3]
     maryaUnlocked: false,            // Cena 9: Laboratório de Informática [4]
@@ -116,7 +116,7 @@ function defaultFlags() {
 function defaultEquipment() {
   return {
     dadoSorte: false,          // +5% Crítico (Encontro 3 — Andrey)
-    lancaGrafite: false,       // Evolução do [X] de Lima (Missão Secundária 1)
+    lancaGrafite: false,       // Evolução do [X] de Dz (Missão Secundária 1)
     resenhaAbencoada: false,   // +20% Cura no Golpe da Graça de Alves (Missão Secundária 2)
     memoriaEstabilizada: false,// +25% Barra de Energia/Ultimate da equipe (Missão Secundária 3)
   };
@@ -368,7 +368,7 @@ class SaveSystemClass {
     };
 
     if (isNewGamePlus) {
-      // No New Game+, Lima e O Vigia já podem ser alternados imediatamente após o Prólogo ou já têm armas divinas disponíveis
+      // No New Game+, Dz e O Vigia já podem ser alternados imediatamente após o Prólogo ou já têm armas divinas disponíveis
       newState.party[1].unlocked = true;
       newState.party[1].has_weapon = true;
       newState.party[1].combat_enabled = true;

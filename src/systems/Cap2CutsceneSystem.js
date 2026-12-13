@@ -373,7 +373,7 @@ class Cap2CutsceneSystemClass {
   /**
    * CENA 5 — O Peso do Novo Poder:
    * Parte 1: Sala 04 (Grimório em letras douradas + reflexo sorridente no vidro).
-   * Parte 2: Pátio Central (Reencontro com Lima, Alves e Andrey adaptado à memória sacrificada).
+   * Parte 2: Pátio Central (Reencontro com Dz, Alves e Andrey adaptado à memória sacrificada).
    */
   async playCena5EndingCutscene(scene, hero, sacrificedMemory) {
     this.isPlaying = true;

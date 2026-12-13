@@ -2,7 +2,7 @@
  * Inteligência Artificial dos Inimigos, Chefe (O Fragmento em 3 Fases) e Aliados IA — Episódio 1:
  * - Ecos de Tinta: perseguem em linha reta e atacam corpo a corpo.
  * - Rascunhos Instáveis: correm até o alvo, piscam em vermelho por 1.5s e explodem em área (empurráveis com [X]).
- * - Sentinelas de Estática: disparam projéteis lentos ideais para Parry [V] de Lima.
+ * - Sentinelas de Estática: disparam projéteis lentos ideais para Parry [V] do Dz.
  * - Chefe "O Fragmento":
  *   * Ato I (Cena 6): recua ao perder 20% de HP (80% restante) e invoca Ecos de Tinta.
  *   * Ato IV (Cena 12): Fase 1 (100%-65% garras/ondas), Fase 2 (65%-30% 3 Cópias Ágeis),
@@ -50,7 +50,7 @@ export class BaseEnemy {
 
     // Status táticos aplicados pelos 7 estudantes
     this.paralyzedUntil = 0; // Marya [X]: PARALISADO por 2s
-    this.stunnedUntil = 0;   // Lima [V] Parry / Alves [X]: ATORDOADO
+    this.stunnedUntil = 0;   // Dz [V] Parry / Alves [X]: ATORDOADO
     this.defDownUntil = 0;   // Andrey [V]: Argumentação Lógica (-30% DEF por 8s)
 
     const frameSize = opts.size || 32;

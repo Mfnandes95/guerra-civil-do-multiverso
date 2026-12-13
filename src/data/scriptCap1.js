@@ -68,16 +68,16 @@ export const CENA1_VIGIA_COSMIC_2 = [
     'O VIGIA',
     EP1_PORTRAITS.VIGIA,
     0xdbeeff,
-    'Tudo começa com um caderno... e um garoto chamado Marcelo Lima.'
+    'Tudo começa com um caderno... e um garoto chamado Dz.'
   ),
 ];
 
 // =============================================================================
-// PRÓLOGO — CENA 2: INTRODUÇÃO DE MARCELO LIMA NO PÁTIO
+// PRÓLOGO — CENA 2: INTRODUÇÃO DE DZ NO PÁTIO
 // =============================================================================
 export const CENA2_LIMA_BANCO = [
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Mais um traço aqui... se eu fechar essa sombra na armadura, o desenho fica perfeito. Pena que na vida real a gente só tem prova, boleto e ônibus lotado.'
@@ -91,7 +91,7 @@ export const CENA2_LIMA_BANCO = [
 // ENCONTRO 1 — MV (Pátio Norte — Perto das Árvores)
 export const CENA3_ENCONTRO_MV = [
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'E aí, Mv. Se admirando de novo ou tá estudando alguma coisa útil?'
@@ -100,10 +100,10 @@ export const CENA3_ENCONTRO_MV = [
     'Mv',
     EP1_PORTRAITS.MV,
     PALETTE.NEON_VIOLET,
-    'Por favor, Lima. Eu não preciso estudar pra ser o melhor dessa sala, você sabe disso. Só tô dando uma olhada numa parada que eu achei na biblioteca velha.'
+    'Por favor, Dz. Eu não preciso estudar pra ser o melhor dessa sala, você sabe disso. Só tô dando uma olhada numa parada que eu achei na biblioteca velha.'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Que livro esquisito é esse? Parece que saiu de um filme de terror barato.'
@@ -112,7 +112,7 @@ export const CENA3_ENCONTRO_MV = [
     'Mv',
     EP1_PORTRAITS.MV,
     PALETTE.NEON_VIOLET,
-    'É sobre coisas maiores do que essa cidade medíocre, Lima. Sobre poder real.'
+    'É sobre coisas maiores do que essa cidade medíocre, Dz. Sobre poder real.'
   ),
   ep1Line(
     'Mv',
@@ -121,7 +121,7 @@ export const CENA3_ENCONTRO_MV = [
     'Você nunca sentiu que nasceu pra mandar no mundo em vez de ficar seguindo regras?'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Cara, eu só queria passar na matéria sem pegar recuperação. Você precisa dormir mais, Mv.'
@@ -130,7 +130,7 @@ export const CENA3_ENCONTRO_MV = [
     'Mv',
     EP1_PORTRAITS.MV,
     PALETTE.NEON_VIOLET,
-    'Continua pensando pequeno, Lima. Quando eu estiver no topo, talvez eu lembre de você.'
+    'Continua pensando pequeno, Dz. Quando eu estiver no topo, talvez eu lembre de você.'
   ),
 ];
 
@@ -146,7 +146,7 @@ export const ITEM_NOTA_RASGADA = [
 // ENCONTRO 2 — SEMINARISTA ALVES (Jardim Interno)
 export const CENA3_ENCONTRO_ALVES = [
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Fala, Seminarista! Rezando pela alma da turma antes da prova?'
@@ -161,10 +161,10 @@ export const CENA3_ENCONTRO_ALVES = [
     'Seminarista Alves',
     EP1_PORTRAITS.ALVES,
     PALETTE.BRIGHT_GOLD,
-    'Ei, Lima... você não achou o céu meio esquisito hoje não? Sei lá, desde ontem eu tô sentindo um aperto no peito. Rezei o terço ontem à noite e parecia que o quarto tava gelado.'
+    'Ei, Dz... você não achou o céu meio esquisito hoje não? Sei lá, desde ontem eu tô sentindo um aperto no peito. Rezei o terço ontem à noite e parecia que o quarto tava gelado.'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Deve ser só frente fria chegando. Ou estresse do fim do semestre.'
@@ -186,7 +186,7 @@ export const CENA3_ENCONTRO_ANDREY_INTRO = [
     'Se um pato usar calças, ele usa nas duas pernas ou só na parte de trás?'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Oi pra você também, Andrey. Tá montando campanha nova de RPG?'
@@ -195,10 +195,10 @@ export const CENA3_ENCONTRO_ANDREY_INTRO = [
     'Andrey',
     EP1_PORTRAITS.ANDREY,
     PALETTE.SKY_HORIZON,
-    'Ah! Oi, Lima! Sim! É sobre colisão de universos paralelos e um vilão chamado Arquiteto! Espera... por que você perguntou do pato?'
+    'Ah! Oi, Dz! Sim! É sobre colisão de universos paralelos e um vilão chamado Arquiteto! Espera... por que você perguntou do pato?'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Foi você que perguntou do pato, cara.'
@@ -247,16 +247,16 @@ export const CENA3_ENCONTRO_QUADRA = [
     'Acerola',
     EP1_PORTRAITS.ACEROLA,
     PALETTE.ORANGE,
-    'Cala a boca, Jason! Meu estilo de direção é arrojado, vocês que não têm reflexo! E aí, Lima! Chega mais!'
+    'Cala a boca, Jason! Meu estilo de direção é arrojado, vocês que não têm reflexo! E aí, Dz! Chega mais!'
   ),
   ep1Line(
     'Marya',
     EP1_PORTRAITS.MARYA,
     0x66f0ff,
-    'Oi, Lima. Se veio ver o Acerola passar vergonha, chegou na hora certa. É o único esporte em que ele é profissional.'
+    'Oi, Dz. Se veio ver o Acerola passar vergonha, chegou na hora certa. É o único esporte em que ele é profissional.'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Vocês não têm jeito mesmo. Vamos bater uma bola de verdade antes que escureça?'
@@ -322,7 +322,7 @@ export const CENA5_FRAGMENTO_QUEDA = [
     'MEMÓRIAS... CORROMPIDAS... PRECISO... APAGAR...'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Pessoal?! Vocês estão bem?!'
@@ -346,7 +346,7 @@ export const CENA5_FRAGMENTO_QUEDA = [
 // =============================================================================
 export const CENA6_CADERNO_VIVO = [
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Eu não sei lutar! Eu só sei desenhar!'
@@ -355,7 +355,7 @@ export const CENA6_CADERNO_VIVO = [
 
 export const CENA6_FRAGMENTO_FUGA = [
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Ele fugiu pro telhado... e aquelas sombras entraram no prédio! Preciso achar o pessoal antes que sejam cercados!'
@@ -375,7 +375,7 @@ export const CENA7_ACEROLA_INTRO = [
     'Vem, seus fantasmas de nanquim! Eu não tenho medo de morrer não, eu já reprovei duas vezes mesmo!'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Abaixa, Acerola!'
@@ -384,10 +384,10 @@ export const CENA7_ACEROLA_INTRO = [
     'Acerola',
     EP1_PORTRAITS.ACEROLA,
     PALETTE.ORANGE,
-    'Caralho, Lima! Tu virou protagonista de anime?! Arruma uma arma dessa pra mim agora!'
+    'Caralho, Dz! Tu virou protagonista de anime?! Arruma uma arma dessa pra mim agora!'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Não dá pra desenhar tudo de uma vez! Improvisa com o que tem aqui!'
@@ -427,7 +427,7 @@ export const CENA8_JASON_INTRO = [
     'Mermão! Isso aqui vira qualquer coisa que eu pensar! Olha, virou uma frigideira! Agora virou uma lança!'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Foca em transformar isso em arma de verdade, Jason!'
@@ -443,7 +443,7 @@ export const CENA9_MARYA_INTRO = [
     'Vocês realmente não têm instinto de sobrevivência. Encostam em fio desencapado e acham que vai dar bom.'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Marya! Você tá bem?!'
@@ -496,7 +496,7 @@ export const CENA11_ANDREY_INTRO = [
     'Interessante... a estrutura rúnica desse grimório segue uma lógica binária. Se eu pronunciar essa sílaba...'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Andrey! Você pegou uma arma de verdade?! Cuidado com isso!'
@@ -529,7 +529,7 @@ export const CENA11_MV_ENTRADA = [
     'Que bom que sua humildade continua intacta, Mv.'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'Não importa como você achou isso, Mv. O monstro principal tá no Pátio Central absorvendo a energia do prédio. Precisamos lutar juntos.'
@@ -538,7 +538,7 @@ export const CENA11_MV_ENTRADA = [
     'Mv',
     EP1_PORTRAITS.MV,
     PALETTE.NEON_VIOLET,
-    'Eu luto pelos meus objetivos, Lima. E por acaso, eles incluem não deixar essa criatura destruir a minha cidade. Vamos acabar logo com isso.'
+    'Eu luto pelos meus objetivos, Dz. E por acaso, eles incluem não deixar essa criatura destruir a minha cidade. Vamos acabar logo com isso.'
   ),
 ];
 
@@ -547,7 +547,7 @@ export const CENA11_MV_ENTRADA = [
 // =============================================================================
 export const MISSAO1_DRAGAOZINHO = [
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'As três páginas rasgadas se encaixaram! Olha só... o desenho daquele pequeno dragão de origami acabou de piscar pra mim!'
@@ -649,7 +649,7 @@ export const CENA12_FASE2_TRIADE = [
 
 export const CENA12_FASE3_DRAGAOZINHO = [
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'A gente não vai deixar você apagar a nossa história! Vai, Dragãozinho!'
@@ -691,7 +691,7 @@ export const CENA13_ENCERRAMENTO = [
     'Ninguém vai tomar poder nenhum sozinho, Mv. Se o Multiverso tá em guerra, a gente vai enfrentar isso como um time. Com fé e união.'
   ),
   ep1Line(
-    'Marcelo Lima',
+    'Dz',
     EP1_PORTRAITS.LIMA,
     PALETTE.CYAN,
     'O último dia no Sesc acabou. Amanhã... a gente descobre até onde vai essa toca do coelho.'
@@ -758,7 +758,7 @@ export const POS_CREDITOS_VIGIA_FINAL = [
 export const HUMOR_OBJECTS = {
   bebedouro: [
     ep1Line(
-      'Marcelo Lima',
+      'Dz',
       EP1_PORTRAITS.LIMA,
       PALETTE.CYAN,
       'Água trincando de gelada! Pelo menos o bebedouro do Sesc nunca decepciona antes do fim do semestre.'
@@ -774,7 +774,7 @@ export const HUMOR_OBJECTS = {
   ],
   maquina_salgadinhos: [
     ep1Line(
-      'Marcelo Lima',
+      'Dz',
       EP1_PORTRAITS.LIMA,
       PALETTE.CYAN,
       'Um pacote de salgadinho preso na mola B4 desde o semestre passado. Nem o Mv conseguiria destravar isso no argumento.'
@@ -782,7 +782,7 @@ export const HUMOR_OBJECTS = {
   ],
   lixeira: [
     ep1Line(
-      'Marcelo Lima',
+      'Dz',
       EP1_PORTRAITS.LIMA,
       PALETTE.CYAN,
       'Rascunhos amassados, provas antigas e copos de guaraná.'

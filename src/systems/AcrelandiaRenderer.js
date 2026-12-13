@@ -722,7 +722,7 @@ export const AcrelandiaRenderer = {
   },
 
   // =========================================================================
-  // CASA DA FAMÍLIA LIMA (VARIANTE) — INTERIOR 16-BIT
+  // CASA DA FAMÍLIA DO DZ (VARIANTE) — INTERIOR 16-BIT
   // =========================================================================
   drawCasaLimaInterior(_scene, addGfx, _objs, W, H) {
     const g = addGfx(1);

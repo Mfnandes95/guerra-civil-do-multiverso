@@ -43,7 +43,7 @@ export const EP3_CAP1_BECO_INTRO = [
     text: 'Espera aí... isso aqui não é Santina. Cadê as estátuas feias do Medeiros? Olha o tamanho desses prédios!',
   },
   {
-    speaker: 'Marcelo Lima',
+    speaker: 'Dz',
     text: 'Gente... quem são aqueles caras pulando lá em cima com teias?',
   },
   {
@@ -78,7 +78,7 @@ export const EP3_CAP1_MONITOR_NOTICIAS = [
     text: 'Não só comprou... olhem a assinatura energética desse transmissor! Tem sete assinaturas idênticas às nossas dentro daquela torre central no fim da avenida!',
   },
   {
-    speaker: 'Marcelo Lima',
+    speaker: 'Dz',
     text: 'Idênticas às nossas? Você quer dizer... variantes? Outras versões da gente, morando neste universo?',
   },
   {
@@ -93,7 +93,7 @@ export const EP3_CAP1_SIDE_MAPA = [
     text: 'Pronto! Sequência rúnica quebrada. Baixei o Mapa completo da Torre do Arquiteto e os dutos de ventilação do Setor Norte!',
   },
   {
-    speaker: 'Marcelo Lima',
+    speaker: 'Dz',
     text: 'Boa, Andrey! Agora a gente sabe exatamente por onde entrar sem alertar o Conselho.',
   },
 ];
@@ -101,14 +101,14 @@ export const EP3_CAP1_SIDE_MAPA = [
 export const EP3_CAP1_SIDE_RASTRO = [
   {
     speaker: 'O Arquiteto',
-    text: '[GRAVAÇÃO HOLOGRÁFICA] "Lima-Aranha. Os impostores originais atravessaram a malha. Elimine os sete reflexos fracos e seu universo será preservado."',
+    text: '[GRAVAÇÃO HOLOGRÁFICA] "Dz-Aranha. Os impostores originais atravessaram a malha. Elimine os sete reflexos fracos e seu universo será preservado."',
   },
   {
-    speaker: 'Lima-Aranha',
+    speaker: 'Dz-Aranha',
     text: '[GRAVAÇÃO HOLOGRÁFICA] "Entendido, Arquiteto. O Conselho das Aranhas vai preparar a Praça Central. Eles não saem daqui vivos."',
   },
   {
-    speaker: 'Marcelo Lima',
+    speaker: 'Dz',
     text: 'Ele tá usando versões nossas contra a gente... prometendo salvar o mundo deles em troca das nossas cabeças!',
   },
 ];
@@ -164,14 +164,14 @@ export const EP3_CAP2_LAB_VICTORY = [
     text: 'Mandaram bem, forasteiros... mas a festa de verdade tá lá fora na praça!',
   },
   {
-    speaker: 'Marcelo Lima',
+    speaker: 'Dz',
     text: 'Conseguimos! O elevador tá liberado — mas ele desce direto pra saída da Praça Central!',
   },
 ];
 
 export const EP3_CAP3_GAUNTLET_INTRO = [
   {
-    speaker: 'Lima-Aranha',
+    speaker: 'Dz-Aranha',
     text: 'Vocês caíram direitinho na armadilha do Arquiteto. Ele sabia que vocês viriam. E nos deu permissão para... testar quem merece existir.',
   },
   {
@@ -187,7 +187,7 @@ export const EP3_CAP3_GAUNTLET_INTRO = [
     text: 'Atenção, viajantes. Esta não é uma luta em grupo. É um julgamento. Cada um de vocês deve enfrentar o seu próprio reflexo. Sozinhos. Sem poções. Sem ajuda externa.',
   },
   {
-    speaker: 'Marcelo Lima',
+    speaker: 'Dz',
     text: 'Sozinhos? Mas... nós somos uma equipe.',
   },
   {
@@ -201,19 +201,19 @@ export const EP3_DUEL_SCRIPTS = [
     duelIndex: 0,
     heroId: 'lima',
     bossId: 'lima_aranha',
-    bossName: 'LIMA-ARANHA',
+    bossName: 'DZ-ARANHA',
     tip: 'DICA: Use [E] para desenhar plataformas aéreas de tinta ou [X]/[V] para derrubá-lo do teto!',
     intro: [
-      { speaker: 'Lima-Aranha', text: 'Eu tenho os poderes de uma aranha. Eu sou rápido. Forte. Ágil. O que você tem? Um caderno?' },
-      { speaker: 'Marcelo Lima', text: 'Eu tenho criatividade. E um lápis muito afiado.' },
+      { speaker: 'Dz-Aranha', text: 'Eu tenho os poderes de uma aranha. Eu sou rápido. Forte. Ágil. O que você tem? Um caderno?' },
+      { speaker: 'Dz', text: 'Eu tenho criatividade. E um lápis muito afiado.' },
     ],
     victory: [
-      { speaker: 'Lima-Aranha', text: 'Como... você me acertou?' },
-      { speaker: 'Marcelo Lima', text: 'Porque eu não tento ser você. Eu sou eu.' },
+      { speaker: 'Dz-Aranha', text: 'Como... você me acertou?' },
+      { speaker: 'Dz', text: 'Porque eu não tento ser você. Eu sou eu.' },
     ],
     defeat: [
-      { speaker: 'Lima-Aranha', text: 'Rápido demais para um caderno comum... mas admito: você não recuou.' },
-      { speaker: 'O Vigia', text: 'Marcelo Lima caiu em combate. O julgamento prossegue — próximo duelo!' },
+      { speaker: 'Dz-Aranha', text: 'Rápido demais para um caderno comum... mas admito: você não recuou.' },
+      { speaker: 'O Vigia', text: 'Dz caiu em combate. O julgamento prossegue — próximo duelo!' },
     ],
   },
   {
@@ -334,11 +334,11 @@ export const EP3_DUEL_SCRIPTS = [
 
 export const EP3_CENA14_RECRUTAMENTO_SACRIFICIO = [
   {
-    speaker: 'Lima-Aranha',
+    speaker: 'Dz-Aranha',
     text: 'Vocês... são os verdadeiros. O Arquiteto nos deu uma escolha. E agora... nós escolhemos vocês.',
   },
   {
-    speaker: 'Marcelo Lima',
+    speaker: 'Dz',
     text: 'Então... vamos lutar juntos. Contra o Arquiteto.',
   },
   {
@@ -358,7 +358,7 @@ export const EP3_CENA14_RECRUTAMENTO_SACRIFICIO = [
     text: 'Vão! Eu seguro eles!',
   },
   {
-    speaker: 'Marcelo Lima',
+    speaker: 'Dz',
     text: 'Boleto, não!',
   },
   {

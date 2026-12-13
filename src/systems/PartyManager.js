@@ -18,15 +18,24 @@ import { Ep1SpriteGenerator, EP1_PORTRAITS } from './Ep1SpriteGenerator.js';
 
 export const BOLETO_VISUAL_PALETTE = {
   skin: '#e8b58a',
+  skinHi: '#ffd3ad',
   skinShade: '#c28d63',
   hair: '#241b16',
-  hairSpiky: true,
+  hairHi: '#4f3c31',
+  hairStyle: 'spiky',
+  eyeColor: '#2db84d',
   shirt: '#2db84d',
+  shirtHi: '#59e077',
   shirtShade: '#1c7a32',
+  collar: '#98ff66',
+  jacketStripe: '#98ff66',
+  belt: '#1c283d',
   pants: '#26344a',
+  pantsShade: '#182233',
   shoes: '#e6c229',
+  shoeTrim: '#ffffff',
   accent: '#98ff66',
-  weaponType: 'hologram',
+  weaponType: 'elastic_rubber',
   personalityType: 'athlete',
 };
 
@@ -34,8 +43,8 @@ export const EP2_PARTY_DEFS = [
   {
     slot: 1,
     id: 'lima',
-    name: 'Marcelo Lima',
-    shortName: 'M. Lima',
+    name: 'Dz',
+    shortName: 'Dz',
     role: 'Protagonista / Equilibrado',
     weapon: 'Caderno de Desenhos (Espada, Lança e Escudo de Grafite)',
     specialName: 'Escudo de Papel (Parry)',
@@ -198,7 +207,7 @@ export const DOWN_REVIVE_MS = 30000;
 
 export class PartyManager {
   constructor(opts = {}) {
-    this.activeIndex = 0; // Começa com [1] Marcelo Lima
+    this.activeIndex = 0; // Começa com [1] Dz
     this.boletoUnlocked = Boolean(opts.boletoUnlocked);
     this.acerolaDefenseUpgrade = Boolean(opts.acerolaUpgrade);
     this.maryaElectricUpgrade = Boolean(opts.maryaUpgrade);

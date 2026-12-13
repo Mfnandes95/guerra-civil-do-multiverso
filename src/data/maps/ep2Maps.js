@@ -102,7 +102,7 @@ export const EP2_MAPS = {
       { x: 332, y: 142, w: 40, h: 34, dir: 'right', targetMap: 'ep2_igreja_abrigo', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Igreja Velha (Abrigo)' },
     ],
     interactables: [
-      { id: 'praca_poco', type: 'poco_entrada', frame: 9, x: 184, y: 138, prompt: '[E] Desenhar Corda (Lima) — Poço dos Desejos' },
+      { id: 'praca_poco', type: 'poco_entrada', frame: 9, x: 184, y: 138, prompt: '[E] Desenhar Corda (Dz) — Poço dos Desejos' },
       { id: 'civil_praca_1', type: 'civil', x: 104, y: 60, prompt: '[E] Libertar Civil (Seu Joaquim)', isJoaquim: true },
       { id: 'civil_praca_2', type: 'civil', x: 264, y: 60, prompt: '[E] Libertar Civil em Estase' },
       { id: 'civil_praca_3', type: 'civil', x: 104, y: 156, prompt: '[E] Libertar Civil em Estase' },
@@ -195,7 +195,7 @@ export const EP2_MAPS = {
     ],
   },
 
-  // ===== BAIRRO RESIDENCIAL NORTE (CASA DE LIMA & ACESSO À PREFEITURA) =====
+  // ===== BAIRRO RESIDENCIAL NORTE (CASA DO DZ & ACESSO À PREFEITURA) =====
   ep2_bairro_norte: {
     id: 'ep2_bairro_norte',
     title: 'Acrelândia — Bairro Residencial Norte',
@@ -216,22 +216,22 @@ export const EP2_MAPS = {
     ]),
     signs: [
       { x: 184, y: 22, text: '^ PREFEITURA MUNICIPAL' },
-      { x: 68, y: 84, text: 'FAMÍLIA LIMA' },
+      { x: 68, y: 84, text: 'FAMÍLIA DO DZ' },
     ],
     entrances: [
       { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Prefeitura Municipal' },
       { x: 140, y: 168, w: 76, h: 24, dir: 'down', targetMap: 'ep2_praca_central', targetX: 184, targetY: 44, targetFacing: 'down', label: 'Praça Central' },
-      { x: 44, y: 60, w: 40, h: 26, dir: 'up', targetMap: 'ep2_casa_lima', targetX: 184, targetY: 112, targetFacing: 'up', label: 'Casa de Marcelo Lima' },
+      { x: 44, y: 60, w: 40, h: 26, dir: 'up', targetMap: 'ep2_casa_lima', targetX: 184, targetY: 112, targetFacing: 'up', label: 'Casa do Dz' },
     ],
     interactables: [
-      { id: 'bairro_placa_lima', type: 'lore', frame: 6, x: 112, y: 98, prompt: '[E] Caixa de Correio', text: 'Caixa de correio: "Família Lima — Rua das Cinzas, 42". A porta da casa está entreaberta.' },
+      { id: 'bairro_placa_lima', type: 'lore', frame: 6, x: 112, y: 98, prompt: '[E] Caixa de Correio', text: 'Caixa de correio: "Família do Dz — Rua das Cinzas, 42". A porta da casa está entreaberta.' },
     ],
   },
 
-  // ===== INTERIOR DA CASA DE MARCELO LIMA (MISSÃO SECUNDÁRIA 3) =====
+  // ===== INTERIOR DA CASA DO DZ (MISSÃO SECUNDÁRIA 3) =====
   ep2_casa_lima: {
     id: 'ep2_casa_lima',
-    title: 'Bairro Norte — Casa da Família Lima',
+    title: 'Bairro Norte — Casa da Família do Dz',
     tint: 0x9ab0ca,
     grid: parseEp2([
       '########################',
@@ -244,12 +244,12 @@ export const EP2_MAPS = {
       '#_________==___________#',
       '#########EEEE###########',
     ]),
-    signs: [{ x: 192, y: 26, text: 'QUARTO DE LIMA (VARIANTE)' }],
+    signs: [{ x: 192, y: 26, text: 'QUARTO DO DZ (VARIANTE)' }],
     entrances: [
       { x: 140, y: 120, w: 76, h: 24, dir: 'down', targetMap: 'ep2_bairro_norte', targetX: 64, targetY: 102, targetFacing: 'down', label: 'Sair para Bairro Norte' },
     ],
     interactables: [
-      { id: 'casa_lima_diario', type: 'lima_diario', frame: 7, x: 192, y: 52, prompt: '[E] Ler Diário da Variante de Lima' },
+      { id: 'casa_lima_diario', type: 'lima_diario', frame: 7, x: 192, y: 52, prompt: '[E] Ler Diário da Variante do Dz' },
     ],
   },
 

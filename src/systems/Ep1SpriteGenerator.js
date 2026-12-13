@@ -1,14 +1,16 @@
 /**
- * Ep1SpriteGenerator: Gerador procedural de spritesheets e retratos 16-bit (SNES)
- * para todos os personagens, entidades cósmicas e camadas de parallax do Episódio 1:
- *   1. Marcelo Lima (Caderno & Espada/Escudo de Grafite)
- *   2. Acerola (Manopla de Papelão Reforçado & Pedaço de Pau)
- *   3. Jason Krueger (Projetor de Hologramas Sólidos)
- *   4. Marya (Fones de Ouvido & Chicote com Lâminas Energizado)
- *   5. Seminarista Alves (Espada da Luz Templária & Escudo da Cruz Dourada)
- *   6. Andrey (Óculos, Livro de Magias & Pistola de Fogo)
- *   7. Mv (Grimório Oculto & Pistola de Raios Laser)
- *   8. O Vigia (Entidade Cósmica — 8º Personagem Secreto NG+)
+ * Ep1SpriteGenerator: Gerador procedural de spritesheets e retratos 16-bit (SNES/GBA)
+ * remodelados em alta qualidade pixel-art para todos os protagonistas, entidades cósmicas
+ * e camadas de parallax do Episódio 1 e Episódio 2:
+ *   1. Dz (Caderno & Espada/Escudo de Grafite)
+ *   2. Acerola (Bandana, Manopla de Papelão Reforçado & Pedaço de Pau)
+ *   3. Jason Krueger (Jaqueta Tech & Projetor de Hologramas Sólidos)
+ *   4. Marya (Fones de Ouvido, Cabelo Longo & Chicote Elétrico Laminado)
+ *   5. Seminarista Alves (Túnica Templária, Capa & Espada/Escudo da Cruz Dourada)
+ *   6. Andrey (Óculos, Blazer Rúnico, Grimório & Pistola de Fogo)
+ *   7. Mv (Sobretudo Violeta, Cabelo Estilizado, Grimório Oculto & Pistola Laser)
+ *   8. O Vigia (Manto Cósmico Encapuzado, Olho Prateado & Fios do Tempo — NG+)
+ *   9. Boleto (via PartyManager — Moletom Esportivo Verde & Poderes Elásticos)
  */
 
 export const EP1_PORTRAITS = {
@@ -26,113 +28,192 @@ export const EP1_PORTRAITS = {
   ALUNO: 11,
 };
 
+const OUTLINE = '#151226';
+
 const CHAR_VISUAL_PALETTES = {
   hero_lima: {
-    skin: '#f2c29b',
-    skinShade: '#d49b72',
-    hair: '#2a1d17',
-    hairSpiky: false,
-    shirt: '#2c64c7',
-    shirtShade: '#1c4187',
-    pants: '#28324a',
-    shoes: '#1a1c26',
+    skin: '#f5c7a3',
+    skinHi: '#ffe0c4',
+    skinShade: '#cf956c',
+    hair: '#2b1e19',
+    hairHi: '#523b31',
+    hairStyle: 'messy',
+    eyeColor: '#2563eb',
+    shirt: '#2e6bd1',
+    shirtHi: '#5995f5',
+    shirtShade: '#1a428a',
+    collar: '#e6f2ff',
+    belt: '#1c243b',
+    pants: '#28334d',
+    pantsShade: '#192033',
+    shoes: '#222738',
+    shoeTrim: '#5ce1e6',
     accent: '#5ce1e6',
     weaponType: 'graphite_sword',
     personalityType: 'artist',
   },
   hero_acerola: {
-    skin: '#e6ad82',
-    skinShade: '#c4885c',
-    hair: '#1f1612',
-    hairSpiky: true,
-    shirt: '#d95326',
-    shirtShade: '#993414',
-    pants: '#2f3640',
-    shoes: '#1c1917',
+    skin: '#e6ae84',
+    skinHi: '#f7c9a6',
+    skinShade: '#bd7f55',
+    hair: '#211714',
+    hairHi: '#4a352e',
+    hairStyle: 'spiky',
+    headband: '#ffbe3b',
+    eyeColor: '#b83b14',
+    shirt: '#e05626',
+    shirtHi: '#ff7d4d',
+    shirtShade: '#9c3211',
+    collar: '#2b2422',
+    belt: '#59361e',
+    pants: '#323a47',
+    pantsShade: '#1f2530',
+    shoes: '#29221f',
+    shoeTrim: '#f5a623',
     accent: '#f5a623',
+    gauntletLeft: true,
     weaponType: 'cardboard_club',
     personalityType: 'artist',
   },
   hero_jason: {
-    skin: '#f0be95',
-    skinShade: '#cf976d',
-    hair: '#4a2e1b',
-    hairSpiky: true,
-    shirt: '#269e5a',
-    shirtShade: '#176b3b',
-    pants: '#222f47',
-    shoes: '#e8edf5',
+    skin: '#f2c199',
+    skinHi: '#ffdcbe',
+    skinShade: '#cc936a',
+    hair: '#4f311d',
+    hairHi: '#7d5235',
+    hairStyle: 'swept',
+    eyeColor: '#1d9e58',
+    shirt: '#25a85e',
+    shirtHi: '#4fd688',
+    shirtShade: '#156e3b',
+    collar: '#f0f7ff',
+    jacketStripe: '#e8f5ff',
+    belt: '#1c283d',
+    pants: '#23324d',
+    pantsShade: '#162033',
+    shoes: '#eef3fa',
+    shoeTrim: '#25a85e',
     accent: '#5ce1e6',
     weaponType: 'hologram',
     personalityType: 'artist',
   },
   hero_marya: {
-    skin: '#f5cbb0',
-    skinShade: '#d6a283',
-    hair: '#1b1626',
-    longHair: true,
+    skin: '#f7ceb4',
+    skinHi: '#ffe5d4',
+    skinShade: '#d49d7d',
+    hair: '#1f1730',
+    hairHi: '#48386e',
+    hairStyle: 'long',
     headphones: '#5ce1e6',
-    shirt: '#3c2a5c',
-    shirtShade: '#24183b',
-    pants: '#1c2030',
-    shoes: '#14151f',
+    eyeColor: '#4be8ff',
+    shirt: '#483070',
+    shirtHi: '#6f4da8',
+    shirtShade: '#281842',
+    collar: '#66f0ff',
+    belt: '#231936',
+    pants: '#1d2236',
+    pantsShade: '#111421',
+    shoes: '#1a1b29',
+    shoeTrim: '#66f0ff',
     accent: '#66f0ff',
     weaponType: 'electric_whip',
     personalityType: 'reader',
   },
   hero_alves: {
-    skin: '#ebba92',
-    skinShade: '#c9936a',
-    hair: '#291d14',
-    shirt: '#f0f2f7',
-    shirtShade: '#c3cad9',
-    crossGold: '#ffe14d',
-    pants: '#252a38',
-    shoes: '#1a1715',
+    skin: '#edb991',
+    skinHi: '#ffd4b3',
+    skinShade: '#c48b62',
+    hair: '#261b14',
+    hairHi: '#4d392b',
+    hairStyle: 'short',
+    eyeColor: '#c98a1c',
+    shirt: '#f2f5fa',
+    shirtHi: '#ffffff',
+    shirtShade: '#c4ccde',
+    collar: '#ffe14d',
+    crossGold: '#ffd93d',
+    cape: '#2d4b8e',
+    belt: '#c9971c',
+    pants: '#262d40',
+    pantsShade: '#171c29',
+    shoes: '#30231b',
+    shoeTrim: '#ffe14d',
     accent: '#ffe14d',
     weaponType: 'templar_light',
     personalityType: 'athlete',
   },
   hero_andrey: {
     skin: '#f5ccb0',
-    skinShade: '#d4a383',
-    hair: '#3b271a',
+    skinHi: '#ffe3cf',
+    skinShade: '#cf9b7a',
+    hair: '#3d281b',
+    hairHi: '#694732',
+    hairStyle: 'parted',
     glasses: '#8be9fd',
-    shirt: '#32549c',
-    shirtShade: '#1f3669',
-    pants: '#2e3342',
-    shoes: '#211c19',
+    eyeColor: '#2d6cdf',
+    shirt: '#3258a8',
+    shirtHi: '#537fd6',
+    shirtShade: '#1d366e',
+    collar: '#e8f1ff',
+    tie: '#ff7847',
+    belt: '#26201d',
+    pants: '#2c3345',
+    pantsShade: '#1b202e',
+    shoes: '#2b221e',
+    shoeTrim: '#75c4f0',
     accent: '#ff7847',
     weaponType: 'book_pistol',
     personalityType: 'ner',
   },
   hero_mv: {
-    skin: '#f3cab0',
-    skinShade: '#cfa082',
-    hair: '#18131f',
-    slickHair: true,
-    shirt: '#2a183b',
-    shirtShade: '#170c24',
-    pants: '#171624',
-    shoes: '#0f0e17',
+    skin: '#f2c8ae',
+    skinHi: '#ffe0cc',
+    skinShade: '#c99779',
+    hair: '#1a1324',
+    hairHi: '#45335e',
+    hairStyle: 'slick',
+    eyeColor: '#c76bff',
+    shirt: '#321b4a',
+    shirtHi: '#543078',
+    shirtShade: '#190c29',
+    collar: '#d080ff',
+    tie: '#ff3864',
+    cape: '#241138',
+    belt: '#522c75',
+    pants: '#191729',
+    pantsShade: '#0f0e1a',
+    shoes: '#141221',
+    shoeTrim: '#d080ff',
     accent: '#d080ff',
     weaponType: 'laser_grimoire',
     personalityType: 'ner',
   },
   hero_vigia: {
     skin: '#cad8f0',
+    skinHi: '#e8f2ff',
     skinShade: '#8fa4c9',
     hair: '#e8f0ff',
+    hairHi: '#ffffff',
     hooded: true,
-    shirt: '#1d284d',
-    shirtShade: '#10162e',
-    pants: '#131a33',
-    shoes: '#e0ecff',
+    shirt: '#1d2b57',
+    shirtHi: '#344c91',
+    shirtShade: '#0e1630',
+    collar: '#e8f4ff',
+    cape: '#162247',
+    pants: '#131b38',
+    pantsShade: '#0b1024',
+    shoes: '#dceaff',
+    shoeTrim: '#75c4f0',
     accent: '#e8f4ff',
     weaponType: 'cosmic_threads',
     personalityType: 'reader',
   },
 };
+
+function px(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
 
 export const Ep1SpriteGenerator = {
   ensureAll(scene) {
@@ -151,7 +232,7 @@ export const Ep1SpriteGenerator = {
    * Row 4 (32..35): side_idle | Row 5 (40..45): side_walk
    * Row 6 (48..51): down_attack, (52..55): up_attack
    * Row 7 (56..59): side_attack, (60..61): dodge_down, (62..63): dodge_side
-   * Row 8 (64..71): ultimate / hurt / dead
+   * Row 8 (64..67): ultimate, (68..69): hurt, (70..71): dead
    */
   ensureHeroSheet(scene, texKey, cfg) {
     if (scene.textures.exists(texKey)) return;
@@ -169,33 +250,23 @@ export const Ep1SpriteGenerator = {
       this.drawCharacterSprite32(ctx, ox, oy, cfg, dir, pose, step);
     };
 
-    // Row 0: down_idle (0..3)
     for (let i = 0; i < 4; i++) drawFrame(i, 0, 'down', 'idle', i);
-    // Row 1: down_walk (0..5 -> frames 8..13)
     for (let i = 0; i < 6; i++) drawFrame(i, 1, 'down', 'walk', i);
-    // Row 2: up_idle (16..19)
     for (let i = 0; i < 4; i++) drawFrame(i, 2, 'up', 'idle', i);
-    // Row 3: up_walk (24..29)
     for (let i = 0; i < 6; i++) drawFrame(i, 3, 'up', 'walk', i);
-    // Row 4: side_idle (32..35)
     for (let i = 0; i < 4; i++) drawFrame(i, 4, 'side', 'idle', i);
-    // Row 5: side_walk (40..45)
     for (let i = 0; i < 6; i++) drawFrame(i, 5, 'side', 'walk', i);
-    // Row 6: down_attack (48..51) & up_attack (52..55)
     for (let i = 0; i < 4; i++) drawFrame(i, 6, 'down', 'attack', i);
     for (let i = 0; i < 4; i++) drawFrame(4 + i, 6, 'up', 'attack', i);
-    // Row 7: side_attack (56..59), dodge_down (60..61), dodge_side (62..63)
     for (let i = 0; i < 4; i++) drawFrame(i, 7, 'side', 'attack', i);
     for (let i = 0; i < 2; i++) drawFrame(4 + i, 7, 'down', 'dodge', i);
     for (let i = 0; i < 2; i++) drawFrame(6 + i, 7, 'side', 'dodge', i);
-    // Row 8: ultimate (64..67), hurt (68..69), dead (70..71)
     for (let i = 0; i < 4; i++) drawFrame(i, 8, 'down', 'ultimate', i);
     for (let i = 0; i < 2; i++) drawFrame(4 + i, 8, 'down', 'hurt', i);
     for (let i = 0; i < 2; i++) drawFrame(6 + i, 8, 'down', 'dead', i);
 
     canvasTex.refresh();
 
-    // Registra frames 32x32 na textura canvas para Phaser.Animations
     const texture = scene.textures.get(texKey);
     let idx = 0;
     for (let r = 0; r < 9; r++) {
@@ -206,244 +277,435 @@ export const Ep1SpriteGenerator = {
     }
   },
 
-  drawCharacterSprite32(ctx, ox, oy, cfg, dir, pose, step) {
-    const bob = pose === 'idle' ? (step % 2 === 1 ? 1 : 0) : pose === 'walk' ? (step % 2 === 0 ? -1 : 0) : 0;
-    const legSwing = pose === 'walk' ? ((step % 4 === 0 || step % 4 === 2) ? 0 : (step % 4 === 1 ? 2 : -2)) : 0;
+  drawCharacterSprite32(ctx, ox, oy, rawCfg, dir, pose, step) {
+    // Normaliza configs externas (como BOLETO_VISUAL_PALETTE) com fallbacks seguros
+    const cfg = {
+      skinHi: rawCfg.skinHi || rawCfg.skin,
+      hairHi: rawCfg.hairHi || '#4d3b32',
+      shirtHi: rawCfg.shirtHi || rawCfg.shirt,
+      pantsShade: rawCfg.pantsShade || '#151926',
+      shoeTrim: rawCfg.shoeTrim || rawCfg.accent || '#ffffff',
+      eyeColor: rawCfg.eyeColor || '#1e293b',
+      hairStyle: rawCfg.hairStyle || (rawCfg.hairSpiky ? 'spiky' : rawCfg.longHair ? 'long' : rawCfg.slickHair ? 'slick' : 'short'),
+      ...rawCfg,
+    };
+
+    const walkCycle = [0, 1, 2, 0, -1, -2];
+    const legSwing = pose === 'walk' ? walkCycle[step % 6] : 0;
+    const bob = pose === 'idle'
+      ? (step === 1 || step === 2 ? 1 : 0)
+      : pose === 'walk'
+        ? (step % 3 === 1 ? -1 : 0)
+        : pose === 'ultimate'
+          ? (step % 2 === 0 ? -1 : 0)
+          : 0;
+    const leanX = pose === 'dodge' ? (dir === 'side' ? 2 : 0) : pose === 'hurt' ? (step === 0 ? -2 : 1) : 0;
 
     ctx.save();
+
     if (pose === 'dead') {
-      // Caído no chão
-      ctx.fillStyle = '#0f0e17';
-      ctx.fillRect(ox + 6, oy + 21, 20, 8);
-      ctx.fillStyle = cfg.shirt;
-      ctx.fillRect(ox + 7, oy + 22, 12, 6);
-      ctx.fillStyle = cfg.skin;
-      ctx.fillRect(ox + 19, oy + 22, 6, 6);
+      // Pose caído detalhada
+      px(ctx, ox + 5, oy + 24, 22, 5, 'rgba(15, 14, 23, 0.35)');
+      px(ctx, ox + 5, oy + 20, 22, 8, OUTLINE);
+      px(ctx, ox + 6, oy + 21, 7, 6, cfg.pants);
+      px(ctx, ox + 12, oy + 21, 8, 6, cfg.shirt);
+      px(ctx, ox + 12, oy + 25, 8, 2, cfg.shirtShade);
+      px(ctx, ox + 20, oy + 21, 6, 6, cfg.hooded ? cfg.shirt : cfg.skin);
+      px(ctx, ox + 22, oy + 21, 4, 3, cfg.hair);
       ctx.restore();
       return;
     }
 
-    if (pose === 'hurt') {
-      ctx.globalAlpha = step === 0 ? 0.85 : 1;
+    if (pose === 'hurt' && step === 0) {
+      ctx.globalAlpha = 0.82;
     }
 
+    const bx = ox + leanX;
     const by = oy + bob;
 
-    // Aura sutil para O Vigia ou Ultimate
+    // 1. Sombra de chão sutil + Aura cósmica/ultimate/dodge
+    px(ctx, ox + 9, oy + 28, 14, 3, 'rgba(15, 14, 23, 0.32)');
+    if (pose === 'dodge') {
+      px(ctx, bx - 4, by + 10, 5, 2, cfg.accent);
+      px(ctx, bx - 6, by + 16, 6, 2, cfg.accent);
+      px(ctx, bx - 3, by + 22, 4, 2, 'rgba(255,255,255,0.65)');
+    }
     if (cfg.hooded || pose === 'ultimate') {
-      ctx.fillStyle = cfg.hooded ? 'rgba(180, 225, 255, 0.25)' : 'rgba(92, 225, 230, 0.28)';
-      ctx.fillRect(ox + 6, by + 5, 20, 23);
+      const haloColor = cfg.hooded ? 'rgba(150, 215, 255, 0.36)' : 'rgba(92, 225, 230, 0.38)';
+      px(ctx, ox + 7, oy + 27, 18, 4, haloColor);
+      const sparkOff = (step % 2) * 2;
+      px(ctx, bx + 4, by + 6 + sparkOff, 2, 2, cfg.accent);
+      px(ctx, bx + 26, by + 10 - sparkOff, 2, 2, '#ffffff');
+      px(ctx, bx + 6, by + 21 - sparkOff, 1, 2, '#ffffff');
+      px(ctx, bx + 25, by + 19 + sparkOff, 2, 2, cfg.accent);
     }
 
-    // Contorno / Pernas
-    ctx.fillStyle = '#11101a';
-    if (dir === 'side') {
-      ctx.fillRect(ox + 12 + legSwing, by + 22, 4, 7);
-      ctx.fillRect(ox + 15 - legSwing, by + 22, 4, 7);
-      ctx.fillStyle = cfg.pants;
-      ctx.fillRect(ox + 13 + legSwing, by + 22, 3, 5);
-      ctx.fillRect(ox + 15 - legSwing, by + 22, 3, 5);
-      ctx.fillStyle = cfg.shoes;
-      ctx.fillRect(ox + 13 + legSwing, by + 27, 4, 2);
-      ctx.fillRect(ox + 15 - legSwing, by + 27, 4, 2);
-    } else {
-      const lOff = legSwing > 0 ? 1 : 0;
-      const rOff = legSwing < 0 ? 1 : 0;
-      ctx.fillRect(ox + 10, by + 22 - lOff, 5, 7);
-      ctx.fillRect(ox + 17, by + 22 - rOff, 5, 7);
-      ctx.fillStyle = cfg.pants;
-      ctx.fillRect(ox + 11, by + 22 - lOff, 3, 5);
-      ctx.fillRect(ox + 18, by + 22 - rOff, 3, 5);
-      ctx.fillStyle = cfg.shoes;
-      ctx.fillRect(ox + 11, by + 27 - lOff, 3, 2);
-      ctx.fillRect(ox + 18, by + 27 - rOff, 3, 2);
-    }
-
-    // Tronco / Roupa
-    ctx.fillStyle = '#11101a';
-    ctx.fillRect(ox + 9, by + 13, 14, 10);
-    ctx.fillStyle = cfg.shirt;
-    ctx.fillRect(ox + 10, by + 14, 12, 8);
-    ctx.fillStyle = cfg.shirtShade;
-    ctx.fillRect(ox + 10, by + 19, 12, 3);
-
-    // Detalhe de roupa por personagem
-    if (cfg.crossGold && dir !== 'up') {
-      // Cruz dourada no peito do Seminarista Alves
-      ctx.fillStyle = cfg.crossGold;
-      ctx.fillRect(ox + 15, by + 15, 2, 5);
-      ctx.fillRect(ox + 14, by + 16, 4, 2);
-    }
-    if (cfg.hooded) {
-      // Manto cósmico de O Vigia
-      ctx.fillStyle = '#dbe9ff';
-      ctx.fillRect(ox + 10, by + 14, 12, 1);
-      ctx.fillRect(ox + 15, by + 15, 2, 7);
-    }
-
-    // Braços
-    const armY = pose === 'attack' ? by + 13 : by + 14;
-    ctx.fillStyle = cfg.weaponType === 'cardboard_club' ? '#c98f4b' : cfg.skin;
-    if (dir === 'side') {
-      ctx.fillRect(ox + 18, armY, 4, 5);
-    } else {
-      ctx.fillRect(ox + 7, armY, 3, 6);
-      ctx.fillStyle = cfg.skin;
-      ctx.fillRect(ox + 22, armY, 3, 6);
-    }
-
-    // Cabeça
-    ctx.fillStyle = '#11101a';
-    ctx.fillRect(ox + 9, by + 3, 14, 11);
-
-    if (cfg.hooded) {
-      // Capuz cósmico de O Vigia
-      ctx.fillStyle = cfg.shirt;
-      ctx.fillRect(ox + 10, by + 4, 12, 9);
-      if (dir !== 'up') {
-        ctx.fillStyle = '#0a0d1c';
-        ctx.fillRect(ox + 12, by + 6, 8, 6);
-        // Olho cósmico prateado brilhante
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(ox + 14, by + 8, 4, 2);
-        ctx.fillStyle = '#75c4f0';
-        ctx.fillRect(ox + 15, by + 8, 2, 2);
-      }
-    } else {
-      // Rosto e Cabelo
-      ctx.fillStyle = cfg.skin;
-      ctx.fillRect(ox + 10, by + 5, 12, 8);
-      ctx.fillStyle = cfg.skinShade;
-      ctx.fillRect(ox + 10, by + 12, 12, 1);
-
-      // Cabelo topo
-      ctx.fillStyle = cfg.hair;
-      ctx.fillRect(ox + 9, by + 3, 14, 4);
-      if (cfg.hairSpiky) {
-        ctx.fillRect(ox + 10, by + 1, 3, 2);
-        ctx.fillRect(ox + 15, by + 1, 3, 2);
-        ctx.fillRect(ox + 20, by + 2, 2, 2);
-      }
-      if (cfg.slickHair) {
-        ctx.fillRect(ox + 9, by + 3, 15, 3);
-        ctx.fillRect(ox + 21, by + 5, 2, 3);
-      }
-
-      if (dir === 'up') {
-        ctx.fillStyle = cfg.hair;
-        ctx.fillRect(ox + 10, by + 5, 12, cfg.longHair ? 11 : 7);
-      } else if (dir === 'side') {
-        ctx.fillStyle = cfg.hair;
-        ctx.fillRect(ox + 9, by + 5, 5, cfg.longHair ? 10 : 6);
-        // Olho lateral
-        ctx.fillStyle = '#14121d';
-        ctx.fillRect(ox + 19, by + 8, 2, 2);
-        if (cfg.glasses) {
-          ctx.fillStyle = cfg.glasses;
-          ctx.fillRect(ox + 18, by + 8, 4, 2);
-        }
+    // 2. Capa traseira (para Alves, Mv, O Vigia quando vistos de frente ou lado)
+    if (cfg.cape && dir !== 'up') {
+      const sway = pose === 'walk' ? (legSwing > 0 ? 1 : -1) : 0;
+      if (dir === 'down') {
+        px(ctx, bx + 8 + sway, by + 15, 16, 11, OUTLINE);
+        px(ctx, bx + 9 + sway, by + 16, 14, 9, cfg.cape);
       } else {
-        // Frente (down)
-        if (cfg.longHair) {
-          ctx.fillStyle = cfg.hair;
-          ctx.fillRect(ox + 9, by + 6, 2, 9);
-          ctx.fillRect(ox + 21, by + 6, 2, 9);
-        }
-        // Olhos
-        ctx.fillStyle = '#14121d';
-        ctx.fillRect(ox + 12, by + 8, 2, 2);
-        ctx.fillRect(ox + 18, by + 8, 2, 2);
-
-        if (cfg.glasses) {
-          ctx.strokeStyle = cfg.glasses;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(ox + 11.5, by + 7.5, 3, 3);
-          ctx.strokeRect(ox + 17.5, by + 7.5, 3, 3);
-          ctx.fillStyle = cfg.glasses;
-          ctx.fillRect(ox + 15, by + 8, 2, 1);
-        }
-      }
-
-      // Fones de ouvido de Marya
-      if (cfg.headphones) {
-        ctx.fillStyle = cfg.headphones;
-        if (dir === 'side') {
-          ctx.fillRect(ox + 14, by + 3, 3, 7);
-          ctx.fillRect(ox + 13, by + 7, 4, 4);
-        } else {
-          ctx.fillRect(ox + 8, by + 7, 2, 4);
-          ctx.fillRect(ox + 22, by + 7, 2, 4);
-          ctx.fillRect(ox + 9, by + 2, 14, 2);
-        }
+        px(ctx, bx + 8, by + 15, 6, 11, OUTLINE);
+        px(ctx, bx + 9, by + 16, 4, 9, cfg.cape);
       }
     }
 
-    // Arma visível durante pose de ataque ou ultimate
+    // 3. Pernas & Tênis / Botas (com sombreamento e sola)
+    if (dir === 'side') {
+      const fLeg = legSwing;
+      const bLeg = -legSwing;
+      // Perna de trás
+      px(ctx, bx + 13 + bLeg, by + 21, 5, 8, OUTLINE);
+      px(ctx, bx + 14 + bLeg, by + 22, 3, 4, cfg.pantsShade);
+      px(ctx, bx + 14 + bLeg, by + 26, 4, 2, cfg.shoes);
+      // Perna da frente
+      px(ctx, bx + 13 + fLeg, by + 21, 6, 8, OUTLINE);
+      px(ctx, bx + 14 + fLeg, by + 22, 4, 4, cfg.pants);
+      px(ctx, bx + 14 + fLeg, by + 26, 5, 2, cfg.shoes);
+      px(ctx, bx + 16 + fLeg, by + 26, 2, 1, cfg.shoeTrim);
+    } else {
+      const lLift = legSwing > 0 ? 1 : 0;
+      const rLift = legSwing < 0 ? 1 : 0;
+      // Perna esquerda
+      px(ctx, bx + 10, by + 21 - lLift, 5, 8, OUTLINE);
+      px(ctx, bx + 11, by + 22 - lLift, 3, 4, cfg.pants);
+      px(ctx, bx + 11, by + 22 - lLift, 1, 4, cfg.pantsShade);
+      px(ctx, bx + 11, by + 26 - lLift, 3, 2, cfg.shoes);
+      px(ctx, bx + 12, by + 26 - lLift, 2, 1, cfg.shoeTrim);
+      // Perna direita
+      px(ctx, bx + 17, by + 21 - rLift, 5, 8, OUTLINE);
+      px(ctx, bx + 18, by + 22 - rLift, 3, 4, cfg.pants);
+      px(ctx, bx + 20, by + 22 - rLift, 1, 4, cfg.pantsShade);
+      px(ctx, bx + 18, by + 26 - rLift, 3, 2, cfg.shoes);
+      px(ctx, bx + 18, by + 26 - rLift, 2, 1, cfg.shoeTrim);
+    }
+
+    // 4. Braço traseiro (lado)
+    const armSwing = pose === 'walk' ? -Math.sign(legSwing) : 0;
+    if (dir === 'side') {
+      px(ctx, bx + 11 - armSwing, by + 15, 4, 7, OUTLINE);
+      px(ctx, bx + 12 - armSwing, by + 16, 2, 3, cfg.shirtShade);
+      px(ctx, bx + 12 - armSwing, by + 19, 2, 2, cfg.skinShade);
+    }
+
+    // 5. Torso / Roupa estilizada com 3 tons + gola + cinto
+    if (dir === 'side') {
+      px(ctx, bx + 11, by + 13, 10, 10, OUTLINE);
+      px(ctx, bx + 12, by + 14, 8, 8, cfg.shirt);
+      px(ctx, bx + 12, by + 14, 2, 7, cfg.shirtShade);
+      px(ctx, bx + 17, by + 14, 3, 4, cfg.shirtHi);
+      px(ctx, bx + 12, by + 20, 8, 2, cfg.belt || cfg.shirtShade);
+      if (cfg.collar) px(ctx, bx + 15, by + 14, 4, 1, cfg.collar);
+    } else {
+      px(ctx, bx + 9, by + 13, 14, 10, OUTLINE);
+      px(ctx, bx + 10, by + 14, 12, 8, cfg.shirt);
+      // Sombreamento lateral e brilho superior
+      px(ctx, bx + 10, by + 14, 2, 8, cfg.shirtShade);
+      px(ctx, bx + 20, by + 14, 2, 8, cfg.shirtShade);
+      px(ctx, bx + 12, by + 14, 8, 2, cfg.shirtHi);
+      // Cinto / barra
+      px(ctx, bx + 10, by + 20, 12, 2, cfg.belt || cfg.shirtShade);
+      if (dir === 'down') {
+        if (cfg.collar) px(ctx, bx + 13, by + 14, 6, 2, cfg.collar);
+        if (cfg.tie) px(ctx, bx + 15, by + 15, 2, 5, cfg.tie);
+        if (cfg.jacketStripe) {
+          px(ctx, bx + 11, by + 15, 1, 5, cfg.jacketStripe);
+          px(ctx, bx + 20, by + 15, 1, 5, cfg.jacketStripe);
+        }
+        if (cfg.crossGold) {
+          px(ctx, bx + 15, by + 15, 2, 6, cfg.crossGold);
+          px(ctx, bx + 13, by + 17, 6, 2, cfg.crossGold);
+        }
+      }
+      if (cfg.cape && dir === 'up') {
+        px(ctx, bx + 9, by + 14, 14, 10, OUTLINE);
+        px(ctx, bx + 10, by + 15, 12, 8, cfg.cape);
+        px(ctx, bx + 12, by + 15, 8, 2, cfg.shirtHi);
+      }
+      if (cfg.hooded) {
+        px(ctx, bx + 11, by + 14, 10, 1, '#e8f4ff');
+        px(ctx, bx + 15, by + 15, 2, 7, '#a8d5ff');
+      }
+    }
+
+    // 6. Braços (com manopla de papelão para Acerola e movimento de ataque)
+    const atkLift = pose === 'attack' ? -2 : pose === 'ultimate' ? -4 : 0;
+    if (dir === 'side') {
+      px(ctx, bx + 16 + armSwing, by + 14 + atkLift, 5, 7, OUTLINE);
+      px(ctx, bx + 17 + armSwing, by + 15 + atkLift, 3, 3, cfg.shirtHi);
+      px(ctx, bx + 17 + armSwing, by + 18 + atkLift, 3, 2, cfg.gauntletLeft ? '#d49b57' : cfg.skin);
+    } else {
+      // Braço esquerdo (manopla do Acerola ou manga + mão)
+      px(ctx, bx + 6, by + 14 + armSwing, 4, 7, OUTLINE);
+      if (cfg.gauntletLeft) {
+        px(ctx, bx + 6, by + 15 + armSwing, 4, 6, '#d49b57');
+        px(ctx, bx + 7, by + 15 + armSwing, 2, 2, '#f0c482');
+        px(ctx, bx + 6, by + 18 + armSwing, 4, 1, '#8c5a2b');
+      } else {
+        px(ctx, bx + 7, by + 15 + armSwing, 2, 3, cfg.shirt);
+        px(ctx, bx + 7, by + 18 + armSwing, 2, 2, cfg.skin);
+      }
+      // Braço direito (arma)
+      px(ctx, bx + 22, by + 14 - armSwing + atkLift, 4, 7, OUTLINE);
+      px(ctx, bx + 23, by + 15 - armSwing + atkLift, 2, 3, cfg.shirtHi);
+      px(ctx, bx + 23, by + 18 - armSwing + atkLift, 2, 2, cfg.skin);
+    }
+
+    // 7. Cabeça esculpida (arredondada, sem parecer bloco!)
+    this.drawHead32(ctx, bx, by, cfg, dir, pose, step);
+
+    // 8. Arma e rastro de ataque/ultimate
     if (pose === 'attack' || pose === 'ultimate') {
-      this.drawWeaponOverlay(ctx, ox, by, cfg, dir, step);
+      this.drawWeaponOverlay(ctx, bx, by, cfg, dir, step, pose);
     }
 
     ctx.restore();
   },
 
-  drawWeaponOverlay(ctx, ox, by, cfg, dir, step) {
-    const wx = dir === 'side' ? ox + 22 : ox + 21;
-    const wy = dir === 'up' ? by + 4 : by + 13;
+  drawHead32(ctx, bx, by, cfg, dir, pose, step) {
+    // Contorno arredondado da cabeça (cantos chanfrados)
+    px(ctx, bx + 10, by + 2, 12, 1, OUTLINE);
+    px(ctx, bx + 9, by + 3, 14, 9, OUTLINE);
+    px(ctx, bx + 10, by + 12, 12, 2, OUTLINE);
+
+    if (cfg.hooded) {
+      // Capuz cósmico esculpido de O Vigia
+      px(ctx, bx + 10, by + 3, 12, 9, cfg.shirt);
+      px(ctx, bx + 11, by + 3, 10, 2, cfg.shirtHi);
+      px(ctx, bx + 10, by + 11, 12, 2, cfg.shirtShade);
+      // Borda prateada do capuz
+      px(ctx, bx + 10, by + 4, 1, 8, '#a8d5ff');
+      px(ctx, bx + 21, by + 4, 1, 8, '#a8d5ff');
+      if (dir !== 'up') {
+        px(ctx, bx + 12, by + 5, 8, 7, '#090c1a');
+        // Olho cósmico brilhante
+        const glowW = step % 2 === 0 ? 6 : 4;
+        const glowX = step % 2 === 0 ? 13 : 14;
+        px(ctx, bx + glowX, by + 8, glowW, 2, '#75c4f0');
+        px(ctx, bx + 14, by + 7, 4, 4, '#bce6ff');
+        px(ctx, bx + 15, by + 8, 2, 2, '#ffffff');
+      }
+      return;
+    }
+
+    // Rosto (arredondado no queixo)
+    px(ctx, bx + 10, by + 5, 12, 7, cfg.skin);
+    px(ctx, bx + 11, by + 12, 10, 1, cfg.skinShade);
+    px(ctx, bx + 11, by + 6, 10, 2, cfg.skinHi);
+
+    if (dir === 'up') {
+      // Costas da cabeça: cabelo volumoso + brilho
+      px(ctx, bx + 10, by + 3, 12, 9, cfg.hair);
+      px(ctx, bx + 11, by + 4, 10, 2, cfg.hairHi);
+      if (cfg.hairStyle === 'long') {
+        px(ctx, bx + 9, by + 6, 14, 10, OUTLINE);
+        px(ctx, bx + 10, by + 6, 12, 9, cfg.hair);
+        px(ctx, bx + 12, by + 7, 8, 2, cfg.hairHi);
+      }
+    } else if (dir === 'side') {
+      // Perfil lateral: cabelo na nuca + topo + franja
+      px(ctx, bx + 10, by + 3, 12, 3, cfg.hair);
+      px(ctx, bx + 10, by + 5, 6, 6, cfg.hair);
+      px(ctx, bx + 11, by + 4, 8, 1, cfg.hairHi);
+      if (cfg.hairStyle === 'long') {
+        px(ctx, bx + 8, by + 6, 6, 10, OUTLINE);
+        px(ctx, bx + 9, by + 7, 5, 8, cfg.hair);
+        px(ctx, bx + 10, by + 8, 2, 4, cfg.hairHi);
+      }
+      // Olho lateral expressivo (2x3)
+      px(ctx, bx + 19, by + 7, 2, 3, '#151226');
+      px(ctx, bx + 19, by + 8, 1, 2, cfg.eyeColor);
+      px(ctx, bx + 20, by + 7, 1, 1, '#ffffff');
+      if (cfg.glasses) {
+        px(ctx, bx + 18, by + 7, 4, 1, cfg.glasses);
+        px(ctx, bx + 18, by + 10, 4, 1, cfg.glasses);
+        px(ctx, bx + 18, by + 8, 1, 2, cfg.glasses);
+      }
+    } else {
+      // Frente (down): topo do cabelo + franja + mechas laterais
+      px(ctx, bx + 10, by + 3, 12, 3, cfg.hair);
+      px(ctx, bx + 11, by + 4, 10, 1, cfg.hairHi);
+      // Franja estilizada
+      px(ctx, bx + 10, by + 6, 2, 2, cfg.hair);
+      px(ctx, bx + 14, by + 6, 3, 1, cfg.hair);
+      px(ctx, bx + 20, by + 6, 2, 2, cfg.hair);
+
+      if (cfg.hairStyle === 'long') {
+        px(ctx, bx + 8, by + 6, 3, 10, OUTLINE);
+        px(ctx, bx + 21, by + 6, 3, 10, OUTLINE);
+        px(ctx, bx + 9, by + 6, 2, 9, cfg.hair);
+        px(ctx, bx + 21, by + 6, 2, 9, cfg.hair);
+      } else if (cfg.hairStyle === 'slick') {
+        px(ctx, bx + 10, by + 2, 12, 3, cfg.hair);
+        px(ctx, bx + 12, by + 3, 7, 1, cfg.hairHi);
+        px(ctx, bx + 20, by + 5, 2, 3, cfg.hair);
+      }
+
+      // Olhos expressivos 16-bit (2x3 com íris + brilho branco)
+      px(ctx, bx + 12, by + 8, 2, 3, '#151226');
+      px(ctx, bx + 18, by + 8, 2, 3, '#151226');
+      px(ctx, bx + 12, by + 9, 1, 2, cfg.eyeColor);
+      px(ctx, bx + 19, by + 9, 1, 2, cfg.eyeColor);
+      px(ctx, bx + 12, by + 8, 1, 1, '#ffffff');
+      px(ctx, bx + 18, by + 8, 1, 1, '#ffffff');
+
+      // Blush suave nas bochechas
+      px(ctx, bx + 11, by + 10, 1, 1, '#e89d8a');
+      px(ctx, bx + 20, by + 10, 1, 1, '#e89d8a');
+
+      // Óculos do Andrey
+      if (cfg.glasses) {
+        px(ctx, bx + 11, by + 7, 4, 1, cfg.glasses);
+        px(ctx, bx + 17, by + 7, 4, 1, cfg.glasses);
+        px(ctx, bx + 11, by + 11, 4, 1, cfg.glasses);
+        px(ctx, bx + 17, by + 11, 4, 1, cfg.glasses);
+        px(ctx, bx + 15, by + 8, 2, 1, cfg.glasses);
+      }
+    }
+
+    // Spikes / topete (Acerola, Jason, Boleto, Dz)
+    if (cfg.hairStyle === 'spiky') {
+      px(ctx, bx + 10, by + 1, 3, 2, OUTLINE);
+      px(ctx, bx + 15, by + 0, 3, 3, OUTLINE);
+      px(ctx, bx + 20, by + 1, 3, 2, OUTLINE);
+      px(ctx, bx + 11, by + 1, 2, 2, cfg.hair);
+      px(ctx, bx + 16, by + 1, 2, 2, cfg.hairHi);
+      px(ctx, bx + 20, by + 2, 2, 1, cfg.hair);
+    } else if (cfg.hairStyle === 'swept' || cfg.hairStyle === 'messy') {
+      px(ctx, bx + 12, by + 1, 5, 2, cfg.hair);
+      px(ctx, bx + 14, by + 1, 3, 1, cfg.hairHi);
+    }
+
+    // Bandana do Acerola
+    if (cfg.headband) {
+      px(ctx, bx + 9, by + 5, 14, 2, cfg.headband);
+      px(ctx, bx + 11, by + 5, 10, 1, '#fff2a6');
+    }
+
+    // Fones de ouvido de Marya
+    if (cfg.headphones) {
+      px(ctx, bx + 10, by + 1, 12, 2, '#1f2937');
+      px(ctx, bx + 12, by + 1, 8, 1, cfg.headphones);
+      if (dir === 'side') {
+        px(ctx, bx + 13, by + 6, 4, 5, OUTLINE);
+        px(ctx, bx + 14, by + 7, 2, 3, cfg.headphones);
+      } else {
+        px(ctx, bx + 7, by + 6, 3, 5, OUTLINE);
+        px(ctx, bx + 8, by + 7, 2, 3, cfg.headphones);
+        px(ctx, bx + 22, by + 6, 3, 5, OUTLINE);
+        px(ctx, bx + 22, by + 7, 2, 3, cfg.headphones);
+      }
+    }
+  },
+
+  drawWeaponOverlay(ctx, bx, by, cfg, dir, step, pose) {
+    const swing = step % 4;
+    const wx = dir === 'side' ? bx + 21 : bx + 22;
+    const wy = dir === 'up' ? by + 3 : by + 12;
 
     switch (cfg.weaponType) {
-      case 'cardboard_club':
-        // Manopla de papelão no braço esq + Pedaço de pau na direita
-        ctx.fillStyle = '#d49b57';
-        ctx.fillRect(ox + 5, by + 13, 5, 6);
-        ctx.fillStyle = '#75481e';
-        ctx.fillRect(wx, wy - 4, 4, 12);
+      case 'cardboard_club': {
+        // Manopla reforçada + taco/porrete com rastro laranja
+        px(ctx, bx + 4, by + 13, 6, 7, OUTLINE);
+        px(ctx, bx + 5, by + 14, 4, 5, '#d99e52');
+        px(ctx, bx + 5, by + 14, 4, 2, '#f5c782');
+        const clubY = wy - 5 + swing;
+        px(ctx, wx, clubY, 5, 13, OUTLINE);
+        px(ctx, wx + 1, clubY + 1, 3, 11, '#8c5223');
+        px(ctx, wx + 1, clubY + 1, 1, 9, '#bd7b42');
+        if (swing >= 1) px(ctx, wx + 4, clubY + 2, 3, 7, 'rgba(255, 166, 35, 0.72)');
         break;
-      case 'hologram':
-        // Arma holográfica metamorfa ciano
-        ctx.fillStyle = '#5ce1e6';
-        if (step % 3 === 0) ctx.fillRect(wx, wy - 6, 3, 12);
-        else if (step % 3 === 1) ctx.fillRect(wx, wy - 8, 2, 15);
-        else ctx.fillRect(wx - 2, wy - 7, 7, 6);
+      }
+      case 'hologram': {
+        // Arma holográfica metamorfa (espada / lança / martelo) com núcleo branco
+        const hCol = '#5ce1e6';
+        if (swing % 3 === 0) {
+          px(ctx, wx, wy - 7, 4, 13, 'rgba(92, 225, 230, 0.45)');
+          px(ctx, wx + 1, wy - 6, 2, 11, hCol);
+          px(ctx, wx + 1, wy - 5, 1, 8, '#ffffff');
+        } else if (swing % 3 === 1) {
+          px(ctx, wx, wy - 9, 3, 16, hCol);
+          px(ctx, wx + 1, wy - 8, 1, 13, '#ffffff');
+        } else {
+          px(ctx, wx - 2, wy - 8, 8, 6, hCol);
+          px(ctx, wx - 1, wy - 7, 6, 3, '#ffffff');
+          px(ctx, wx + 1, wy - 2, 2, 8, '#269e5a');
+        }
         break;
-      case 'electric_whip':
-        // Chicote elétrico com lâminas
-        ctx.fillStyle = '#66f0ff';
-        ctx.fillRect(wx, wy, 7, 2);
-        ctx.fillRect(wx + 5, wy - 3, 3, 3);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(wx + 2, wy, 2, 2);
+      }
+      case 'electric_whip': {
+        // Chicote elétrico em zigue-zague ciano + branco
+        px(ctx, wx, wy, 6, 2, '#66f0ff');
+        px(ctx, wx + 4, wy - 3, 4, 3, '#66f0ff');
+        px(ctx, wx + 6, wy - 5 + swing, 4, 2, '#ffffff');
+        px(ctx, wx + 2, wy, 2, 1, '#ffffff');
         break;
-      case 'templar_light':
-        // Espada da Luz Templária & Escudo da Cruz Dourada
-        ctx.fillStyle = '#ffe14d';
-        ctx.fillRect(ox + 5, by + 13, 5, 7);
-        ctx.fillStyle = '#fff9c4';
-        ctx.fillRect(wx, wy - 7, 3, 12);
+      }
+      case 'templar_light': {
+        // Escudo da Cruz Dourada na esquerda + Espada da Luz Templária na direita
+        px(ctx, bx + 4, by + 13, 6, 8, OUTLINE);
+        px(ctx, bx + 5, by + 14, 4, 6, '#f2f5fa');
+        px(ctx, bx + 6, by + 15, 2, 4, '#ffe14d');
+        px(ctx, bx + 5, by + 16, 4, 1, '#ffe14d');
+
+        px(ctx, wx - 1, wy + 2, 6, 2, '#d49a1a');
+        px(ctx, wx, wy - 8, 4, 11, 'rgba(255, 225, 77, 0.45)');
+        px(ctx, wx + 1, wy - 7, 2, 10, '#fff9c4');
+        px(ctx, wx + 1, wy - 6, 1, 7, '#ffffff');
         break;
-      case 'book_pistol':
-        // Livro de Magias + Pistola de Fogo
-        ctx.fillStyle = '#8b4513';
-        ctx.fillRect(ox + 5, by + 14, 4, 5);
-        ctx.fillStyle = '#ff6b35';
-        ctx.fillRect(wx, wy, 6, 3);
+      }
+      case 'book_pistol': {
+        // Grimório aberto na esquerda + Pistola de Fogo + clarão na direita
+        px(ctx, bx + 4, by + 13, 6, 6, OUTLINE);
+        px(ctx, bx + 5, by + 14, 4, 4, '#8b4513');
+        px(ctx, bx + 6, by + 15, 2, 2, '#ffe14d');
+
+        px(ctx, wx, wy, 6, 4, OUTLINE);
+        px(ctx, wx + 1, wy + 1, 4, 2, '#5e6b82');
+        px(ctx, wx + 5, wy, 4, 3, '#ff6b35');
+        px(ctx, wx + 6, wy + 1, 2, 1, '#fff3a6');
         break;
-      case 'laser_grimoire':
-        // Pistola de Raios Laser + feixe
-        ctx.fillStyle = '#4a3d66';
-        ctx.fillRect(wx, wy, 5, 3);
-        ctx.fillStyle = '#ff3864';
-        ctx.fillRect(wx + 5, wy + 1, 4, 1);
+      }
+      case 'laser_grimoire': {
+        // Grimório roxo + Pistola Laser + feixe neon
+        px(ctx, bx + 4, by + 14, 5, 5, '#4a1d75');
+        px(ctx, bx + 5, by + 15, 3, 3, '#d080ff');
+        px(ctx, wx, wy, 5, 4, OUTLINE);
+        px(ctx, wx + 1, wy + 1, 3, 2, '#625287');
+        px(ctx, wx + 5, wy + 1, 5, 2, '#ff3864');
+        px(ctx, wx + 5, wy + 1, 4, 1, '#ffffff');
         break;
-      case 'cosmic_threads':
-        // Fios de luz prateados de O Vigia
-        ctx.fillStyle = '#e8f4ff';
-        ctx.fillRect(ox + 3, wy - 2, 26, 2);
-        ctx.fillRect(ox + 15, by + 1, 2, 26);
+      }
+      case 'elastic_rubber': {
+        // Soco elástico esticado verde-lima
+        const reach = 5 + swing * 2;
+        px(ctx, wx, wy, reach, 4, OUTLINE);
+        px(ctx, wx, wy + 1, reach - 1, 2, '#e8b58a');
+        px(ctx, wx + reach - 2, wy - 1, 4, 6, OUTLINE);
+        px(ctx, wx + reach - 1, wy, 3, 4, '#98ff66');
         break;
-      default:
-        ctx.fillStyle = '#5ce1e6';
-        ctx.fillRect(wx, wy - 6, 3, 11);
+      }
+      case 'cosmic_threads': {
+        // Fios Prateados das Linhas do Tempo
+        px(ctx, bx + 2, wy - 1, 28, 2, 'rgba(180, 230, 255, 0.85)');
+        px(ctx, bx + 15, by + 1, 2, 28, 'rgba(232, 244, 255, 0.85)');
+        px(ctx, bx + 6, by + 6 + swing, 20, 1, '#ffffff');
         break;
+      }
+      default: {
+        // Espada de Grafite & Luz Ciano (Dz)
+        px(ctx, wx - 1, wy + 2, 5, 2, '#24345c');
+        px(ctx, wx, wy - 8, 4, 11, 'rgba(92, 225, 230, 0.45)');
+        px(ctx, wx + 1, wy - 7, 2, 10, '#5ce1e6');
+        px(ctx, wx + 1, wy - 6, 1, 7, '#ffffff');
+        if (pose === 'ultimate') {
+          px(ctx, bx + 5, by + 13, 5, 7, '#5ce1e6');
+          px(ctx, bx + 6, by + 14, 3, 5, '#ffffff');
+        }
+        break;
+      }
     }
   },
 
@@ -483,7 +745,7 @@ export const Ep1SpriteGenerator = {
   },
 
   /**
-   * Gera spritesheet 'portraits_ep1' (12 retratos 32x32 = 384x32) em pixel art 16-bit.
+   * Gera spritesheet 'portraits_ep1' (12 retratos 32x32 = 384x32) em pixel art 16-bit SNES/GBA.
    */
   ensurePortraits(scene) {
     const key = 'portraits_ep1';
@@ -494,7 +756,7 @@ export const Ep1SpriteGenerator = {
     const ctx = canvasTex.getContext();
     ctx.imageSmoothingEnabled = false;
 
-    const drawBust = (idx, bgTop, bgBot, opts) => {
+    const drawBust = (idx, bgTop, bgBot, accentRim, opts) => {
       const ox = idx * 32;
       const grad = ctx.createLinearGradient(ox, 0, ox, 32);
       grad.addColorStop(0, bgTop);
@@ -502,139 +764,234 @@ export const Ep1SpriteGenerator = {
       ctx.fillStyle = grad;
       ctx.fillRect(ox, 0, 32, 32);
 
+      // Brilho de fundo diagonal sutil + moldura interna
+      px(ctx, ox + 2, 2, 28, 1, 'rgba(255,255,255,0.12)');
+      px(ctx, ox + 1, 1, 30, 30, 'rgba(0,0,0,0)');
+
+      if (opts.kind === 'lima_cat') {
+        // Retrato oficial do Dz (Gato Cinza Estilizado + Suéter Magenta Listrado)
+        // Ombros / suéter magenta com listras
+        px(ctx, ox + 5, 22, 22, 10, OUTLINE);
+        px(ctx, ox + 6, 23, 20, 9, '#d946ef');
+        px(ctx, ox + 6, 25, 20, 2, '#9333ea');
+        px(ctx, ox + 6, 29, 20, 2, '#9333ea');
+        px(ctx, ox + 12, 23, 8, 2, '#f5d0fe');
+        // Orelhas de gato pontudas
+        px(ctx, ox + 7, 3, 6, 7, OUTLINE);
+        px(ctx, ox + 19, 3, 6, 7, OUTLINE);
+        px(ctx, ox + 8, 4, 4, 6, '#7a8296');
+        px(ctx, ox + 20, 4, 4, 6, '#7a8296');
+        px(ctx, ox + 9, 5, 2, 4, '#f4a2b8');
+        px(ctx, ox + 21, 5, 2, 4, '#f4a2b8');
+        // Cabeça felina arredondada com sombreamento
+        px(ctx, ox + 8, 7, 16, 15, OUTLINE);
+        px(ctx, ox + 9, 8, 14, 13, '#8c94a8');
+        px(ctx, ox + 10, 8, 12, 3, '#aeb6c9');
+        px(ctx, ox + 9, 19, 14, 2, '#626a7d');
+        // Focinho claro
+        px(ctx, ox + 11, 15, 10, 5, '#cfd6e6');
+        // Olhos expressivos com brilho ciano
+        px(ctx, ox + 11, 12, 3, 3, '#151226');
+        px(ctx, ox + 18, 12, 3, 3, '#151226');
+        px(ctx, ox + 12, 13, 2, 2, '#5ce1e6');
+        px(ctx, ox + 19, 13, 2, 2, '#5ce1e6');
+        px(ctx, ox + 11, 12, 1, 1, '#ffffff');
+        px(ctx, ox + 18, 12, 1, 1, '#ffffff');
+        // Narizinho & boca sorridente + bigodes
+        px(ctx, ox + 15, 16, 2, 1, '#f472b6');
+        px(ctx, ox + 14, 18, 4, 1, '#3b3e54');
+        px(ctx, ox + 5, 15, 4, 1, '#151226');
+        px(ctx, ox + 5, 17, 4, 1, '#151226');
+        px(ctx, ox + 23, 15, 4, 1, '#151226');
+        px(ctx, ox + 23, 17, 4, 1, '#151226');
+        return;
+      }
+
       if (opts.kind === 'vigia') {
-        // O Vigia: capuz prateado-cósmico + olho cósmico brilhante e fios de luz
-        ctx.strokeStyle = 'rgba(200, 235, 255, 0.45)';
+        ctx.strokeStyle = 'rgba(180, 230, 255, 0.45)';
         ctx.beginPath();
-        ctx.moveTo(ox + 2, 6); ctx.lineTo(ox + 30, 24);
+        ctx.moveTo(ox + 2, 5); ctx.lineTo(ox + 30, 25);
         ctx.moveTo(ox + 30, 5); ctx.lineTo(ox + 2, 26);
         ctx.stroke();
 
-        ctx.fillStyle = '#141d3b';
-        ctx.fillRect(ox + 6, 5, 20, 27);
-        ctx.fillStyle = '#25366b';
-        ctx.fillRect(ox + 8, 4, 16, 20);
-        ctx.fillStyle = '#080b17';
-        ctx.fillRect(ox + 10, 9, 12, 10);
-        // Olho cósmico prateado no centro
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(ox + 12, 13, 8, 3);
-        ctx.fillStyle = '#75c4f0';
-        ctx.fillRect(ox + 14, 12, 4, 5);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(ox + 15, 13, 2, 3);
+        px(ctx, ox + 5, 4, 22, 28, OUTLINE);
+        px(ctx, ox + 6, 5, 20, 27, '#1b2b59');
+        px(ctx, ox + 8, 4, 16, 22, '#2b4487');
+        px(ctx, ox + 9, 5, 14, 2, '#a8d5ff');
+        px(ctx, ox + 10, 9, 12, 11, '#070a17');
+        // Olho cósmico radiante
+        px(ctx, ox + 11, 13, 10, 3, '#5ce1e6');
+        px(ctx, ox + 13, 12, 6, 5, '#bce6ff');
+        px(ctx, ox + 14, 13, 4, 3, '#ffffff');
+        px(ctx, ox + 15, 14, 2, 1, '#1e3a8a');
         return;
       }
 
       if (opts.kind === 'arquiteto') {
-        // O Arquiteto: geometria sombria e olhos como estrelas mortas
-        ctx.fillStyle = '#12081f';
-        ctx.fillRect(ox + 5, 4, 22, 28);
+        px(ctx, ox + 4, 3, 24, 29, '#12071f');
+        px(ctx, ox + 6, 5, 20, 22, '#220c3b');
         ctx.strokeStyle = '#d080ff';
         ctx.strokeRect(ox + 6.5, 5.5, 19, 21);
-        ctx.fillStyle = '#05020a';
-        ctx.fillRect(ox + 9, 9, 14, 12);
-        ctx.fillStyle = '#ff4d6d';
-        ctx.fillRect(ox + 11, 13, 3, 2);
-        ctx.fillRect(ox + 18, 13, 3, 2);
+        px(ctx, ox + 9, 9, 14, 12, '#05020a');
+        px(ctx, ox + 11, 13, 3, 2, '#ff4d6d');
+        px(ctx, ox + 18, 13, 3, 2, '#ff4d6d');
+        px(ctx, ox + 12, 13, 1, 1, '#ffffff');
+        px(ctx, ox + 19, 13, 1, 1, '#ffffff');
+        px(ctx, ox + 14, 4, 4, 3, '#ffe14d');
         return;
       }
 
       if (opts.kind === 'fragmento') {
-        // O Fragmento: massa pulsante de tinta negra e estática
-        ctx.fillStyle = '#120b1c';
-        ctx.fillRect(ox + 4, 5, 24, 25);
-        ctx.fillStyle = '#9b4dcc';
-        ctx.fillRect(ox + 7, 8, 18, 18);
-        ctx.fillStyle = '#0f0e17';
-        ctx.fillRect(ox + 9, 10, 14, 14);
-        ctx.fillStyle = '#5ce1e6';
-        ctx.fillRect(ox + 10, 13, 4, 3);
-        ctx.fillRect(ox + 18, 12, 4, 4);
-        ctx.fillStyle = '#ff4d5a';
-        ctx.fillRect(ox + 12, 20, 8, 2);
+        px(ctx, ox + 4, 5, 24, 25, '#120b1c');
+        px(ctx, ox + 6, 7, 20, 20, '#5a2287');
+        px(ctx, ox + 8, 9, 16, 16, '#140c24');
+        px(ctx, ox + 10, 12, 4, 4, '#5ce1e6');
+        px(ctx, ox + 18, 12, 4, 4, '#5ce1e6');
+        px(ctx, ox + 11, 13, 2, 2, '#ffffff');
+        px(ctx, ox + 19, 13, 2, 2, '#ffffff');
+        px(ctx, ox + 11, 19, 10, 3, '#ff4d5a');
         return;
       }
 
       if (opts.kind === 'sistema') {
-        ctx.fillStyle = '#ffe14d';
-        ctx.fillRect(ox + 9, 7, 14, 18);
-        ctx.fillStyle = '#181a33';
-        ctx.fillRect(ox + 11, 9, 10, 14);
-        ctx.fillStyle = '#5ce1e6';
-        ctx.fillRect(ox + 13, 12, 6, 2);
-        ctx.fillRect(ox + 13, 16, 6, 2);
+        px(ctx, ox + 8, 6, 16, 20, OUTLINE);
+        px(ctx, ox + 9, 7, 14, 18, '#ffe14d');
+        px(ctx, ox + 11, 9, 10, 14, '#181a33');
+        px(ctx, ox + 13, 12, 6, 2, '#5ce1e6');
+        px(ctx, ox + 13, 16, 6, 2, '#5ce1e6');
+        px(ctx, ox + 13, 20, 4, 1, '#ffffff');
         return;
       }
 
-      // Retrato humano 16-bit detalhado
-      // Ombros
-      ctx.fillStyle = opts.shirt;
-      ctx.fillRect(ox + 5, 22, 22, 10);
-      // Pescoço e rosto
-      ctx.fillStyle = opts.skin;
-      ctx.fillRect(ox + 9, 8, 14, 14);
-      ctx.fillStyle = opts.skinShade;
-      ctx.fillRect(ox + 9, 20, 14, 2);
+      // Retrato humano 16-bit SNES/GBA detalhado
+      // Ombros & Roupa com gola e sombreamento
+      px(ctx, ox + 4, 22, 24, 10, OUTLINE);
+      px(ctx, ox + 5, 23, 22, 9, opts.shirt);
+      px(ctx, ox + 5, 23, 4, 9, opts.shirtShade || opts.shirt);
+      px(ctx, ox + 23, 23, 4, 9, opts.shirtShade || opts.shirt);
+      if (opts.collar) px(ctx, ox + 11, 23, 10, 3, opts.collar);
+      if (opts.tie) px(ctx, ox + 15, 25, 2, 7, opts.tie);
 
-      // Cabelo
-      ctx.fillStyle = opts.hair;
-      ctx.fillRect(ox + 8, 4, 16, 6);
-      if (opts.spiky) {
-        ctx.fillRect(ox + 9, 2, 3, 2);
-        ctx.fillRect(ox + 15, 1, 4, 3);
-        ctx.fillRect(ox + 21, 2, 3, 2);
-      }
+      // Pescoço
+      px(ctx, ox + 13, 20, 6, 4, opts.skinShade);
+
+      // Cabeça arredondada (outline + 3 tons)
+      px(ctx, ox + 9, 5, 14, 16, OUTLINE);
+      px(ctx, ox + 8, 7, 16, 12, OUTLINE);
+      px(ctx, ox + 9, 8, 14, 11, opts.skin);
+      px(ctx, ox + 10, 19, 12, 2, opts.skinShade);
+      px(ctx, ox + 10, 8, 12, 3, opts.skinHi || opts.skin);
+      // Queixo afunilado
+      px(ctx, ox + 11, 20, 10, 1, opts.skinShade);
+
+      // Cabelo traseiro (para cabelo longo)
       if (opts.longHair) {
-        ctx.fillRect(ox + 7, 8, 3, 16);
-        ctx.fillRect(ox + 22, 8, 3, 16);
+        px(ctx, ox + 6, 7, 4, 19, OUTLINE);
+        px(ctx, ox + 22, 7, 4, 19, OUTLINE);
+        px(ctx, ox + 7, 8, 3, 17, opts.hair);
+        px(ctx, ox + 22, 8, 3, 17, opts.hair);
       }
 
-      // Olhos e expressão
-      ctx.fillStyle = '#181424';
-      ctx.fillRect(ox + 11, 13, 3, 3);
-      ctx.fillRect(ox + 18, 13, 3, 3);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ox + 11, 13, 1, 1);
-      ctx.fillRect(ox + 18, 13, 1, 1);
+      // Cabelo topo + franja + brilho
+      px(ctx, ox + 8, 4, 16, 6, OUTLINE);
+      px(ctx, ox + 9, 4, 14, 5, opts.hair);
+      px(ctx, ox + 10, 5, 11, 2, opts.hairHi || opts.hair);
+      px(ctx, ox + 9, 9, 3, 2, opts.hair);
+      px(ctx, ox + 20, 9, 3, 2, opts.hair);
+      px(ctx, ox + 14, 9, 3, 1, opts.hair);
 
-      // Sobrancelhas / boca
-      ctx.fillStyle = opts.hair;
-      ctx.fillRect(ox + 11, 11, 3, 1);
-      ctx.fillRect(ox + 18, 11, 3, 1);
-      ctx.fillStyle = opts.smile ? '#ffffff' : '#8c4a3c';
-      ctx.fillRect(ox + 14, 18, 4, 1);
+      if (opts.spiky) {
+        px(ctx, ox + 9, 2, 3, 3, opts.hair);
+        px(ctx, ox + 15, 1, 4, 4, opts.hair);
+        px(ctx, ox + 16, 2, 2, 2, opts.hairHi || opts.hair);
+        px(ctx, ox + 21, 2, 3, 3, opts.hair);
+      }
+      if (opts.headband) {
+        px(ctx, ox + 8, 7, 16, 2, opts.headband);
+        px(ctx, ox + 10, 7, 12, 1, '#fff3a6');
+      }
+
+      // Sobrancelhas
+      px(ctx, ox + 11, 11, 3, 1, opts.hair);
+      px(ctx, ox + 18, 11, 3, 1, opts.hair);
+
+      // Olhos expressivos 3x3 (esclera, íris, pupila, brilho)
+      px(ctx, ox + 11, 13, 3, 3, '#ffffff');
+      px(ctx, ox + 18, 13, 3, 3, '#ffffff');
+      px(ctx, ox + 12, 13, 2, 3, '#151226');
+      px(ctx, ox + 18, 13, 2, 3, '#151226');
+      px(ctx, ox + 12, 14, 1, 2, opts.eyeColor || '#3b82f6');
+      px(ctx, ox + 19, 14, 1, 2, opts.eyeColor || '#3b82f6');
+      px(ctx, ox + 11, 13, 1, 1, '#ffffff');
+      px(ctx, ox + 18, 13, 1, 1, '#ffffff');
+
+      // Nariz sutil + boca
+      px(ctx, ox + 15, 16, 2, 1, opts.skinShade);
+      if (opts.smile) {
+        px(ctx, ox + 13, 18, 6, 1, '#8c4a3c');
+        px(ctx, ox + 14, 18, 4, 1, '#ffffff');
+      } else {
+        px(ctx, ox + 14, 18, 4, 1, '#8c4a3c');
+      }
 
       if (opts.glasses) {
-        ctx.strokeStyle = '#8be9fd';
-        ctx.strokeRect(ox + 10.5, 12.5, 4, 4);
-        ctx.strokeRect(ox + 17.5, 12.5, 4, 4);
+        px(ctx, ox + 10, 12, 5, 1, '#8be9fd');
+        px(ctx, ox + 17, 12, 5, 1, '#8be9fd');
+        px(ctx, ox + 10, 16, 5, 1, '#8be9fd');
+        px(ctx, ox + 17, 16, 5, 1, '#8be9fd');
+        px(ctx, ox + 15, 13, 2, 1, '#8be9fd');
       }
       if (opts.headphones) {
-        ctx.fillStyle = '#5ce1e6';
-        ctx.fillRect(ox + 6, 11, 2, 6);
-        ctx.fillRect(ox + 24, 11, 2, 6);
-        ctx.fillRect(ox + 8, 3, 16, 2);
+        px(ctx, ox + 6, 11, 3, 6, OUTLINE);
+        px(ctx, ox + 7, 12, 2, 4, '#5ce1e6');
+        px(ctx, ox + 23, 11, 3, 6, OUTLINE);
+        px(ctx, ox + 23, 12, 2, 4, '#5ce1e6');
+        px(ctx, ox + 8, 2, 16, 2, '#5ce1e6');
       }
       if (opts.cross) {
-        ctx.fillStyle = '#ffe14d';
-        ctx.fillRect(ox + 15, 24, 2, 6);
-        ctx.fillRect(ox + 13, 25, 6, 2);
+        px(ctx, ox + 15, 24, 2, 6, '#ffe14d');
+        px(ctx, ox + 13, 25, 6, 2, '#ffe14d');
+      }
+
+      // Rim light sutil na borda
+      if (accentRim) {
+        px(ctx, ox + 1, 30, 30, 1, accentRim);
       }
     };
 
-    drawBust(EP1_PORTRAITS.LIMA, '#1b3b75', '#0f1d3d', { skin: '#f2c29b', skinShade: '#d49b72', hair: '#2a1d17', shirt: '#2c64c7', smile: true });
-    drawBust(EP1_PORTRAITS.ACEROLA, '#6e2310', '#2e0d05', { skin: '#e6ad82', skinShade: '#c4885c', hair: '#1f1612', shirt: '#d95326', spiky: true, smile: true });
-    drawBust(EP1_PORTRAITS.JASON, '#145232', '#0b2919', { skin: '#f0be95', skinShade: '#cf976d', hair: '#4a2e1b', shirt: '#269e5a', smile: true });
-    drawBust(EP1_PORTRAITS.MARYA, '#241a45', '#110b24', { skin: '#f5cbb0', skinShade: '#d6a283', hair: '#1b1626', shirt: '#3c2a5c', longHair: true, headphones: true });
-    drawBust(EP1_PORTRAITS.ALVES, '#5e4512', '#2b1e06', { skin: '#ebba92', skinShade: '#c9936a', hair: '#291d14', shirt: '#f0f2f7', smile: true, cross: true });
-    drawBust(EP1_PORTRAITS.ANDREY, '#1a3668', '#0d1b36', { skin: '#f5ccb0', skinShade: '#d4a383', hair: '#3b271a', shirt: '#32549c', glasses: true });
-    drawBust(EP1_PORTRAITS.MV, '#36144f', '#160724', { skin: '#f3cab0', skinShade: '#cfa082', hair: '#18131f', shirt: '#2a183b' });
-    drawBust(EP1_PORTRAITS.VIGIA, '#16244f', '#070b1c', { kind: 'vigia' });
-    drawBust(EP1_PORTRAITS.ARQUITETO, '#280a3d', '#090212', { kind: 'arquiteto' });
-    drawBust(EP1_PORTRAITS.FRAGMENTO, '#301042', '#0c0414', { kind: 'fragmento' });
-    drawBust(EP1_PORTRAITS.SISTEMA, '#1e2c6b', '#10163b', { kind: 'sistema' });
-    drawBust(EP1_PORTRAITS.ALUNO, '#27496d', '#142850', { skin: '#ecc19c', skinShade: '#c99770', hair: '#3d2817', shirt: '#4682b4', smile: true });
+    drawBust(EP1_PORTRAITS.LIMA, '#2a1c4d', '#110b24', '#5ce1e6', { kind: 'lima_cat' });
+    drawBust(EP1_PORTRAITS.ACEROLA, '#7a2812', '#2e0d05', '#f5a623', {
+      skin: '#e6ae84', skinHi: '#f7c9a6', skinShade: '#bd7f55', hair: '#211714', hairHi: '#4a352e',
+      shirt: '#e05626', shirtShade: '#9c3211', collar: '#2b2422', eyeColor: '#b83b14', spiky: true, headband: '#ffbe3b', smile: true,
+    });
+    drawBust(EP1_PORTRAITS.JASON, '#145935', '#0b2919', '#4fd688', {
+      skin: '#f2c199', skinHi: '#ffdcbe', skinShade: '#cc936a', hair: '#4f311d', hairHi: '#7d5235',
+      shirt: '#25a85e', shirtShade: '#156e3b', collar: '#f0f7ff', eyeColor: '#1d9e58', spiky: true, smile: true,
+    });
+    drawBust(EP1_PORTRAITS.MARYA, '#2a1d52', '#110b24', '#66f0ff', {
+      skin: '#f7ceb4', skinHi: '#ffe5d4', skinShade: '#d49d7d', hair: '#1f1730', hairHi: '#48386e',
+      shirt: '#483070', shirtShade: '#281842', collar: '#66f0ff', eyeColor: '#4be8ff', longHair: true, headphones: true,
+    });
+    drawBust(EP1_PORTRAITS.ALVES, '#694d14', '#2b1e06', '#ffe14d', {
+      skin: '#edb991', skinHi: '#ffd4b3', skinShade: '#c48b62', hair: '#261b14', hairHi: '#4d392b',
+      shirt: '#f2f5fa', shirtShade: '#c4ccde', collar: '#ffe14d', eyeColor: '#c98a1c', smile: true, cross: true,
+    });
+    drawBust(EP1_PORTRAITS.ANDREY, '#1d3d78', '#0d1b36', '#75c4f0', {
+      skin: '#f5ccb0', skinHi: '#ffe3cf', skinShade: '#cf9b7a', hair: '#3d281b', hairHi: '#694732',
+      shirt: '#3258a8', shirtShade: '#1d366e', collar: '#e8f1ff', tie: '#ff7847', eyeColor: '#2d6cdf', glasses: true,
+    });
+    drawBust(EP1_PORTRAITS.MV, '#3e175c', '#160724', '#d080ff', {
+      skin: '#f2c8ae', skinHi: '#ffe0cc', skinShade: '#c99779', hair: '#1a1324', hairHi: '#45335e',
+      shirt: '#321b4a', shirtShade: '#190c29', collar: '#d080ff', tie: '#ff3864', eyeColor: '#c76bff',
+    });
+    drawBust(EP1_PORTRAITS.VIGIA, '#16244f', '#070b1c', '#e8f4ff', { kind: 'vigia' });
+    drawBust(EP1_PORTRAITS.ARQUITETO, '#280a3d', '#090212', '#d080ff', { kind: 'arquiteto' });
+    drawBust(EP1_PORTRAITS.FRAGMENTO, '#301042', '#0c0414', '#5ce1e6', { kind: 'fragmento' });
+    drawBust(EP1_PORTRAITS.SISTEMA, '#1e2c6b', '#10163b', '#ffe14d', { kind: 'sistema' });
+    drawBust(EP1_PORTRAITS.ALUNO, '#145c32', '#0a2b17', '#98ff66', {
+      skin: '#e8b58a', skinHi: '#ffd3ad', skinShade: '#c28d63', hair: '#241b16', hairHi: '#4f3c31',
+      shirt: '#2db84d', shirtShade: '#1c7a32', collar: '#98ff66', eyeColor: '#2db84d', spiky: true, smile: true,
+    });
 
     canvasTex.refresh();
     const texture = scene.textures.get(key);
@@ -645,7 +1002,7 @@ export const Ep1SpriteGenerator = {
 
   /**
    * Gera texturas de nuvens alaranjadas/roxas e horizonte de árvores para o
-   * Parallax Scrolling em 4 camadas (Céu/Nuvens/Fendas, Horizonte/Árvores, Arquitetura, Chão).
+   * Parallax Scrolling em 4 camadas.
    */
   ensureParallaxTextures(scene) {
     if (!scene.textures.exists('ep1_clouds_sunset')) {

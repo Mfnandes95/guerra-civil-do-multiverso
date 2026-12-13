@@ -11,7 +11,7 @@
 import { SaveSystem } from './SaveSystem.js';
 
 export const EP3_VARIANT_DEFS = [
-  { id: 'lima_aranha', name: 'Lima-Aranha', mirrorOf: 'lima', role: 'Mobilidade / Teias' },
+  { id: 'lima_aranha', name: 'Dz-Aranha', mirrorOf: 'lima', role: 'Mobilidade / Teias' },
   { id: 'mv_armadura', name: 'Mv-Armadura', mirrorOf: 'mv', role: 'Tanque Blindado / Laser' },
   { id: 'marya_energia', name: 'Marya-Energia', mirrorOf: 'marya', role: 'Voltagem / Área' },
   { id: 'alves_espada', name: 'Alves-Espada', mirrorOf: 'alves', role: 'Espadachim Templário' },

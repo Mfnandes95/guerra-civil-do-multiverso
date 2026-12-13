@@ -2,7 +2,7 @@
  * CutsceneSystem: Motor cinematográfico 16-bit SNES do Episódio 1 ("O Último Dia no Sesc").
  * Dirige:
  * - Cena 1: Abertura Cósmica de O Vigia (Olho prateado, fios das linhas do tempo, descida ao Sesc)
- * - Cena 2: Marcelo Lima desenhando no banco do pátio
+ * - Cena 2: Dz desenhando no banco do pátio
  * - Cena 3 (Quadra): Cutscene de resenha na quadra ("Só Conversar")
  * - Cenas 4, 5 e 6: O Crepúsculo Roxo, O Céu Se Parte (O Arquiteto & O Fragmento) e O Caderno Ganha Vida
  * - Cena 13: O Alvorecer de uma Nova Guerra + Olho Prateado de O Vigia
@@ -131,7 +131,7 @@ class CutsceneSystemClass {
   }
 
   /**
-   * CENA 1 & CENA 2 — Abertura Cósmica de O Vigia + Marcelo Lima desenhando no banco do Sesc.
+   * CENA 1 & CENA 2 — Abertura Cósmica de O Vigia + Dz desenhando no banco do Sesc.
    */
   async playPrologueComicIntro(scene, hero) {
     Ep1SpriteGenerator.ensureAll(scene);
@@ -253,7 +253,7 @@ class CutsceneSystemClass {
       });
     });
 
-    // CENA 2 — Marcelo Lima no banco de madeira rabiscando no caderno
+    // CENA 2 — Dz no banco de madeira rabiscando no caderno
     await DialogSystem.show(scene, CENA2_LIMA_BANCO);
 
     scene.setHudVisible?.(true);
@@ -388,7 +388,7 @@ class CutsceneSystemClass {
     if (scene.anims.exists('boss_fragmento_idle')) bossPreview.play('boss_fragmento_idle');
     scene.tweens.add({ targets: bossPreview, alpha: 1, duration: 420 });
 
-    // Caderno de Lima brilhando em azul ciano intenso no chão!
+    // Caderno do Dz brilhando em azul ciano intenso no chão!
     const notebookGlow = scene.add
       .circle(hero.sprite.x + 12, hero.sprite.y - 4, 10, PALETTE.CYAN, 0.55)
       .setDepth(10605);
@@ -418,7 +418,7 @@ class CutsceneSystemClass {
     c1.destroy();
     c2.destroy();
 
-    // CENA 6 — Lima agarra o caderno brilhante e materializa a Espada de Grafite!
+    // CENA 6 — Dz agarra o caderno brilhante e materializa a Espada de Grafite!
     await DialogSystem.show(scene, CENA6_CADERNO_VIVO);
     cam.flash(260, 92, 225, 230);
     AudioSystem.playSlash(scene);
@@ -584,7 +584,7 @@ class CutsceneSystemClass {
     };
     renderVoid(false, false, false);
 
-    // Retratos miniaturizados nos losangos de Lima, Mv e rótulo de Acrelândia
+    // Retratos miniaturizados nos losangos de Dz, Mv e rótulo de Acrelândia
     const limaMini = scene.add.sprite(112, 84, 'portraits_ep1', 0).setScale(0.55).setScrollFactor(0).setDepth(11306);
     const mvMini = scene.add.sprite(314, 84, 'portraits_ep1', 6).setScale(0.55).setScrollFactor(0).setDepth(11306);
     const acreLbl = UIBuilder.createText(scene, 362, 72, 'ACRELÂNDIA', {
@@ -603,7 +603,7 @@ class CutsceneSystemClass {
     await this.wait(scene, 650);
     await DialogSystem.show(scene, POS_CREDITOS_ARQUITETO_1);
 
-    // Amplia a imagem de Marcelo Lima (caderno) e Mv (pistola laser)
+    // Amplia a imagem de Dz (caderno) e Mv (pistola laser)
     AudioSystem.playPact(scene);
     renderVoid(true, false, false);
     limaMini.setScale(0.75);

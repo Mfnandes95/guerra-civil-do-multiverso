@@ -27,7 +27,7 @@ function p(who, speaker, color, text) {
 }
 
 export const CENA1_CORREDOR_VO = [
-  p(C2P.SISTEMA, 'NARRADOR (V.O.)', PALETTE.CREAM, 'Enquanto Marcelo Lima desenhava a esperança no pátio, Marcelo Vitor caminhava na direção oposta.'),
+  p(C2P.SISTEMA, 'NARRADOR (V.O.)', PALETTE.CREAM, 'Enquanto Dz desenhava a esperança no pátio, Marcelo Vitor caminhava na direção oposta.'),
   p(C2P.SISTEMA, 'NARRADOR (V.O.)', PALETTE.CREAM, 'Há um peso em ser sempre o segundo. Em ser o que observa enquanto os outros brilham.'),
   p(C2P.SISTEMA, 'NARRADOR (V.O.)', PALETTE.CREAM, 'O grimório não prometeu salvação... prometeu relevância. E para Vitor, isso bastava.'),
 ];
@@ -42,8 +42,8 @@ export const CAP2_HUMOR_CORREDOR = {
     p(C2P.VITOR, 'Marcelo Vitor', PALETTE.BRIGHT_PURPLE, 'O mundo caindo aos pedaços e os caras preocupados com o frango do Felipe.'),
   ],
   bilhete_aluno: [
-    p(C2P.VITOR, 'Bilhete Caído no Chão', PALETTE.CREAM, '"Procuramos o Marcelo Lima para fazer a capa do jornal do Sesc!"'),
-    p(C2P.VITOR, 'Marcelo Vitor', PALETTE.BRIGHT_PURPLE, '...Claro, porra. Sempre o Lima. Beleza, desta vez quem escreve a página sou eu.'),
+    p(C2P.VITOR, 'Bilhete Caído no Chão', PALETTE.CREAM, '"Procuramos o Dz para fazer a capa do jornal do Sesc!"'),
+    p(C2P.VITOR, 'Marcelo Vitor', PALETTE.BRIGHT_PURPLE, '...Claro, porra. Sempre o Dz. Beleza, desta vez quem escreve a página sou eu.'),
   ],
 };
 
@@ -98,7 +98,7 @@ export const ATO2_SETOR3_PAGINA3 = [
 ];
 
 export const ATO2_REFLEXO_INTRO = [
-  p(C2P.REFLEXO, 'REFLEXO SOMBRIO', PALETTE.BRIGHT_RED, 'Demorou pra me soltar, hein, Vitor. Sabe por que você treme na base? Porque ainda morre de medo do que o Lima e o Alves vão achar.'),
+  p(C2P.REFLEXO, 'REFLEXO SOMBRIO', PALETTE.BRIGHT_RED, 'Demorou pra me soltar, hein, Vitor. Sabe por que você treme na base? Porque ainda morre de medo do que o Dz e o Alves vão achar.'),
   p(C2P.VITOR, 'Marcelo Vitor', PALETTE.NEON_VIOLET, 'Eu não devo satisfação pra porra nenhuma nem pra ninguém. Cai dentro!'),
   p(C2P.SISTEMA, 'COMBATE ESPELHADO', PALETTE.BRIGHT_GOLD, 'O Reflexo imita seus ataques (Z, X e Passo Etéreo)! Use Ilusões Sombrias [V/RB] para enganar a IA dele e punir suas costas!'),
 ];
@@ -137,8 +137,8 @@ export const ATO3_MEMORIAS = {
     p(C2P.VITOR, 'Marcelo Vitor', PALETTE.BRIGHT_PURPLE, 'O único dia em que eu senti que era o centro de alguma coisa... o dia em que eu me senti importante.'),
   ],
   memoria_3: [
-    p(C2P.MEMORIA, 'Esfera Negra — Banco do Sesc', PALETTE.NEON_VIOLET, 'Visão: Um dia de chuva. Vitor frustrado com as notas, e Marcelo Lima senta em silêncio desenhando uma caricatura até fazê-lo rir.'),
-    p(C2P.VITOR, 'Marcelo Vitor', PALETTE.BRIGHT_PURPLE, 'O dia em que eu percebi... que mesmo sem falar nada, o Lima me entendia.'),
+    p(C2P.MEMORIA, 'Esfera Negra — Banco do Sesc', PALETTE.NEON_VIOLET, 'Visão: Um dia de chuva. Vitor frustrado com as notas, e Dz senta em silêncio desenhando uma caricatura até fazê-lo rir.'),
+    p(C2P.VITOR, 'Marcelo Vitor', PALETTE.BRIGHT_PURPLE, 'O dia em que eu percebi... que mesmo sem falar nada, o Dz me entendia.'),
   ],
 };
 
@@ -180,13 +180,13 @@ export const CENA5_SALA04_POS = [
 export function buildCena5Reencontro(sacrificedMemory) {
   const coldLima = sacrificedMemory === 'memoria_3';
   return [
-    p(C2P.LIMA, 'Marcelo Lima', PALETTE.CYAN, 'Vitor! Cara, a gente tava te procurando! Você tá bem? Sua roupa tá cheia de poeira...'),
+    p(C2P.LIMA, 'Dz', PALETTE.CYAN, 'Vitor! Cara, a gente tava te procurando! Você tá bem? Sua roupa tá cheia de poeira...'),
     p(
       C2P.VITOR_PACTO,
       'Marcelo Vitor',
       PALETTE.BRIGHT_PURPLE,
       coldLima
-        ? 'Não enche, Lima. Não preciso que fiquem me procurando como se eu fosse criança.'
+        ? 'Não enche, Dz. Não preciso que fiquem me procurando como se eu fosse criança.'
         : 'Tô ótimo. Só fiquei preso no segundo andar quando as portas travaram.'
     ),
     p(C2P.ALVES, 'Marcelo Alves', PALETTE.BRIGHT_GOLD, 'Preso? Estranho... o ar perto de você tá pesado, Vitor. Tem certeza que não encontrou nenhum daqueles monstros lá em cima?'),
@@ -203,7 +203,7 @@ export function buildCena5Reencontro(sacrificedMemory) {
     p(C2P.ANDREY, 'Andrey (sussurrando)', PALETTE.SKY_HORIZON, 'Tem alguma coisa muito errada com ele. A energia dele mudou completamente.'),
     p(
       C2P.LIMA,
-      'Marcelo Lima',
+      'Dz',
       PALETTE.CYAN,
       coldLima
         ? 'Ele mal olhou na minha cara... mas eu não vou desistir dele. A gente não vai deixá-lo ir pro escuro sozinho.'

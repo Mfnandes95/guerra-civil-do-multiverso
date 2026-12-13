@@ -622,7 +622,7 @@ export class PlayerTopDown extends BaseCharacter {
       return;
     }
 
-    // Combos corpo a corpo / média distância (Lima, Acerola, Jason, Marya, Alves, O Vigia)
+    // Combos corpo a corpo / média distância (Dz, Acerola, Jason, Marya, Alves, O Vigia)
     this.setState(PLAYER_STATES.ATTACK_LIGHT);
     this.comboStep = (this.comboStep % 3) + 1;
     this.comboResetAt = time + 650;
@@ -863,7 +863,7 @@ export class PlayerTopDown extends BaseCharacter {
       return;
     }
 
-    // [ID 1] MARCELO LIMA (Golpe Pesado / Lança de Grafite após Missão Sec. 1) & [ID 8] O VIGIA
+    // [ID 1] DZ (Golpe Pesado / Lança de Grafite após Missão Sec. 1) & [ID 8] O VIGIA
     const hasLance = Boolean(this.equipment?.lancaGrafite || this.equipment?.lancaPerfurante);
     const reach = def.numId === 8 ? 72 : (hasLance ? 64 : 42);
     if (hasLance && def.numId === 1) {
@@ -1099,7 +1099,7 @@ export class PlayerTopDown extends BaseCharacter {
       return;
     }
 
-    // [ID 1] MARCELO LIMA — Escudo de Papel (Parry 0.2s: reflete projéteis e atordoa corpo a corpo!)
+    // [ID 1] DZ — Escudo de Papel (Parry 0.2s: reflete projéteis e atordoa corpo a corpo!)
     // & [ID 8] O VIGIA — Égide Onisciente
     this.shieldCooldownUntil = time + 560;
     this.shieldActiveUntil = time + 520;
@@ -1338,7 +1338,7 @@ export class PlayerTopDown extends BaseCharacter {
       return;
     }
 
-    // Parry perfeito de Marcelo Lima / O Vigia (0.2s antes do impacto!)
+    // Parry perfeito de Dz / O Vigia (0.2s antes do impacto!)
     if (this.isParryWindow(now)) {
       this.triggerParryFeedback(enemies, isProjectile ? null : attacker);
       this.scene.refreshHud?.();

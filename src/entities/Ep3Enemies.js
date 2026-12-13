@@ -4,7 +4,7 @@
  *
  * Todos os 7 Chefes Espelho seguem as especificações exatas da Seção 3 do GDD:
  * - HP = 150% do herói correspondente
- * - Speed = +30% (Lima-Aranha: 2x velocidade)
+ * - Speed = +30% (Dz-Aranha: 2x velocidade)
  * - AI_Aggression = HIGH
  */
 
@@ -357,7 +357,7 @@ export class MiniBoss_AranhaPunk extends Ep3BaseEnemy {
 // ============================================================================
 
 /**
- * [Duelo 1] LIMA-ARANHA (vs. Marcelo Lima — HP 145 * 1.5 = 218, 2x velocidade)
+ * [Duelo 1] DZ-ARANHA (vs. Dz — HP 145 * 1.5 = 218, 2x velocidade)
  * Balança no teto (imune a golpes terrestres) e atira teias (STUN 2s).
  * Condição de Vitória: [E] desenhar plataformas aéreas de tinta ou tiros de tinta carregados [X]/[V].
  */
@@ -368,7 +368,7 @@ export class Boss_LimaAranha extends Ep3BaseEnemy {
       damage: 16,
       speed: Math.round(118 * 1.45), // 2x sensação de mobilidade ágil
       isBoss: true,
-      name: 'LIMA-ARANHA',
+      name: 'DZ-ARANHA',
       scale: 1.1,
     });
     this.onCeiling = false;
