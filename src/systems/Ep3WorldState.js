@@ -46,6 +46,7 @@ export const SquadRosterUpdater = {
     ep3.recruitedVariants = recruitedVariants;
     ep3.activeWarriorsCount = 14; // 7 heróis originais sobreviventes + 7 variantes recrutadas
     ep3.ep3Complete = true;
+    SaveSystem.markEpisodeComplete(3);
 
     saveState.ep3 = ep3;
     saveState.squadRoster = {

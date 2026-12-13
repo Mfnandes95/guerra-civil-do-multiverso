@@ -854,6 +854,7 @@ export const Cap1QuestController = {
     const f = scene.saveState.flags;
     f.bossDefeated = true;
     f.chapter1Complete = true;
+    SaveSystem.markEpisodeComplete(1);
 
     // Se completou todas as 3 Missões Secundárias do Episódio 1, habilita good_ending / O Vigia p/ NG+!
     const allSideQuestsDone = Boolean(

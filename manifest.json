@@ -9,9 +9,10 @@
   "theme_color": "#181a33",
   "icons": [
     {
-      "src": "./assets/sprites/ui_icons.png",
-      "sizes": "128x16",
-      "type": "image/png"
+      "src": "./assets/icons/app-icon.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
     }
   ]
 }

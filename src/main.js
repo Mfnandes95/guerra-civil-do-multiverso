@@ -25,6 +25,20 @@ const config = {
   pixelArt: true,
   antialias: false,
   roundPixels: true,
+  render: {
+    pixelArt: true,
+    antialias: false,
+    roundPixels: true,
+    powerPreference: 'high-performance',
+    failIfMajorPerformanceCaveat: false,
+  },
+  input: {
+    activePointers: 4,
+  },
+  fps: {
+    target: 60,
+    smoothStep: true,
+  },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -53,4 +67,15 @@ window.addEventListener('load', () => {
   const game = new Phaser.Game(config);
   GamepadSystem.attachToGame(game);
   window.__GCM_GAME__ = game;
+
+  // Pausa/retoma áudio WebAudio quando o app Android vai para segundo plano
+  document.addEventListener('visibilitychange', () => {
+    const ctx = game.sound?.context;
+    if (!ctx) return;
+    if (document.hidden) {
+      if (ctx.state === 'running') ctx.suspend().catch(() => {});
+    } else if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  });
 });

@@ -2,20 +2,26 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0e17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/jpeg" href="../assets/icons/app-icon.jpg" />
+  <link rel="apple-touch-icon" href="../assets/icons/app-icon.jpg" />
   <title>Guerra Civil do Multiverso — Ato 1: Universo Sesc (SNES Demo)</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
     }
 
     html,
     body {
       width: 100%;
-      height: 100%;
+      height: 100vh;
+      height: 100dvh;
       background-color: #0b0a12;
       color: #f4f6fc;
       font-family: "Courier New", monospace;
@@ -24,12 +30,15 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      overscroll-behavior: none;
       user-select: none;
+      -webkit-user-select: none;
     }
 
     #arcade-frame {
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -50,9 +59,10 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      touch-action: none;
     }
 
-    /* Acabamento LCD sutil estilo Game Boy Advance (16-bit) */
+    /* Acabamento LCD sutil estilo Game Boy Advance (16-bit) no Desktop */
     #game-container::after {
       content: "";
       position: absolute;
@@ -86,7 +96,7 @@
       color: #ffe14d;
     }
 
-    /* Controles Touch Android estilo Game Boy Advance */
+    /* Controles Touch Android otimizados (GBA / SNES 8-way + Ep. 1/2/3 completos) */
     #touch-controls {
       display: none;
       position: fixed;
@@ -107,39 +117,107 @@
       #hud-footer {
         display: none;
       }
+      #arcade-frame {
+        padding: 0;
+        gap: 0;
+      }
+      #game-container {
+        border: none;
+        box-shadow: none;
+      }
+      /* Desativa overlay pesado no mobile para maximizar FPS em GPUs Android */
+      #game-container::after {
+        display: none;
+      }
     }
 
-    .touch-dpad {
-      position: absolute;
-      left: 14px;
-      bottom: 18px;
-      width: 132px;
-      height: 132px;
-      pointer-events: auto;
-    }
-
-    .touch-actions {
-      position: absolute;
-      right: 14px;
-      bottom: 18px;
-      width: 168px;
-      height: 132px;
-      pointer-events: auto;
-    }
-
+    /* Barra superior central (não cobre HP à esquerda nem nome do mapa à direita) */
     .touch-top {
       position: absolute;
-      right: 14px;
-      top: 10px;
+      top: max(6px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
-      gap: 8px;
+      gap: 6px;
       pointer-events: auto;
+    }
+
+    /* Botões de alternância à esquerda (Correr e Furtividade Ep. 3) */
+    .touch-left-toggles {
+      position: absolute;
+      left: max(12px, env(safe-area-inset-left));
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px);
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    /* D-Pad unificado 8 direções com deslize suave de polegar */
+    .touch-dpad {
+      position: absolute;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: rgba(15, 14, 23, 0.34);
+      border: 1.5px solid rgba(92, 225, 230, 0.32);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .dpad-arm {
+      position: absolute;
+      background: rgba(24, 26, 51, 0.68);
+      border: 2px solid rgba(92, 225, 230, 0.62);
+      color: #f4f6fc;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 13px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: background 0.05s, border-color 0.05s;
+    }
+
+    .dpad-arm.active {
+      background: rgba(92, 225, 230, 0.58);
+      border-color: #ffe14d;
+      color: #0f0e17;
+    }
+
+    #dpad-nub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 30px;
+      height: 30px;
+      margin-left: -15px;
+      margin-top: -15px;
+      border-radius: 50%;
+      background: rgba(92, 225, 230, 0.30);
+      border: 2px solid rgba(244, 246, 252, 0.55);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    /* Ações à direita (arco ergonômico de polegar) */
+    .touch-actions {
+      position: absolute;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: 174px;
+      height: 134px;
+      pointer-events: auto;
+      touch-action: none;
     }
 
     .tbtn {
       position: absolute;
-      background: rgba(24, 26, 51, 0.72);
-      border: 2px solid rgba(92, 225, 230, 0.75);
+      background: rgba(24, 26, 51, 0.62);
+      border: 2px solid rgba(92, 225, 230, 0.72);
       color: #f4f6fc;
       font-family: monospace;
       font-weight: bold;
@@ -153,23 +231,76 @@
       touch-action: none;
     }
 
-    .tbtn:active, .tbtn.pressed {
-      background: rgba(92, 225, 230, 0.55);
-      border-color: #ffe14d;
-      color: #0f0e17;
+    .tbtn:active,
+    .tbtn.pressed,
+    .tbtn.toggled {
+      background: rgba(92, 225, 230, 0.58);
+      border-color: #ffe14d !important;
+      color: #0f0e17 !important;
     }
 
     .tbtn-round {
       border-radius: 50%;
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
+      font-size: 14px;
     }
 
     .tbtn-pill {
       position: static;
-      padding: 6px 10px;
+      padding: 5px 9px;
       font-size: 11px;
       border-radius: 14px;
+      min-height: 28px;
+    }
+
+    /* Ajuste fino para telas landscape compactas (ex.: celulares 360px de altura) */
+    @media (max-height: 420px) {
+      .touch-dpad {
+        width: 116px;
+        height: 116px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+      }
+      .touch-left-toggles {
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 122px);
+      }
+      .touch-actions {
+        width: 160px;
+        height: 118px;
+        bottom: max(10px, env(safe-area-inset-bottom));
+      }
+      .tbtn-round {
+        width: 44px;
+        height: 44px;
+        font-size: 13px;
+      }
+      .tbtn-pill {
+        padding: 4px 7px;
+        font-size: 10px;
+        min-height: 24px;
+      }
+    }
+
+    /* Aviso sutil caso aberto em modo retrato no navegador mobile */
+    #rotate-hint {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(11, 10, 18, 0.92);
+      color: #f4f6fc;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    @media (orientation: portrait) and (pointer: coarse) {
+      #rotate-hint {
+        display: flex;
+      }
     }
   </style>
 </head>
@@ -177,31 +308,48 @@
   <div id="arcade-frame">
     <div id="game-container"></div>
     <div id="hud-footer">
-      <strong>Teclado:</strong> WASD/Setas • Shift: Correr • E/Enter: Agir • Z/X: Ataques • C: Esquiva • V: Escudo • R/Esp.: Ult • Esc: Menu/HP/Itens &nbsp;|&nbsp;
-      <strong>Xbox 360:</strong> LS/D-Pad • LB: Correr • A: Agir • X/Y • B • RB • RT • Start: Menu/Itens &nbsp;|&nbsp;
+      <strong>Teclado:</strong> WASD/Setas • Shift: Correr • Ctrl: Furtivo • E/Enter: Agir • Z/X: Ataques • C: Esquiva • V: Escudo • Q: Herói • H: Poção • T: Sinergia • R: Ult • Esc: Menu &nbsp;|&nbsp;
+      <strong>Xbox 360:</strong> LS/D-Pad • LB: Correr • A: Agir • X/Y • B • RB • RT • Start: Menu &nbsp;|&nbsp;
       <button id="btn-fullscreen" style="background:#2e3c78;color:#ffe14d;border:1px solid #5ce1e6;padding:1px 6px;cursor:pointer;font-family:monospace;font-size:11px;">TELA CHEIA</button>
       <button id="btn-touch" style="background:#2e3c78;color:#5ce1e6;border:1px solid #5ce1e6;padding:1px 6px;cursor:pointer;font-family:monospace;font-size:11px;">TOUCH</button>
     </div>
   </div>
 
-  <!-- Gamepad Virtual Touch para Android / Celulares -->
+  <div id="rotate-hint">
+    <div style="font-size:18px;color:#ffe14d;font-weight:bold;">GIRE O CELULAR PARA HORIZONTAL</div>
+    <div style="font-size:13px;color:#9ca7c2;">Guerra Civil do Multiverso foi otimizado para tela deitada (Landscape).</div>
+    <button id="btn-dismiss-rotate" style="background:#2e3c78;color:#5ce1e6;border:1px solid #5ce1e6;padding:8px 16px;border-radius:8px;font-family:monospace;font-weight:bold;">JOGAR ASSIM MESMO</button>
+  </div>
+
+  <!-- Gamepad Virtual Touch otimizado para Android / APK -->
   <div id="touch-controls">
     <div class="touch-top">
       <button class="tbtn tbtn-pill" data-code="Escape" data-key="Escape" data-keycode="27">MENU</button>
+      <button class="tbtn tbtn-pill" data-code="KeyQ" data-key="q" data-keycode="81" style="border-color:#5ce1e6;color:#5ce1e6;">HERÓI</button>
+      <button class="tbtn tbtn-pill" data-code="KeyH" data-key="h" data-keycode="72" style="border-color:#5ec248;color:#5ec248;">POÇÃO</button>
+      <button class="tbtn tbtn-pill" data-code="KeyT" data-key="t" data-keycode="84" style="border-color:#d080ff;color:#d080ff;">SIN.</button>
       <button class="tbtn tbtn-pill" data-code="KeyR" data-key="r" data-keycode="82" style="border-color:#ffe14d;color:#ffe14d;">ULT</button>
     </div>
-    <div class="touch-dpad">
-      <button class="tbtn" style="left:44px;top:0;width:44px;height:44px;" data-code="ArrowUp" data-key="ArrowUp" data-keycode="38">▲</button>
-      <button class="tbtn" style="left:44px;bottom:0;width:44px;height:44px;" data-code="ArrowDown" data-key="ArrowDown" data-keycode="40">▼</button>
-      <button class="tbtn" style="left:0;top:44px;width:44px;height:44px;" data-code="ArrowLeft" data-key="ArrowLeft" data-keycode="37">◀</button>
-      <button class="tbtn" style="right:0;top:44px;width:44px;height:44px;" data-code="ArrowRight" data-key="ArrowRight" data-keycode="39">▶</button>
+
+    <div class="touch-left-toggles">
+      <button class="tbtn tbtn-pill" data-toggle="true" data-code="ShiftLeft" data-key="Shift" data-keycode="16" style="border-color:#ffe14d;color:#ffe14d;">CORRER</button>
+      <button class="tbtn tbtn-pill" data-toggle="true" data-code="ControlLeft" data-key="Control" data-keycode="17" style="border-color:#5ce1e6;color:#5ce1e6;">FURT.</button>
     </div>
+
+    <div class="touch-dpad" id="touch-dpad">
+      <div class="dpad-arm" data-dir="up" style="left:34%;top:3%;width:32%;height:32%;">▲</div>
+      <div class="dpad-arm" data-dir="down" style="left:34%;bottom:3%;width:32%;height:32%;">▼</div>
+      <div class="dpad-arm" data-dir="left" style="left:3%;top:34%;width:32%;height:32%;">◀</div>
+      <div class="dpad-arm" data-dir="right" style="right:3%;top:34%;width:32%;height:32%;">▶</div>
+      <div id="dpad-nub"></div>
+    </div>
+
     <div class="touch-actions">
-      <button class="tbtn tbtn-round" style="right:0;top:38px;border-color:#5ec248;" data-code="KeyE" data-key="e" data-keycode="69">A</button>
-      <button class="tbtn tbtn-round" style="right:52px;bottom:2px;border-color:#5ce1e6;" data-code="KeyZ" data-key="z" data-keycode="90">Z</button>
-      <button class="tbtn tbtn-round" style="right:52px;top:0;border-color:#ff4d5a;" data-code="KeyX" data-key="x" data-keycode="88">X</button>
-      <button class="tbtn tbtn-round" style="left:14px;bottom:2px;border-color:#ffe14d;" data-code="KeyC" data-key="c" data-keycode="67">C</button>
-      <button class="tbtn tbtn-round" style="left:14px;top:0;border-color:#d080ff;" data-code="KeyV" data-key="v" data-keycode="86">V</button>
+      <button class="tbtn tbtn-round" style="right:2px;top:38px;border-color:#5ec248;color:#9ee663;" data-code="KeyE" data-key="e" data-keycode="69">A</button>
+      <button class="tbtn tbtn-round" style="right:56px;bottom:2px;border-color:#5ce1e6;" data-code="KeyZ" data-key="z" data-keycode="90">Z</button>
+      <button class="tbtn tbtn-round" style="right:56px;top:2px;border-color:#ff4d5a;" data-code="KeyX" data-key="x" data-keycode="88">X</button>
+      <button class="tbtn tbtn-round" style="left:8px;bottom:2px;border-color:#ffe14d;" data-code="KeyC" data-key="c" data-keycode="67">C</button>
+      <button class="tbtn tbtn-round" style="left:8px;top:2px;border-color:#d080ff;" data-code="KeyV" data-key="v" data-keycode="86">V</button>
     </div>
   </div>
 
@@ -221,33 +369,204 @@
       document.body.classList.toggle('touch-active');
     });
 
-    // Ponte Touch -> KeyboardEvent para compatibilidade total com Phaser 3 em todas as cenas
-    function emitVirtualKey(type, btn) {
-      const code = btn.dataset.code;
-      const key = btn.dataset.key;
-      const keyCode = Number(btn.dataset.keycode);
-      const ev = new KeyboardEvent(type, { code, key, keyCode, which: keyCode, bubbles: true });
+    document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {
+      const hint = document.getElementById('rotate-hint');
+      if (hint) hint.style.display = 'none';
+    });
+
+    // Desbloqueia WebAudio no primeiro toque em celulares Android / WebView
+    function unlockAndroidAudio() {
+      const ctx = window.__GCM_GAME__?.sound?.context;
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    }
+    window.addEventListener('pointerdown', unlockAndroidAudio, { passive: true });
+
+    function haptic(ms = 10) {
+      try {
+        navigator.vibrate?.(ms);
+      } catch (_) {}
+    }
+
+    // Ponte Touch -> KeyboardEvent confiável em todas as versões do Android WebView + Phaser 3
+    const activeVirtualKeys = new Map();
+
+    function dispatchVirtualKey(type, code, key, keyCode) {
+      const ev = new KeyboardEvent(type, { code, key, keyCode, which: keyCode, bubbles: true, cancelable: true });
+      try {
+        Object.defineProperty(ev, 'keyCode', { get: () => keyCode });
+        Object.defineProperty(ev, 'which', { get: () => keyCode });
+      } catch (_) {}
       window.dispatchEvent(ev);
     }
 
-    document.querySelectorAll('#touch-controls .tbtn').forEach((btn) => {
-      const down = (e) => {
-        e.preventDefault();
-        btn.classList.add('pressed');
-        emitVirtualKey('keydown', btn);
-      };
-      const up = (e) => {
-        e.preventDefault();
-        btn.classList.remove('pressed');
-        emitVirtualKey('keyup', btn);
-      };
-      btn.addEventListener('pointerdown', down);
-      btn.addEventListener('pointerup', up);
-      btn.addEventListener('pointercancel', up);
-      btn.addEventListener('pointerleave', up);
+    function pressVirtualKey(code, key, keyCode) {
+      if (activeVirtualKeys.has(code)) return;
+      activeVirtualKeys.set(code, { key, keyCode });
+      dispatchVirtualKey('keydown', code, key, keyCode);
+    }
+
+    function releaseVirtualKey(code) {
+      const info = activeVirtualKeys.get(code);
+      if (!info) return;
+      activeVirtualKeys.delete(code);
+      dispatchVirtualKey('keyup', code, info.key, info.keyCode);
+    }
+
+    function releaseAllVirtualKeys() {
+      Array.from(activeVirtualKeys.keys()).forEach(releaseVirtualKey);
+      document.querySelectorAll('#touch-controls .tbtn.pressed, #touch-controls .tbtn.toggled').forEach((el) => {
+        el.classList.remove('pressed', 'toggled');
+      });
+      document.querySelectorAll('#touch-dpad .dpad-arm.active').forEach((el) => el.classList.remove('active'));
+      const nub = document.getElementById('dpad-nub');
+      if (nub) nub.style.transform = 'translate3d(0,0,0)';
+    }
+
+    window.addEventListener('blur', releaseAllVirtualKeys);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) releaseAllVirtualKeys();
     });
 
-    if ('serviceWorker' in navigator) {
+    // D-Pad 8 direções com deslize contínuo de polegar (pointer capture)
+    (function setupSlidingDpad() {
+      const dpad = document.getElementById('touch-dpad');
+      const nub = document.getElementById('dpad-nub');
+      if (!dpad) return;
+
+      const DIRS = {
+        up: { code: 'ArrowUp', key: 'ArrowUp', keyCode: 38, el: dpad.querySelector('[data-dir="up"]') },
+        down: { code: 'ArrowDown', key: 'ArrowDown', keyCode: 40, el: dpad.querySelector('[data-dir="down"]') },
+        left: { code: 'ArrowLeft', key: 'ArrowLeft', keyCode: 37, el: dpad.querySelector('[data-dir="left"]') },
+        right: { code: 'ArrowRight', key: 'ArrowRight', keyCode: 39, el: dpad.querySelector('[data-dir="right"]') },
+      };
+
+      let dpadPointerId = null;
+
+      function updateFromPointer(clientX, clientY) {
+        const rect = dpad.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
+        const maxR = rect.width * 0.32;
+        const dist = Math.hypot(dx, dy);
+        const deadzone = rect.width * 0.11;
+
+        if (nub) {
+          const clampDist = Math.min(dist, maxR);
+          const nx = dist > 0 ? (dx / dist) * clampDist : 0;
+          const ny = dist > 0 ? (dy / dist) * clampDist : 0;
+          nub.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
+        }
+
+        const next = { up: false, down: false, left: false, right: false };
+        if (dist >= deadzone) {
+          const angle = Math.atan2(dy, dx); // -PI..PI (0 = right, PI/2 = down)
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          // Threshold ~0.38 (~22°) permite diagonais suaves sem ativar acidentalmente
+          if (cos > 0.38) next.right = true;
+          if (cos < -0.38) next.left = true;
+          if (sin > 0.38) next.down = true;
+          if (sin < -0.38) next.up = true;
+        }
+
+        Object.keys(DIRS).forEach((dir) => {
+          const cfg = DIRS[dir];
+          if (next[dir]) {
+            pressVirtualKey(cfg.code, cfg.key, cfg.keyCode);
+            cfg.el?.classList.add('active');
+          } else {
+            releaseVirtualKey(cfg.code);
+            cfg.el?.classList.remove('active');
+          }
+        });
+      }
+
+      function releaseDpad() {
+        dpadPointerId = null;
+        Object.values(DIRS).forEach((cfg) => {
+          releaseVirtualKey(cfg.code);
+          cfg.el?.classList.remove('active');
+        });
+        if (nub) nub.style.transform = 'translate3d(0,0,0)';
+      }
+
+      dpad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockAndroidAudio();
+        if (dpadPointerId !== null) return;
+        dpadPointerId = e.pointerId;
+        dpad.setPointerCapture?.(e.pointerId);
+        haptic(8);
+        updateFromPointer(e.clientX, e.clientY);
+      });
+
+      dpad.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        updateFromPointer(e.clientX, e.clientY);
+      });
+
+      const onEnd = (e) => {
+        if (e.pointerId !== dpadPointerId) return;
+        e.preventDefault();
+        releaseDpad();
+      };
+      dpad.addEventListener('pointerup', onEnd);
+      dpad.addEventListener('pointercancel', onEnd);
+    })();
+
+    // Botões de ação e utilidades (suporte a multi-touch via pointer capture + modo toggle)
+    document.querySelectorAll('#touch-controls .tbtn').forEach((btn) => {
+      const code = btn.dataset.code;
+      const key = btn.dataset.key;
+      const keyCode = Number(btn.dataset.keycode);
+      const isToggle = btn.dataset.toggle === 'true';
+
+      if (isToggle) {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          unlockAndroidAudio();
+          haptic(10);
+          const active = btn.classList.toggle('toggled');
+          if (active) {
+            pressVirtualKey(code, key, keyCode);
+          } else {
+            releaseVirtualKey(code);
+          }
+        });
+        return;
+      }
+
+      let activePointer = null;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockAndroidAudio();
+        if (activePointer !== null) return;
+        activePointer = e.pointerId;
+        btn.setPointerCapture?.(e.pointerId);
+        btn.classList.add('pressed');
+        haptic(10);
+        pressVirtualKey(code, key, keyCode);
+      });
+
+      const onEnd = (e) => {
+        if (e.pointerId !== activePointer) return;
+        e.preventDefault();
+        activePointer = null;
+        btn.classList.remove('pressed');
+        releaseVirtualKey(code);
+      };
+      btn.addEventListener('pointerup', onEnd);
+      btn.addEventListener('pointercancel', onEnd);
+    });
+
+    // Registra Service Worker apenas no navegador/PWA (evita cache obsoleto dentro do APK Capacitor)
+    const isCapacitorNative = Boolean(window.Capacitor?.isNativePlatform?.());
+    if ('serviceWorker' in navigator && !isCapacitorNative) {
       navigator.serviceWorker.register('../sw.js').catch(() => {});
     }
   </script>

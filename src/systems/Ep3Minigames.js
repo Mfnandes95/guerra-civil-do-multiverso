@@ -11,11 +11,39 @@ import { DialogSystem } from './DialogSystem.js';
 import { UIBuilder, centerX } from './UIBuilder.js';
 
 const RUNE_KEYS = [
-  { id: 'up', label: '▲', name: 'CIMA', color: PALETTE.CYAN, codes: ['ArrowUp', 'KeyW'] },
-  { id: 'right', label: '►', name: 'DIR', color: PALETTE.BRIGHT_GOLD, codes: ['ArrowRight', 'KeyD'] },
-  { id: 'down', label: '▼', name: 'BAIXO', color: PALETTE.NEON_VIOLET, codes: ['ArrowDown', 'KeyS'] },
-  { id: 'left', label: '◄', name: 'ESQ', color: PALETTE.LIME, codes: ['ArrowLeft', 'KeyA'] },
+  { id: 'up', name: 'CIMA', color: PALETTE.CYAN, codes: ['ArrowUp', 'KeyW'] },
+  { id: 'right', name: 'DIR', color: PALETTE.BRIGHT_GOLD, codes: ['ArrowRight', 'KeyD'] },
+  { id: 'down', name: 'BAIXO', color: PALETTE.NEON_VIOLET, codes: ['ArrowDown', 'KeyS'] },
+  { id: 'left', name: 'ESQ', color: PALETTE.LIME, codes: ['ArrowLeft', 'KeyA'] },
 ];
+
+/**
+ * Desenha uma seta pixelada 16-bit (a fonte bitmap 'snes' não possui glifos ▲►▼◄).
+ */
+function drawPixelArrow(gfx, cx, cy, dir, color, size = 6) {
+  const drawShape = (ox, oy, fillColor) => {
+    const x = cx + ox;
+    const y = cy + oy;
+    const stem = Math.max(2, Math.floor(size * 0.5));
+    const halfStem = Math.floor(stem / 2);
+    gfx.fillStyle(fillColor, 1);
+    if (dir === 'up') {
+      gfx.fillTriangle(x, y - size, x - size, y, x + size, y);
+      gfx.fillRect(x - halfStem, y, stem, size);
+    } else if (dir === 'down') {
+      gfx.fillTriangle(x, y + size, x - size, y, x + size, y);
+      gfx.fillRect(x - halfStem, y - size, stem, size);
+    } else if (dir === 'left') {
+      gfx.fillTriangle(x - size, y, x, y - size, x, y + size);
+      gfx.fillRect(x, y - halfStem, size, stem);
+    } else if (dir === 'right') {
+      gfx.fillTriangle(x + size, y, x, y - size, x, y + size);
+      gfx.fillRect(x - size, y - halfStem, size, stem);
+    }
+  };
+  drawShape(1, 1, PALETTE.BLACK);
+  drawShape(0, 0, color);
+}
 
 export const RuneHackMinigame = {
   /**
@@ -41,10 +69,10 @@ export const RuneHackMinigame = {
         .setInteractive();
       objs.push(bg);
 
-      const pw = 290;
-      const ph = 132;
+      const pw = 304;
+      const ph = 134;
       const px = Math.round(centerX() - pw / 2);
-      const py = 54;
+      const py = 53;
       const panel = UIBuilder.drawPanel(scene, px, py, pw, ph, {
         borderColor: PALETTE.CYAN,
         depth: d + 1,
@@ -52,7 +80,7 @@ export const RuneHackMinigame = {
       panel.setScrollFactor?.(0);
       objs.push(panel);
 
-      const titleTxt = UIBuilder.createText(scene, centerX(), py + 12, title, {
+      const titleTxt = UIBuilder.createText(scene, centerX(), py + 11, title, {
         color: PALETTE.BRIGHT_GOLD,
         originX: 0.5,
         depth: d + 2,
@@ -60,30 +88,28 @@ export const RuneHackMinigame = {
       const subTxt = UIBuilder.createText(
         scene,
         centerX(),
-        py + 28,
-        'Digite a sequência rúnica (WASD / Setas ou clique):',
+        py + 27,
+        'Sequência rúnica (WASD / Setas ou clique):',
         { color: PALETTE.LIGHT_SILVER, originX: 0.5, depth: d + 2 }
       ).setScrollFactor(0);
       objs.push(titleTxt, subTxt);
 
-      // Slots da sequência
-      const slotTexts = [];
-      const startSlotX = centerX() - ((length - 1) * 44) / 2;
+      // Slots da sequência com setas pixeladas visíveis
+      const slotItems = [];
+      const slotSpacing = length >= 5 ? 42 : 44;
+      const startSlotX = centerX() - ((length - 1) * slotSpacing) / 2;
       sequence.forEach((rune, idx) => {
-        const sx = startSlotX + idx * 44;
+        const sx = Math.round(startSlotX + idx * slotSpacing);
         const sy = py + 58;
         const box = scene.add
           .rectangle(sx, sy, 32, 26, PALETTE.DARK_INDIGO, 1)
           .setStrokeStyle(2, rune.color, 0.9)
           .setScrollFactor(0)
           .setDepth(d + 2);
-        const txt = UIBuilder.createText(scene, sx, sy - 4, rune.label, {
-          color: rune.color,
-          originX: 0.5,
-          depth: d + 3,
-        }).setScrollFactor(0);
-        objs.push(box, txt);
-        slotTexts.push({ box, txt, rune });
+        const arrowGfx = scene.add.graphics().setScrollFactor(0).setDepth(d + 3);
+        drawPixelArrow(arrowGfx, sx, sy, rune.id, rune.color, 6);
+        objs.push(box, arrowGfx);
+        slotItems.push({ box, arrowGfx, sx, sy, rune });
       });
 
       const statusTxt = UIBuilder.createText(scene, centerX(), py + 84, 'Aguardando entrada... [ESC] Sair', {
@@ -106,8 +132,11 @@ export const RuneHackMinigame = {
         const expected = sequence[cursor];
         if (runeId === expected.id) {
           AudioSystem.playConfirm(scene);
-          slotTexts[cursor].box.setFillStyle(PALETTE.DARK_GREEN, 1);
-          slotTexts[cursor].box.setStrokeStyle(2, PALETTE.LIME, 1);
+          const slot = slotItems[cursor];
+          slot.box.setFillStyle(PALETTE.DARK_GREEN, 1);
+          slot.box.setStrokeStyle(2, PALETTE.LIME, 1);
+          slot.arrowGfx.clear();
+          drawPixelArrow(slot.arrowGfx, slot.sx, slot.sy, slot.rune.id, PALETTE.LIME, 6);
           cursor += 1;
           if (cursor >= sequence.length) {
             statusTxt.setText('ACESSO LIBERADO!').setTint(PALETTE.LIME);
@@ -119,32 +148,36 @@ export const RuneHackMinigame = {
         } else {
           AudioSystem.playCancel(scene);
           cursor = 0;
-          slotTexts.forEach((s) => {
+          slotItems.forEach((s) => {
             s.box.setFillStyle(PALETTE.DARK_INDIGO, 1);
             s.box.setStrokeStyle(2, s.rune.color, 0.9);
+            s.arrowGfx.clear();
+            drawPixelArrow(s.arrowGfx, s.sx, s.sy, s.rune.id, s.rune.color, 6);
           });
           statusTxt.setText('Sequência incorreta! Tente novamente.').setTint(PALETTE.BRIGHT_RED);
         }
       };
 
-      // Botões clicáveis no rodapé do painel
-      const btnStartX = centerX() - 90;
+      // Botões clicáveis no rodapé do painel (com mini-seta pixelada + texto)
+      const btnStartX = centerX() - 96;
       RUNE_KEYS.forEach((rk, i) => {
-        const bx = btnStartX + i * 60;
-        const by = py + 110;
+        const bx = Math.round(btnStartX + i * 64);
+        const by = py + 111;
         const btn = scene.add
-          .rectangle(bx, by, 48, 18, PALETTE.MID_NAVY, 1)
+          .rectangle(bx, by, 58, 18, PALETTE.MID_NAVY, 1)
           .setStrokeStyle(1, rk.color, 0.95)
           .setScrollFactor(0)
           .setDepth(d + 2)
           .setInteractive({ useHandCursor: true });
-        const lbl = UIBuilder.createText(scene, bx, by - 4, `${rk.label} ${rk.name}`, {
+        const miniArrow = scene.add.graphics().setScrollFactor(0).setDepth(d + 3);
+        drawPixelArrow(miniArrow, bx - 20, by, rk.id, rk.color, 3);
+        const lbl = UIBuilder.createText(scene, bx + 6, by - 4, rk.name, {
           color: PALETTE.WHITE,
           originX: 0.5,
           depth: d + 3,
         }).setScrollFactor(0);
         btn.on('pointerdown', () => handleInput(rk.id));
-        objs.push(btn, lbl);
+        objs.push(btn, miniArrow, lbl);
       });
 
       const onKeyDown = (ev) => {

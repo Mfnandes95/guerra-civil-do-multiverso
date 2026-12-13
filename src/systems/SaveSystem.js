@@ -13,22 +13,42 @@ const GLOBAL_META_KEY = 'gcm_global_meta_v1';
 function loadGlobalMeta() {
   try {
     const raw = window.localStorage.getItem(GLOBAL_META_KEY);
-    if (!raw) return { vigia_unlocked: false, good_ending: false };
+    if (!raw) {
+      return {
+        vigia_unlocked: false,
+        good_ending: false,
+        ep1_complete: false,
+        ep2_complete: false,
+        ep3_complete: false,
+      };
+    }
     const parsed = JSON.parse(raw);
     return {
       vigia_unlocked: Boolean(parsed?.vigia_unlocked),
       good_ending: Boolean(parsed?.good_ending),
+      ep1_complete: Boolean(parsed?.ep1_complete),
+      ep2_complete: Boolean(parsed?.ep2_complete),
+      ep3_complete: Boolean(parsed?.ep3_complete),
     };
   } catch (_e) {
-    return { vigia_unlocked: false, good_ending: false };
+    return {
+      vigia_unlocked: false,
+      good_ending: false,
+      ep1_complete: false,
+      ep2_complete: false,
+      ep3_complete: false,
+    };
   }
 }
 
-function saveGlobalMeta(meta) {
+function saveGlobalMeta(partialMeta) {
   try {
-    window.localStorage.setItem(GLOBAL_META_KEY, JSON.stringify(meta));
+    const merged = { ...loadGlobalMeta(), ...(partialMeta || {}) };
+    window.localStorage.setItem(GLOBAL_META_KEY, JSON.stringify(merged));
+    return merged;
   } catch (_e) {
     // Ignora ambiente sem storage
+    return loadGlobalMeta();
   }
 }
 
@@ -243,12 +263,50 @@ class SaveSystemClass {
   }
 
   /**
+   * Marca a conclusão permanente de um episódio (progressão linear: Ep.1 -> Ep.2 -> Ep.3).
+   */
+  markEpisodeComplete(epNum) {
+    const updates = {};
+    if (epNum >= 1) updates.ep1_complete = true;
+    if (epNum >= 2) updates.ep2_complete = true;
+    if (epNum >= 3) updates.ep3_complete = true;
+    return saveGlobalMeta(updates);
+  }
+
+  /**
+   * Verifica se um episódio está desbloqueado na campanha linear:
+   * - Ep. 1: sempre aberto
+   * - Ep. 2: liberado após concluir o Episódio 1
+   * - Ep. 3: liberado após concluir o Episódio 2
+   */
+  isEpisodeUnlocked(epNum) {
+    if (epNum <= 1) return true;
+    const meta = loadGlobalMeta();
+    const st = this.activeState || this.load();
+    if (epNum === 2) {
+      return Boolean(
+        meta.ep1_complete ||
+        st?.flags?.chapter1Complete ||
+        st?.cap3?.c3_complete ||
+        (st?.activeChapter ?? 0) >= 4
+      );
+    }
+    if (epNum === 3) {
+      return Boolean(
+        meta.ep2_complete ||
+        st?.ep2?.ep2Complete ||
+        (st?.activeChapter ?? 0) >= 5
+      );
+    }
+    return false;
+  }
+
+  /**
    * Marca Final Bom da campanha completa (good_ending = true -> vigia_unlocked = true),
    * desbloqueando O Vigia como 8º personagem jogável no New Game+ com atributos divinos.
    */
   unlockGoodEndingAndVigia() {
-    const meta = { vigia_unlocked: true, good_ending: true };
-    saveGlobalMeta(meta);
+    const meta = saveGlobalMeta({ vigia_unlocked: true, good_ending: true });
     if (this.activeState) {
       this.activeState.good_ending = true;
       this.activeState.vigia_unlocked = true;
@@ -527,9 +585,26 @@ class SaveSystemClass {
 
   persist(state) {
     try {
+      const metaUpdates = {};
       if (state?.good_ending) {
         state.vigia_unlocked = true;
-        saveGlobalMeta({ vigia_unlocked: true, good_ending: true });
+        metaUpdates.vigia_unlocked = true;
+        metaUpdates.good_ending = true;
+      }
+      if (state?.flags?.chapter1Complete || state?.cap3?.c3_complete) {
+        metaUpdates.ep1_complete = true;
+      }
+      if (state?.ep2?.ep2Complete) {
+        metaUpdates.ep1_complete = true;
+        metaUpdates.ep2_complete = true;
+      }
+      if (state?.ep3?.ep3Complete) {
+        metaUpdates.ep1_complete = true;
+        metaUpdates.ep2_complete = true;
+        metaUpdates.ep3_complete = true;
+      }
+      if (Object.keys(metaUpdates).length > 0) {
+        saveGlobalMeta(metaUpdates);
       }
       window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
       return true;

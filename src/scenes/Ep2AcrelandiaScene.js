@@ -822,6 +822,8 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     } else if (tag === 'cap3_vex_boss') {
       this.ep2.vexDefeated = true;
       this.ep2.ep2Complete = true;
+      SaveSystem.markEpisodeComplete(2);
+      this.syncSaveState();
       await this.playEndingAndPostCredits();
     }
     this.refreshHud();

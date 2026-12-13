@@ -105,7 +105,7 @@ class AudioSystemClass {
     const cfg = THEMES[themeKey];
 
     this.bgmTimer = window.setInterval(() => {
-      if (this.muted || !scene?.sound?.context) return;
+      if (this.muted || document.hidden || !scene?.sound?.context) return;
       const ctx = scene.sound.context;
       if (ctx.state !== 'running') return;
 

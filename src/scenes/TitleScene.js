@@ -579,8 +579,11 @@ export class TitleScene extends Phaser.Scene {
 
     const existingSave = SaveSystem.load();
     const vigiaUnlocked = SaveSystem.isVigiaUnlocked();
+    const ep2Unlocked = SaveSystem.isEpisodeUnlocked(2);
+    const ep3Unlocked = SaveSystem.isEpisodeUnlocked(3);
     const hasFreeRoam = Boolean(
       vigiaUnlocked ||
+        ep2Unlocked ||
         existingSave?.freeRoamChapters?.length ||
         existingSave?.flags?.chapter1Complete ||
         existingSave?.cap2?.c2_chapter2Complete ||
@@ -593,7 +596,7 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(50)
       .setInteractive();
 
-    const mw = 286;
+    const mw = 304;
     const mx = Math.round(centerX() - mw / 2);
     const panel = UIBuilder.drawPanel(this, mx, 40, mw, 154, {
       borderColor: PALETTE.BRIGHT_GOLD,
@@ -610,23 +613,28 @@ export class TitleScene extends Phaser.Scene {
       this,
       [
         { id: 'ep1', label: 'EP. 1 — O ÚLTIMO DIA NO SESC', enabled: true },
+        { id: 'ep2', label: 'EP. 2 — ACRELÂNDIA', tag: ep2Unlocked ? 'ABERTO' : 'BLOQ.', enabled: ep2Unlocked },
+        { id: 'ep3', label: 'EP. 3 — ESPELHO DO ARANHAVERSO', tag: ep3Unlocked ? 'ABERTO' : 'BLOQ.', enabled: ep3Unlocked },
         { id: 'ng_plus', label: 'NEW GAME+ (O VIGIA)', tag: vigiaUnlocked ? 'DIVINO' : 'FINAL BOM', enabled: vigiaUnlocked },
-        { id: 'ep2', label: 'EP. 2 — ACRELÂNDIA', enabled: true },
-        { id: 'ep3', label: 'EP. 3 — O ESPELHO DO ARANHAVERSO', tag: 'NOVO', enabled: true },
         { id: 'chars', label: 'GALERIA DE HERÓIS / LIVRE', tag: hasFreeRoam ? 'ABERTO' : 'BLOQ.', enabled: hasFreeRoam },
         { id: 'back', label: 'VOLTAR', enabled: true },
       ],
       {
-        startX: mx + 20,
+        startX: mx + 18,
         startY: 70,
         spacingY: 18,
-        hitWidth: mw - 32,
+        hitWidth: mw - 28,
         depth: 56,
         onSelect: (opt, _idx, allowed) => {
           if (!allowed) {
-            const msg = opt.id === 'ng_plus'
-              ? 'Zere com o Final Bom (3/3 Missões) p/ desbloquear O Vigia!'
-              : 'Conclua o Episódio 1 para liberar o Modo Livre!';
+            let msg = 'Conclua o Episódio 1 para liberar o Modo Livre!';
+            if (opt.id === 'ep2') {
+              msg = 'Conclua o Episódio 1 para liberar o Episódio 2!';
+            } else if (opt.id === 'ep3') {
+              msg = 'Conclua o Episódio 2 para liberar o Episódio 3!';
+            } else if (opt.id === 'ng_plus') {
+              msg = 'Zere com o Final Bom (3/3 Missões) p/ desbloquear O Vigia!';
+            }
             UIBuilder.showToast(this, msg, PALETTE.BRIGHT_RED, 198);
             return;
           }

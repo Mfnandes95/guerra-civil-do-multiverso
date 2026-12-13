@@ -535,6 +535,7 @@ export class Cap3FeScene extends Phaser.Scene {
     medeiros.destroy();
 
     this.c3.c3_complete = true;
+    SaveSystem.markEpisodeComplete(1);
     SaveSystem.persist(this.saveState);
     SaveSystem.unlockFreeRoam(3);
     this.inCutscene = false;
