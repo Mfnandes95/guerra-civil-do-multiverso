@@ -203,20 +203,20 @@
       will-change: transform;
     }
 
-    /* Ações à direita (arco ergonômico de polegar) */
+    /* Ações à direita (diamante clássico padrão Xbox: Y topo, X esq, B dir, A baixo) */
     .touch-actions {
       position: absolute;
       right: max(14px, env(safe-area-inset-right));
       bottom: max(16px, env(safe-area-inset-bottom));
-      width: 174px;
-      height: 134px;
+      width: 146px;
+      height: 146px;
       pointer-events: auto;
       touch-action: none;
     }
 
     .tbtn {
       position: absolute;
-      background: rgba(24, 26, 51, 0.62);
+      background: rgba(24, 26, 51, 0.66);
       border: 2px solid rgba(92, 225, 230, 0.72);
       color: #f4f6fc;
       font-family: monospace;
@@ -241,9 +241,42 @@
 
     .tbtn-round {
       border-radius: 50%;
-      width: 48px;
-      height: 48px;
-      font-size: 14px;
+      width: 50px;
+      height: 50px;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .tbtn-xbox-y {
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      border-color: #ffe14d;
+      color: #ffe14d;
+    }
+
+    .tbtn-xbox-x {
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      border-color: #5ce1e6;
+      color: #5ce1e6;
+    }
+
+    .tbtn-xbox-b {
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      border-color: #ff4d5a;
+      color: #ff4d5a;
+    }
+
+    .tbtn-xbox-a {
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      border-color: #5ec248;
+      color: #9ee663;
     }
 
     .tbtn-pill {
@@ -265,14 +298,14 @@
         bottom: calc(max(10px, env(safe-area-inset-bottom)) + 122px);
       }
       .touch-actions {
-        width: 160px;
-        height: 118px;
+        width: 126px;
+        height: 126px;
         bottom: max(10px, env(safe-area-inset-bottom));
       }
       .tbtn-round {
         width: 44px;
         height: 44px;
-        font-size: 13px;
+        font-size: 14px;
       }
       .tbtn-pill {
         padding: 4px 7px;
@@ -345,11 +378,10 @@
     </div>
 
     <div class="touch-actions">
-      <button class="tbtn tbtn-round" style="right:2px;top:38px;border-color:#5ec248;color:#9ee663;" data-code="KeyE" data-key="e" data-keycode="69">A</button>
-      <button class="tbtn tbtn-round" style="right:56px;bottom:2px;border-color:#5ce1e6;" data-code="KeyZ" data-key="z" data-keycode="90">Z</button>
-      <button class="tbtn tbtn-round" style="right:56px;top:2px;border-color:#ff4d5a;" data-code="KeyX" data-key="x" data-keycode="88">X</button>
-      <button class="tbtn tbtn-round" style="left:8px;bottom:2px;border-color:#ffe14d;" data-code="KeyC" data-key="c" data-keycode="67">C</button>
-      <button class="tbtn tbtn-round" style="left:8px;top:2px;border-color:#d080ff;" data-code="KeyV" data-key="v" data-keycode="86">V</button>
+      <button class="tbtn tbtn-round tbtn-xbox-y" data-code="KeyX" data-key="x" data-keycode="88">Y</button>
+      <button class="tbtn tbtn-round tbtn-xbox-x" data-code="KeyZ" data-key="z" data-keycode="90">X</button>
+      <button class="tbtn tbtn-round tbtn-xbox-b" data-code="KeyC" data-key="c" data-keycode="67">B</button>
+      <button class="tbtn tbtn-round tbtn-xbox-a" data-code="KeyE" data-key="e" data-keycode="69">A</button>
     </div>
   </div>
 
