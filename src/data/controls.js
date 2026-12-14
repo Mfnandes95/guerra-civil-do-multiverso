@@ -55,7 +55,7 @@ export const CONTROL_ROWS = [
   {
     action: 'Troca Personagem',
     keysLabel: 'Teclas 1 a 7',
-    xboxLabel: 'LT / Select',
+    xboxLabel: 'Select (LT: Ep.1)',
     testKeyCodes: ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'Q'],
     padActions: ['potion'],
   },

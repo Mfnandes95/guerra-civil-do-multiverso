@@ -106,8 +106,18 @@
       touch-action: none;
     }
 
+    body[data-input="keyboard"] #touch-controls,
+    body[data-input="gamepad"] #touch-controls {
+      display: none;
+    }
+
+    body[data-input="touch"] #touch-controls,
     body.touch-active #touch-controls {
       display: block;
+    }
+
+    body[data-input="touch"] #hud-footer {
+      display: none;
     }
 
     @media (pointer: coarse) {
@@ -147,6 +157,16 @@
       position: absolute;
       left: max(12px, env(safe-area-inset-left));
       bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px);
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    /* Botão de ombro direito (Poder / Escudo / Parry [V]) acima do diamante ABXY */
+    .touch-right-shoulder {
+      position: absolute;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 154px);
       display: flex;
       gap: 6px;
       pointer-events: auto;
@@ -297,6 +317,9 @@
       .touch-left-toggles {
         bottom: calc(max(10px, env(safe-area-inset-bottom)) + 122px);
       }
+      .touch-right-shoulder {
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 132px);
+      }
       .touch-actions {
         width: 126px;
         height: 126px;
@@ -369,6 +392,10 @@
       <button class="tbtn tbtn-pill" data-toggle="true" data-code="ControlLeft" data-key="Control" data-keycode="17" style="border-color:#5ce1e6;color:#5ce1e6;">FURT.</button>
     </div>
 
+    <div class="touch-right-shoulder">
+      <button class="tbtn tbtn-pill" data-code="KeyV" data-key="v" data-keycode="86" style="border-color:#d080ff;color:#d080ff;">PODER</button>
+    </div>
+
     <div class="touch-dpad" id="touch-dpad">
       <div class="dpad-arm" data-dir="up" style="left:34%;top:3%;width:32%;height:32%;">▲</div>
       <div class="dpad-arm" data-dir="down" style="left:34%;bottom:3%;width:32%;height:32%;">▼</div>
@@ -398,7 +425,9 @@
     });
 
     document.getElementById('btn-touch')?.addEventListener('click', () => {
-      document.body.classList.toggle('touch-active');
+      const next = document.body.dataset.input === 'touch' ? 'keyboard' : 'touch';
+      document.body.dataset.input = next;
+      document.body.classList.toggle('touch-active', next === 'touch');
     });
 
     document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {
@@ -594,6 +623,12 @@
       };
       btn.addEventListener('pointerup', onEnd);
       btn.addEventListener('pointercancel', onEnd);
+    });
+
+    // Botão "voltar" do Android (quando o plugin @capacitor/app está instalado)
+    window.Capacitor?.Plugins?.App?.addListener('backButton', () => {
+      dispatchVirtualKey('keydown', 'Escape', 'Escape', 27);
+      setTimeout(() => dispatchVirtualKey('keyup', 'Escape', 'Escape', 27), 80);
     });
 
     // Registra Service Worker apenas no navegador/PWA (evita cache obsoleto dentro do APK Capacitor)

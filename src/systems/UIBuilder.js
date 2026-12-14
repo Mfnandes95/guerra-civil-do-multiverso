@@ -288,7 +288,7 @@ export const UIBuilder = {
         move(1);
       } else if (
         (scene.time?.now || 0) >= canAcceptPadAt &&
-        (code === 'Enter' || code === 'KeyZ' || code === 'Space')
+        (code === 'Enter' || code === 'KeyZ' || code === 'KeyE' || code === 'Space')
       ) {
         event.stopPropagation?.();
         event.stopImmediatePropagation?.();

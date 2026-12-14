@@ -6,6 +6,7 @@
 
 import { GAME_WIDTH, GAME_HEIGHT, PALETTE } from './data/palette.js';
 import { GamepadSystem } from './systems/GamepadSystem.js';
+import { InputDevice } from './systems/InputDevice.js';
 import { BootScene } from './scenes/BootScene.js';
 import { TitleScene } from './scenes/TitleScene.js';
 import { CharacterSelectScene } from './scenes/CharacterSelectScene.js';
@@ -66,6 +67,7 @@ const config = {
 window.addEventListener('load', () => {
   const game = new Phaser.Game(config);
   GamepadSystem.attachToGame(game);
+  InputDevice.attach(game);
   window.__GCM_GAME__ = game;
 
   // Pausa/retoma áudio WebAudio quando o app Android vai para segundo plano

@@ -976,6 +976,10 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
   // LOOP PRINCIPAL (UPDATE)
   // ===========================================================================
   update(time, delta) {
+    if (GamepadSystem.justPressed('start') || (this.isPaused && GamepadSystem.justPressed('cancel'))) {
+      GamepadSystem.consumeAction('cancel');
+      this.togglePause();
+    }
     const dtSec = delta / 1000;
 
     // Chuva néon atmosférica

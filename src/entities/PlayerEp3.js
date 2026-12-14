@@ -303,7 +303,7 @@ export class PlayerEp3 {
     numKeys.forEach((k, idx) => {
       if (k && Phaser.Input.Keyboard.JustDown(k)) this.switchHero(idx);
     });
-    if (keys.q && Phaser.Input.Keyboard.JustDown(keys.q)) {
+    if ((keys.q && Phaser.Input.Keyboard.JustDown(keys.q)) || GamepadSystem.justPressed('back')) {
       if (this.gauntletMode) {
         this.switchHero(0); // dispara aviso de bloqueio
       } else {
@@ -313,7 +313,7 @@ export class PlayerEp3 {
     }
 
     // Poção [H] (bloqueada no Gauntlet!)
-    if (keys.h && Phaser.Input.Keyboard.JustDown(keys.h)) {
+    if ((keys.h && Phaser.Input.Keyboard.JustDown(keys.h)) || GamepadSystem.justPressed('potion')) {
       if (!this.canUseItems || this.gauntletMode) {
         AudioSystem.playCancel(this.scene);
         UIBuilder.showToast(this.scene, 'GAUNTLET 1v1: Poções e itens bloqueados!', PALETTE.BRIGHT_RED, 48);
@@ -339,7 +339,7 @@ export class PlayerEp3 {
     }
 
     // Agachar / Furtividade (Modo A): segurar Ctrl, ou S quando dentro de sombra / usando setas
-    const ctrlDown = Boolean(keys.ctrl?.isDown);
+    const ctrlDown = Boolean(keys.ctrl?.isDown || GamepadSystem.isDown('crouch'));
     const sCrouch = !this.gauntletMode && Boolean(keys.s?.isDown) && (this.inShadowZone || keys.up?.isDown || keys.left?.isDown || keys.right?.isDown);
     this.isCrouching = !this.gauntletMode && (ctrlDown || sCrouch);
 
@@ -370,7 +370,7 @@ export class PlayerEp3 {
     }
 
     const hero = this.getActiveHero();
-    const isRunning = Boolean(keys.shift?.isDown) && !this.isCrouching;
+    const isRunning = Boolean(keys.shift?.isDown || GamepadSystem.isDown('sword')) && !this.isCrouching;
     let spd = isRunning ? hero.runSpd : hero.spd;
     if (this.isCrouching) spd = Math.round(spd * 0.58);
     if (this.physicsMode === 'LOW_GRAVITY') spd = Math.round(spd * 1.18);
@@ -414,17 +414,17 @@ export class PlayerEp3 {
     }
 
     // Ações de Combate
-    if (Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('attack')) {
+    if (Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('light')) {
       this.performBasicAttack(time, enemies, projectiles);
     } else if (Phaser.Input.Keyboard.JustDown(keys.x) || GamepadSystem.justPressed('heavy')) {
       this.performHeavyAttack(time, enemies, projectiles);
-    } else if (Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('dodge')) {
+    } else if (Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('cancel')) {
       this.performDodge(time);
-    } else if (Phaser.Input.Keyboard.JustDown(keys.v) || GamepadSystem.justPressed('special')) {
+    } else if (Phaser.Input.Keyboard.JustDown(keys.v) || GamepadSystem.justPressed('shield')) {
       this.performSpecial(time, enemies, projectiles);
-    } else if (keys.t && Phaser.Input.Keyboard.JustDown(keys.t)) {
+    } else if ((keys.t && Phaser.Input.Keyboard.JustDown(keys.t)) || GamepadSystem.justPressed('synergy')) {
       this.performSynergy(time, enemies);
-    } else if (keys.r && Phaser.Input.Keyboard.JustDown(keys.r)) {
+    } else if ((keys.r && Phaser.Input.Keyboard.JustDown(keys.r)) || GamepadSystem.justPressed('ultimate')) {
       this.performUltimate(time, enemies);
     }
   }

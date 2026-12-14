@@ -93,11 +93,13 @@ export class CharacterSelectScene extends Phaser.Scene {
           break;
         case 'Enter':
         case 'KeyZ':
+        case 'KeyE':
         case 'Space':
           this.confirmSelection();
           break;
         case 'Escape':
         case 'KeyX':
+        case 'KeyC':
           AudioSystem.playCancel(this);
           this.scene.start('TitleScene');
           break;

@@ -21,6 +21,8 @@ export const GAMEPAD_ACTIONS = [
   'ultimate',  // RT ou LB+RB
   'back',      // Back / Select
   'start',     // Start
+  'crouch',    // L3
+  'synergy',   // R3
   'up',
   'down',
   'left',
@@ -162,6 +164,8 @@ class GamepadSystemClass {
       next.ultimate = btnDown(7) || (next.sword && next.shield);
       next.back = btnDown(8);
       next.start = btnDown(9);
+      next.crouch = btnDown(10);
+      next.synergy = btnDown(11);
       next.up = btnDown(12) || (axes[7] ?? 0) < -0.5;
       next.down = btnDown(13) || (axes[7] ?? 0) > 0.5;
       next.left = btnDown(14) || (axes[6] ?? 0) < -0.5;

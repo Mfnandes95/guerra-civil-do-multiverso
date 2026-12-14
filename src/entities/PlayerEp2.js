@@ -198,7 +198,7 @@ export class PlayerEp2 {
         this.switchHero(i);
       }
     }
-    if (keys.q && Phaser.Input.Keyboard.JustDown(keys.q)) {
+    if ((keys.q && Phaser.Input.Keyboard.JustDown(keys.q)) || GamepadSystem.justPressed('back')) {
       const next = this.party.getNextAliveIndex();
       this.switchHero(next);
     }
@@ -212,7 +212,7 @@ export class PlayerEp2 {
     if (keys.up.isDown || keys.w.isDown || padMove.y < -0.25) vy = -1;
     else if (keys.down.isDown || keys.s.isDown || padMove.y > 0.25) vy = 1;
 
-    const isRunning = Boolean(keys.shift?.isDown);
+    const isRunning = Boolean(keys.shift?.isDown || GamepadSystem.isDown('sword'));
     const moveSpd = isRunning ? hero.runSpd : hero.spd;
 
     if (vx !== 0 || vy !== 0) {
@@ -262,14 +262,14 @@ export class PlayerEp2 {
     }
 
     // [H] Poção de Cura (50% HP)
-    if (keys.h && Phaser.Input.Keyboard.JustDown(keys.h)) {
+    if ((keys.h && Phaser.Input.Keyboard.JustDown(keys.h)) || GamepadSystem.justPressed('potion')) {
       this.usePotion();
     }
 
     if (!this.combatUnlocked) return;
 
     // [Z] Combo Básico (3 hits rápidos)
-    if ((Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('attack')) && time >= this.attackCooldownUntil) {
+    if ((Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('light')) && time >= this.attackCooldownUntil) {
       this.performBasicCombo(time, enemies);
     }
 
@@ -279,17 +279,17 @@ export class PlayerEp2 {
     }
 
     // [C] Esquiva (i-frames)
-    if ((Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('dodge')) && time >= this.dodgeCooldownUntil) {
+    if ((Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('cancel')) && time >= this.dodgeCooldownUntil) {
       this.performDodge(time);
     }
 
     // [V] Habilidade Especial / Defesa / Parry
-    if (keys.v && Phaser.Input.Keyboard.JustDown(keys.v) && time >= this.specialCooldownUntil) {
+    if ((Phaser.Input.Keyboard.JustDown(keys.v) || GamepadSystem.justPressed('shield')) && time >= this.specialCooldownUntil) {
       this.performSpecial(time, enemies);
     }
 
     // [T] Sinergia de Dupla (consome 50% energia)
-    if (keys.t && Phaser.Input.Keyboard.JustDown(keys.t)) {
+    if ((keys.t && Phaser.Input.Keyboard.JustDown(keys.t)) || GamepadSystem.justPressed('synergy')) {
       if (this.party.canUseSynergy()) {
         this.performDuoSynergy(time, enemies);
       } else {
@@ -298,7 +298,7 @@ export class PlayerEp2 {
     }
 
     // [R / Space] Ultimate Coletiva (consome 100% energia)
-    if ((Phaser.Input.Keyboard.JustDown(keys.r) || Phaser.Input.Keyboard.JustDown(keys.space)) && this.party.canUseUltimate()) {
+    if ((Phaser.Input.Keyboard.JustDown(keys.r) || Phaser.Input.Keyboard.JustDown(keys.space) || GamepadSystem.justPressed('ultimate')) && this.party.canUseUltimate()) {
       this.performCollectiveUltimate(enemies);
     }
   }

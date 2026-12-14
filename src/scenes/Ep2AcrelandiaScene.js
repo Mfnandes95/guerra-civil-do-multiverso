@@ -1363,6 +1363,10 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    if (GamepadSystem.justPressed('start') || (this.isPaused && GamepadSystem.justPressed('cancel'))) {
+      GamepadSystem.consumeAction('cancel');
+      this.togglePause();
+    }
     const dtSec = delta / 1000;
     this.updateParallax(delta);
 

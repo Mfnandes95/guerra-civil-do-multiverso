@@ -445,7 +445,7 @@ export class TitleScene extends Phaser.Scene {
         move(1);
       } else if (
         (this.time?.now || 0) >= canAcceptAt &&
-        (code === 'Enter' || code === 'KeyZ' || code === 'Space')
+        (code === 'Enter' || code === 'KeyZ' || code === 'KeyE' || code === 'Space')
       ) {
         event.stopPropagation?.();
         event.stopImmediatePropagation?.();

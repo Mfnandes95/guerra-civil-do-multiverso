@@ -4,6 +4,7 @@
  * quebra automática de linha e avanço por teclado ou clique.
  */
 
+import { InputDevice } from './InputDevice.js';
 import { PALETTE, GAME_WIDTH } from '../data/palette.js';
 import { AudioSystem } from './AudioSystem.js';
 import { GamepadSystem } from './GamepadSystem.js';
@@ -176,7 +177,7 @@ class DialogSystemClass {
         nameBadge.lineStyle(1, speakerColor, 1);
         nameBadge.strokeRect(boxX + 48, 156, badgeW, 13);
 
-        fullText = wrapTextLines(page.text, 48);
+        fullText = wrapTextLines(InputDevice.adapt(page.text), 48);
         charIdx = 0;
         isTyping = true;
         nextArrow.setVisible(false);
