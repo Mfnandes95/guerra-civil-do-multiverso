@@ -4,6 +4,7 @@
  * 3 missões secundárias, cutscene de transição P1 -> P2 e cena pós-créditos de Medeiros.
  */
 
+import { wrapCutscenes } from '../systems/Cinema.js';
 import { fitCamera } from '../systems/cameraFit.js';
 import { GAME_WIDTH, GAME_HEIGHT, PALETTE } from '../data/palette.js';
 import { CAP3_MAPS, TILE_SIZE_C3, C3_SOLID_TILES } from '../data/maps/cap3Maps.js';
@@ -766,3 +767,5 @@ export class Cap3FeScene extends Phaser.Scene {
     this.updateBottomPrompt();
   }
 }
+
+wrapCutscenes(Cap3FeScene.prototype, ['playPart1ToPart2Cutscene', 'playChapter3FinaleAndPostCredits']);

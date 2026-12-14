@@ -5,6 +5,7 @@
  * e Cena 5 (Sala 04 -> Reencontro no Pátio Central).
  */
 
+import { wrapCutscenes } from './Cinema.js';
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
 import {
   CENA1_CORREDOR_VO,
@@ -513,3 +514,5 @@ class Cap2CutsceneSystemClass {
 }
 
 export const Cap2CutsceneSystem = new Cap2CutsceneSystemClass();
+
+wrapCutscenes(Cap2CutsceneSystem, ['playCorridorOpeningCutscene', 'playSala04PactCutscene', 'playMemorySacrificeCutscene', 'playGuardiaoIntroCutscene', 'playPactoSupremoFinisher', 'playCena5EndingCutscene', 'playChapter2ToChapter3Transition']);

@@ -9,6 +9,7 @@
  * - Cena Pós-Créditos: O Olhar do Arquiteto (Losangos Dimensionais, Fio Vermelho de Acrelândia e Colapso do Sesc)
  */
 
+import { wrapCutscenes } from './Cinema.js';
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
 import {
   CENA1_VIGIA_COSMIC_1,
@@ -659,3 +660,5 @@ class CutsceneSystemClass {
 }
 
 export const CutsceneSystem = new CutsceneSystemClass();
+
+wrapCutscenes(CutsceneSystem, ['playPrologueComicIntro', 'playSoccerWatchCutscene', 'playSkySplitsAndChapter1Start', 'playChapter1EndingCutscene', 'playPostCreditsArchitectCutscene']);

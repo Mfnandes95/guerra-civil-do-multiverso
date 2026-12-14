@@ -13,6 +13,8 @@
  *   (Boleto = SACRIFICED, +7 Variantes = 14 guerreiros ativos) e Cena Pós-Créditos.
  */
 
+import { playRecruitAndSacrifice, playArchitectPostCredits } from '../systems/Ep3Finale.js';
+import { wrapCutscenes } from '../systems/Cinema.js';
 import { GAME_WIDTH, GAME_HEIGHT, PALETTE } from '../data/palette.js';
 import { EP3_MAPS, TILE_SIZE_EP3, EP3_SOLID_TILES } from '../data/maps/ep3Maps.js';
 import {
@@ -639,17 +641,13 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     this.ep3.gauntletCompleted = true;
     AudioSystem.playMusic(this, 'calm');
 
-    await this.playScript(EP3_CENA14_RECRUTAMENTO_SACRIFICIO);
+    await playRecruitAndSacrifice(this, EP3_CENA14_RECRUTAMENTO_SACRIFICIO);
 
     // SquadRosterUpdater: Remove Boleto (SACRIFICED) e recruta as 7 Variantes (= 14 ativos!)
     SquadRosterUpdater.applyEndOfEpisode3(this.saveState, this.ep3.duelResults);
 
-    // Cena Pós-Créditos — A Ira do Arquiteto
-    this.cameras.main.fadeOut(350, 0, 0, 0);
-    await new Promise((r) => this.cameras.main.once('camerafadeoutcomplete', r));
-    this.cameras.main.fadeIn(350, 0, 0, 0);
     AudioSystem.playMusic(this, 'cap2_dark');
-    await this.playScript(EP3_POS_CREDITOS_ARQUITETO);
+    await playArchitectPostCredits(this, EP3_POS_CREDITOS_ARQUITETO);
 
     this.inCutscene = false;
     this.showEpisodeCompleteOverlay();
@@ -668,7 +666,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     const t2 = UIBuilder.createText(this, centerX(), 50, 'O ESPELHO DO ARANHAVERSO', { color: PALETTE.CYAN, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
     const t3 = UIBuilder.createText(this, centerX(), 70, `Duelos Espelho Vencidos: ${wins}/7  •  Missões Sec.: ${sides}/6`, { color: PALETTE.WHITE, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
     const t4 = UIBuilder.createText(this, centerX(), 84, `Nocautes Silenciosos: ${this.ep3.stealthTakedowns}`, { color: PALETTE.LIGHT_SILVER, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
-    const t5 = UIBuilder.createText(this, centerX(), 102, 'ELENCO ATUALIZADO (SquadRosterUpdater):', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
+    const t5 = UIBuilder.createText(this, centerX(), 102, 'ELENCO ATUALIZADO:', { color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
     const t6 = UIBuilder.createText(this, centerX(), 116, '• BOLETO: SACRIFICADO EM NOVA TEIA', { color: PALETTE.BRIGHT_RED, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
     const t7 = UIBuilder.createText(this, centerX(), 130, '• +7 VARIANTES RECRUTADAS = 14 GUERREIROS ATIVOS!', { color: PALETTE.LIME, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
     const t8 = UIBuilder.createText(this, centerX(), 148, 'PRÓXIMO: EPISÓDIO 4 — A GUERRA CIVIL EM SANTINA', { color: PALETTE.NEON_VIOLET, originX: 0.5, depth: d + 2 }).setScrollFactor(0);
@@ -1145,3 +1143,5 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     }
   }
 }
+
+wrapCutscenes(Ep3AranhaversoScene.prototype, ['playPrologueTunnelSequence', 'playBecoIntro']);

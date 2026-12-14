@@ -4,6 +4,7 @@
  * do Episódio 1 (SescExploreScene), utilizando a skin oficial `marcelo_lima`.
  */
 
+import { wrapCutscenes } from '../systems/Cinema.js';
 import { fitCamera } from '../systems/cameraFit.js';
 import { GAME_WIDTH, GAME_HEIGHT, PALETTE } from '../data/palette.js';
 import { EP2_MAPS, TILE_SIZE_EP2, EP2_SOLID_TILES } from '../data/maps/ep2Maps.js';
@@ -1501,3 +1502,5 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     }
   }
 }
+
+wrapCutscenes(Ep2AcrelandiaScene.prototype, ['runPrologueCollapseCutscene', 'playEndingAndPostCredits']);
