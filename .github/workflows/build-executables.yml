@@ -1,0 +1,160 @@
+name: Build Executables (Windows & Linux)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build-pc:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            artifact: guerra-civil-windows-exe
+          - os: ubuntu-latest
+            target: linux
+            artifact: guerra-civil-linux-appimage
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Phaser & Electron Builder
+        run: |
+          npm install --no-save phaser@3.90.0 electron@31.7.7 electron-builder@24.13.3
+
+      - name: Package Executable
+        run: npx electron-builder --${{ matrix.target }} --publish never
+
+      - name: Upload Executable Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.exe
+            dist/*.AppImage
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install Phaser & Capacitor
+        run: |
+          npm install --no-save phaser@3.90.0 @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Prepare Web Bundle (www)
+        run: |
+          mkdir -p www/node_modules/phaser/dist
+          cp index.html manifest.json sw.js www/
+          cp -r src www/
+          cp -r assets www/
+          cp node_modules/phaser/dist/phaser.min.js www/node_modules/phaser/dist/
+
+      - name: Generate Android Project & Build APK
+        run: |
+          npx cap add android
+          sed -i 's/android:launchMode="singleTask"/android:launchMode="singleTask" android:screenOrientation="sensorLandscape" android:hardwareAccelerated="true"/' android/app/src/main/AndroidManifest.xml
+          cat << 'EOF' > android/app/src/main/java/com/guerracivil/multiverso/MainActivity.java
+          package com.guerracivil.multiverso;
+
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import androidx.activity.OnBackPressedCallback;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                      WindowManager.LayoutParams lp = getWindow().getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      getWindow().setAttributes(lp);
+                  }
+                  enableImmersiveMode();
+
+                  // Botão Voltar do Android abre/fecha o menu de pausa (Escape) em vez de fechar o app
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          if (getBridge() != null && getBridge().getWebView() != null) {
+                              getBridge().getWebView().evaluateJavascript(
+                                  "(function(){var d=new KeyboardEvent('keydown',{code:'Escape',key:'Escape',keyCode:27,which:27,bubbles:true});Object.defineProperty(d,'keyCode',{get:function(){return 27;}});window.dispatchEvent(d);setTimeout(function(){var u=new KeyboardEvent('keyup',{code:'Escape',key:'Escape',keyCode:27,which:27,bubbles:true});Object.defineProperty(u,'keyCode',{get:function(){return 27;}});window.dispatchEvent(u);},60);})();",
+                                  null
+                              );
+                          }
+                      }
+                  });
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      enableImmersiveMode();
+                  }
+              }
+
+              private void enableImmersiveMode() {
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  if (controller != null) {
+                      controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                      controller.hide(WindowInsetsCompat.Type.systemBars());
+                  }
+              }
+          }
+          EOF
+          npx cap sync android
+          # Gera ícones do aplicativo Android (todas as densidades + Adaptive Icon)
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+          fi
+          for spec in "mdpi:48:108" "hdpi:72:162" "xhdpi:96:216" "xxhdpi:144:324" "xxxhdpi:192:432"; do
+            IFS=":" read -r dpi size fg <<< "$spec"
+            dir="android/app/src/main/res/mipmap-${dpi}"
+            mkdir -p "$dir"
+            convert assets/icons/app-icon.jpg -resize "${size}x${size}" "$dir/ic_launcher.png"
+            convert assets/icons/app-icon.jpg -resize "${size}x${size}" "$dir/ic_launcher_round.png"
+            convert assets/icons/app-icon.jpg -resize "${fg}x${fg}" "$dir/ic_launcher_foreground.png"
+          done
+          cat << 'ICONBG' > android/app/src/main/res/values/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#0f0e17</color>
+          </resources>
+          ICONBG
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guerra-civil-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

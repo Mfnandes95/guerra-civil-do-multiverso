@@ -1,0 +1,18 @@
+{
+  "name": "Guerra Civil do Multiverso",
+  "short_name": "Guerra Civil",
+  "description": "RPG de ação 16-bit estilo SNES/GBA — Ato 1: Universo Sesc (Capítulos 1, 2 e 3)",
+  "start_url": "./src/index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0f0e17",
+  "theme_color": "#181a33",
+  "icons": [
+    {
+      "src": "./assets/icons/app-icon.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
