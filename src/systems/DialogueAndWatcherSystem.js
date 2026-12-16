@@ -64,6 +64,10 @@ const SPEAKER_PROFILES = {
   'Acerola-Manopla': { portrait: EP1_PORTRAITS.ACEROLA, color: PALETTE.ORANGE },
   'Jason-Holograma': { portrait: EP1_PORTRAITS.JASON, color: PALETTE.LIME },
   'Andrey-Livro': { portrait: EP1_PORTRAITS.ANDREY, color: PALETTE.SKY_HORIZON },
+  // Epílogo LegoVerso (Episódio 5)
+  'Ashe': { portrait: EP1_PORTRAITS.ALUNO, color: 0xffb3c6 },
+  'Dr. Marco': { portrait: EP1_PORTRAITS.ALUNO, color: PALETTE.LIME },
+  'Mãe da Marya': { portrait: EP1_PORTRAITS.ALUNO, color: 0x66f0ff },
 };
 
 export const EP2_VIGIA_PRESETS = {

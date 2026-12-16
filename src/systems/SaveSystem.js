@@ -755,6 +755,71 @@ class SaveSystemClass {
     return nextState;
   }
 
+  /**
+   * Inicia o Episódio 4 — A Guerra Civil em Santina (v2.0 — 20 Cenas Canônicas) herdando
+   * o estado consolidado do Episódio 3 (Coroa de 7 Pontas, 6 Variantes Aliadas, Lipe [7] + Boleto [8]).
+   */
+  startEpisode4SantinaFromCurrent() {
+    const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const nextState = {
+      ...base,
+      version: 5,
+      part: 8,
+      activeChapter: 7,
+      chapter: 7,
+      chapterName: 'Ep. 4 — Guerra Civil em Santina',
+      areaId: 'ep4_portoes_santina',
+      facing: 'up',
+      selectedCharacterId: 'marcelo_lima',
+      hp: 190,
+      maxHp: 190,
+      potions: Math.max(6, base.potions ?? 6),
+      ultimate: 50,
+      party_elemental_forge: true,
+      jason_hologram_power: true,
+      mv_betrayal_triggered: true,
+      NEXT_LOCATION: 'Cidadela de Santina',
+      position: { x: 192, y: 176 },
+      ep4Santina: null,
+      updatedAt: new Date().toISOString(),
+    };
+    this.activeState = nextState;
+    this.persist(nextState);
+    return nextState;
+  }
+
+  /**
+   * Inicia o Episódio 5 — O Último Dia do Multiverso (v3.0 — Grande Final em 22 Cenas).
+   */
+  startEpisode5FinalFromCurrent() {
+    const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const nextState = {
+      ...base,
+      version: 5,
+      part: 9,
+      activeChapter: 8,
+      chapter: 8,
+      chapterName: 'Ep. 5 — O Último Dia do Multiverso',
+      areaId: 'ep5_sesc_catraca',
+      facing: 'up',
+      selectedCharacterId: 'marcelo_lima',
+      hp: 210,
+      maxHp: 210,
+      potions: Math.max(8, base.potions ?? 8),
+      ultimate: 60,
+      party_elemental_forge: true,
+      jason_hologram_power: true,
+      mv_betrayal_triggered: true,
+      NEXT_LOCATION: 'Sesc Convergente',
+      position: { x: 192, y: 170 },
+      ep5Final: null,
+      updatedAt: new Date().toISOString(),
+    };
+    this.activeState = nextState;
+    this.persist(nextState);
+    return nextState;
+  }
+
   load() {
     try {
       const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);

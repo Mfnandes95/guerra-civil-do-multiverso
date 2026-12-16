@@ -552,7 +552,11 @@ export class TitleScene extends Phaser.Scene {
           return;
         }
         SaveSystem.setActiveState(loaded);
-        if (loaded.activeChapter === 6) {
+        if (loaded.activeChapter === 8) {
+          this.scene.start('Ep5UltimoDiaScene', { fromContinue: true });
+        } else if (loaded.activeChapter === 7) {
+          this.scene.start('Ep4SantinaScene', { fromContinue: true });
+        } else if (loaded.activeChapter === 6) {
           this.scene.start('Ep3CanionTeiasScene', { fromContinue: true });
         } else if (loaded.activeChapter === 5) {
           this.scene.start('Ep3AranhaversoScene', { fromContinue: true });
@@ -604,18 +608,29 @@ export class TitleScene extends Phaser.Scene {
       .setDepth(50)
       .setInteractive();
 
-    const mw = 304;
+    const mw = 324;
     const mx = Math.round(centerX() - mw / 2);
-    const panel = UIBuilder.drawPanel(this, mx, 40, mw, 154, {
+    const panel = UIBuilder.drawPanel(this, mx, 18, mw, 198, {
       borderColor: PALETTE.BRIGHT_GOLD,
       depth: 52,
     });
 
-    const title = UIBuilder.createText(this, centerX(), 50, 'INICIAR JORNADA', {
+    const title = UIBuilder.createText(this, centerX(), 26, 'INICIAR JORNADA', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: 54,
     });
+
+    const ep4Unlocked = Boolean(
+      ep3Unlocked ||
+      existingSave?.ep3Canion?.ep3CanionComplete ||
+      SaveSystem.isEpisodeComplete?.(3)
+    );
+    const ep5Unlocked = Boolean(
+      ep4Unlocked ||
+      existingSave?.ep4Santina?.ep4SantinaComplete ||
+      SaveSystem.isEpisodeComplete?.(4)
+    );
 
     const modalMenu = UIBuilder.createMenu(
       this,
@@ -623,15 +638,17 @@ export class TitleScene extends Phaser.Scene {
         { id: 'ep1', label: 'EP. 1 — O ÚLTIMO DIA NO SESC', enabled: true },
         { id: 'ep2', label: 'EP. 2 — ACRELÂNDIA', tag: ep2Unlocked ? 'ABERTO' : 'BLOQ.', enabled: ep2Unlocked },
         { id: 'ep3_canion', label: 'EP. 3 — CÂNION DAS TEIAS', tag: ep3Unlocked ? 'ABERTO' : 'BLOQ.', enabled: ep3Unlocked },
+        { id: 'ep4_santina', label: 'EP. 4 — GUERRA CIVIL EM SANTINA', tag: ep4Unlocked ? 'ABERTO' : 'BLOQ.', enabled: ep4Unlocked },
+        { id: 'ep5_final', label: 'EP. 5 — O ÚLTIMO DIA DO MULTIVERSO', tag: ep5Unlocked ? 'FINAL' : 'BLOQ.', enabled: ep5Unlocked },
         { id: 'ng_plus', label: 'NEW GAME+ (O VIGIA)', tag: vigiaUnlocked ? 'DIVINO' : 'FINAL BOM', enabled: vigiaUnlocked },
         { id: 'chars', label: 'GALERIA DE HERÓIS / LIVRE', tag: hasFreeRoam ? 'ABERTO' : 'BLOQ.', enabled: hasFreeRoam },
         { id: 'back', label: 'VOLTAR', enabled: true },
       ],
       {
-        startX: mx + 18,
-        startY: 70,
+        startX: mx + 14,
+        startY: 44,
         spacingY: 18,
-        hitWidth: mw - 28,
+        hitWidth: mw - 24,
         depth: 56,
         onSelect: (opt, _idx, allowed) => {
           if (!allowed) {
@@ -640,6 +657,10 @@ export class TitleScene extends Phaser.Scene {
               msg = 'Conclua o Episódio 1 para liberar o Episódio 2!';
             } else if (opt.id === 'ep3_canion') {
               msg = 'Conclua o Episódio 2 para liberar o Episódio 3!';
+            } else if (opt.id === 'ep4_santina') {
+              msg = 'Conclua o Episódio 3 para liberar o Episódio 4!';
+            } else if (opt.id === 'ep5_final') {
+              msg = 'Conclua o Episódio 4 para liberar o Grande Final!';
             } else if (opt.id === 'ng_plus') {
               msg = 'Zere com o Final Bom (3/3 Missões) p/ desbloquear O Vigia!';
             }
@@ -666,6 +687,12 @@ export class TitleScene extends Phaser.Scene {
           } else if (opt.id === 'ep3_canion') {
             SaveSystem.startEpisode3CanionFromCurrent();
             this.scene.start('Ep3CanionTeiasScene');
+          } else if (opt.id === 'ep4_santina') {
+            SaveSystem.startEpisode4SantinaFromCurrent();
+            this.scene.start('Ep4SantinaScene');
+          } else if (opt.id === 'ep5_final') {
+            SaveSystem.startEpisode5FinalFromCurrent();
+            this.scene.start('Ep5UltimoDiaScene');
           } else if (opt.id === 'chars') {
             this.closeModal();
             this.scene.start('CharacterSelectScene', { mode: 'free_roam' });

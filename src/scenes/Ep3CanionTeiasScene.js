@@ -1030,13 +1030,17 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
     const menu = UIBuilder.createMenu(
       this,
       [
+        { id: 'ep4_santina', label: 'JOGAR EP. 4 — GUERRA CIVIL EM SANTINA', enabled: true },
         { id: 'replay', label: 'REJOGAR CÂNION DAS TEIAS', enabled: true },
         { id: 'title', label: 'VOLTAR AO TÍTULO', enabled: true },
       ],
       {
-        startX: centerX() - 88, startY: 156, spacingY: 18, hitWidth: 176, depth: d + 3,
+        startX: centerX() - 108, startY: 148, spacingY: 17, hitWidth: 216, depth: d + 3,
         onSelect: (opt) => {
-          if (opt.id === 'replay') {
+          if (opt.id === 'ep4_santina') {
+            SaveSystem.startEpisode4SantinaFromCurrent();
+            this.scene.start('Ep4SantinaScene');
+          } else if (opt.id === 'replay') {
             SaveSystem.startEpisode3CanionFromCurrent();
             this.scene.restart();
           } else {

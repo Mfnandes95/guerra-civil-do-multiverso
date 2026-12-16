@@ -126,6 +126,11 @@ export const UIBuilder = {
         if (shadowObj) shadowObj.setScrollFactor(sx, sy);
         return this;
       },
+      setDepth(d) {
+        if (shadowObj) shadowObj.setDepth(d);
+        mainObj.setDepth(d + 0.1);
+        return this;
+      },
       destroy() {
         mainObj.destroy();
         if (shadowObj) shadowObj.destroy();

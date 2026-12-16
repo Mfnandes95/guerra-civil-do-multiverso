@@ -120,6 +120,18 @@
       display: none;
     }
 
+    #footer-keyboard,
+    #footer-gamepad {
+      display: none;
+    }
+    body[data-input="keyboard"] #footer-keyboard,
+    body:not([data-input]) #footer-keyboard {
+      display: inline;
+    }
+    body[data-input="gamepad"] #footer-gamepad {
+      display: inline;
+    }
+
     @media (pointer: coarse) {
       #touch-controls {
         display: block;
@@ -148,53 +160,53 @@
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 6px;
+      gap: 8px;
       pointer-events: auto;
     }
 
-    /* Botões de alternância à esquerda (Correr e Furtividade Ep. 3) */
+    /* Botões de alternância à esquerda (Correr e Furtividade) acima do D-Pad ampliado */
     .touch-left-toggles {
       position: absolute;
       left: max(12px, env(safe-area-inset-left));
-      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px);
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 168px);
       display: flex;
-      gap: 6px;
+      gap: 8px;
       pointer-events: auto;
     }
 
-    /* Botão de ombro direito (Poder / Escudo / Parry [V]) acima do diamante ABXY */
+    /* Botão de ombro direito (Poder / Escudo / Parry [V]) acima do diamante ABXY ampliado */
     .touch-right-shoulder {
       position: absolute;
       right: max(14px, env(safe-area-inset-right));
-      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 154px);
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 184px);
       display: flex;
-      gap: 6px;
+      gap: 8px;
       pointer-events: auto;
     }
 
-    /* D-Pad unificado 8 direções com deslize suave de polegar */
+    /* D-Pad unificado 8 direções ampliado para polegares no Android */
     .touch-dpad {
       position: absolute;
       left: max(14px, env(safe-area-inset-left));
-      bottom: max(16px, env(safe-area-inset-bottom));
-      width: 132px;
-      height: 132px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: 156px;
+      height: 156px;
       border-radius: 50%;
-      background: rgba(15, 14, 23, 0.34);
-      border: 1.5px solid rgba(92, 225, 230, 0.32);
+      background: rgba(15, 14, 23, 0.38);
+      border: 2px solid rgba(92, 225, 230, 0.40);
       pointer-events: auto;
       touch-action: none;
     }
 
     .dpad-arm {
       position: absolute;
-      background: rgba(24, 26, 51, 0.68);
-      border: 2px solid rgba(92, 225, 230, 0.62);
+      background: rgba(24, 26, 51, 0.72);
+      border: 2px solid rgba(92, 225, 230, 0.68);
       color: #f4f6fc;
       font-family: monospace;
       font-weight: bold;
-      font-size: 13px;
-      border-radius: 9px;
+      font-size: 16px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -212,37 +224,37 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 30px;
-      height: 30px;
-      margin-left: -15px;
-      margin-top: -15px;
+      width: 36px;
+      height: 36px;
+      margin-left: -18px;
+      margin-top: -18px;
       border-radius: 50%;
-      background: rgba(92, 225, 230, 0.30);
-      border: 2px solid rgba(244, 246, 252, 0.55);
+      background: rgba(92, 225, 230, 0.34);
+      border: 2px solid rgba(244, 246, 252, 0.60);
       pointer-events: none;
       will-change: transform;
     }
 
-    /* Ações à direita (diamante clássico padrão Xbox: Y topo, X esq, B dir, A baixo) */
+    /* Ações à direita ampliadas (diamante clássico padrão Xbox: Y topo, X esq, B dir, A baixo) */
     .touch-actions {
       position: absolute;
       right: max(14px, env(safe-area-inset-right));
-      bottom: max(16px, env(safe-area-inset-bottom));
-      width: 146px;
-      height: 146px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: 174px;
+      height: 174px;
       pointer-events: auto;
       touch-action: none;
     }
 
     .tbtn {
       position: absolute;
-      background: rgba(24, 26, 51, 0.66);
-      border: 2px solid rgba(92, 225, 230, 0.72);
+      background: rgba(24, 26, 51, 0.72);
+      border: 2px solid rgba(92, 225, 230, 0.76);
       color: #f4f6fc;
       font-family: monospace;
       font-weight: bold;
-      font-size: 13px;
-      border-radius: 10px;
+      font-size: 14px;
+      border-radius: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -261,10 +273,10 @@
 
     .tbtn-round {
       border-radius: 50%;
-      width: 50px;
-      height: 50px;
-      font-size: 16px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      width: 60px;
+      height: 60px;
+      font-size: 19px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
     }
 
     .tbtn-xbox-y {
@@ -301,39 +313,39 @@
 
     .tbtn-pill {
       position: static;
-      padding: 5px 9px;
-      font-size: 11px;
-      border-radius: 14px;
-      min-height: 28px;
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 16px;
+      min-height: 36px;
     }
 
     /* Ajuste fino para telas landscape compactas (ex.: celulares 360px de altura) */
     @media (max-height: 420px) {
       .touch-dpad {
-        width: 116px;
-        height: 116px;
+        width: 136px;
+        height: 136px;
         bottom: max(10px, env(safe-area-inset-bottom));
       }
       .touch-left-toggles {
-        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 122px);
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 144px);
       }
       .touch-right-shoulder {
-        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 132px);
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 158px);
       }
       .touch-actions {
-        width: 126px;
-        height: 126px;
+        width: 150px;
+        height: 150px;
         bottom: max(10px, env(safe-area-inset-bottom));
       }
       .tbtn-round {
-        width: 44px;
-        height: 44px;
-        font-size: 14px;
+        width: 52px;
+        height: 52px;
+        font-size: 17px;
       }
       .tbtn-pill {
-        padding: 4px 7px;
-        font-size: 10px;
-        min-height: 24px;
+        padding: 5px 10px;
+        font-size: 11px;
+        min-height: 30px;
       }
     }
 
@@ -364,9 +376,14 @@
   <div id="arcade-frame">
     <div id="game-container"></div>
     <div id="hud-footer">
-      <strong>Teclado:</strong> WASD/Setas • Shift: Correr • Ctrl: Furtivo • E/Enter: Agir • Z/X: Ataques • C: Esquiva • V: Escudo • Q: Herói • H: Poção • T: Sinergia • R: Ult • Esc: Menu &nbsp;|&nbsp;
-      <strong>Xbox 360:</strong> LS/D-Pad • LB: Correr • A: Agir • X/Y • B • RB • RT • Start: Menu &nbsp;|&nbsp;
+      <span id="footer-keyboard">
+        <strong>Teclado:</strong> WASD/Setas • Shift: Correr • Ctrl: Furtivo • E/Enter: Agir • Z/X: Ataques • C: Esquiva • V: Escudo • Q: Herói • H: Poção • T: Sinergia • R: Ult • Esc: Menu &nbsp;|&nbsp;
+      </span>
+      <span id="footer-gamepad">
+        <strong>Controle:</strong> LS/D-Pad • LB: Correr • L3: Furtivo • A: Agir • X/Y: Ataques • B: Esquiva • RB: Escudo • Select: Herói • LT: Poção • R3: Sinergia • RT: Ult • Start: Menu &nbsp;|&nbsp;
+      </span>
       <button id="btn-fullscreen" style="background:#2e3c78;color:#ffe14d;border:1px solid #5ce1e6;padding:1px 6px;cursor:pointer;font-family:monospace;font-size:11px;">TELA CHEIA</button>
+      <button id="btn-gamepad" style="background:#2e3c78;color:#9ee663;border:1px solid #9ee663;padding:1px 6px;cursor:pointer;font-family:monospace;font-size:11px;">CONTROLE</button>
       <button id="btn-touch" style="background:#2e3c78;color:#5ce1e6;border:1px solid #5ce1e6;padding:1px 6px;cursor:pointer;font-family:monospace;font-size:11px;">TOUCH</button>
     </div>
   </div>
@@ -424,10 +441,19 @@
       }
     });
 
+    document.getElementById('btn-gamepad')?.addEventListener('click', () => {
+      const next = document.body.dataset.input === 'gamepad' ? 'keyboard' : 'gamepad';
+      if (window.__GCM_INPUT__) window.__GCM_INPUT__.set(next, true);
+      else document.body.dataset.input = next;
+    });
+
     document.getElementById('btn-touch')?.addEventListener('click', () => {
       const next = document.body.dataset.input === 'touch' ? 'keyboard' : 'touch';
-      document.body.dataset.input = next;
-      document.body.classList.toggle('touch-active', next === 'touch');
+      if (window.__GCM_INPUT__) window.__GCM_INPUT__.set(next, true);
+      else {
+        document.body.dataset.input = next;
+        document.body.classList.toggle('touch-active', next === 'touch');
+      }
     });
 
     document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {

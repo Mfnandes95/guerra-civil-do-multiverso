@@ -52,6 +52,19 @@ export const AUDIO_ASSET_KEYS = Object.freeze({
   EP3_RENASCIMENTO_JASON: 'wav_ep3_renascimento_jason',
   EP3_PONTE_CANION: 'wav_ep3_ponte_canion',
   EP3_CANION_TEIAS: 'wav_ep3_canion_teias',
+  // Episódio 4 — A Guerra Civil em Santina (v2.0)
+  EP4_SANTINA_GUERRA: 'wav_ep4_santina_guerra',
+  EP4_CATACUMBAS_EXECUCAO: 'wav_ep4_catacumbas_execucao',
+  EP4_BATALHA_COALIZAO: 'wav_ep4_batalha_coalizao',
+  EP4_BOSS_MV_USURPADOR: 'wav_ep4_boss_mv_usurpador',
+  EP4_BOSS_ARQUITETO_TRONO: 'wav_ep4_boss_arquiteto_trono',
+  // Episódio 5 — O Último Dia do Multiverso: O Grande Final (v3.0)
+  EP5_SESC_CONVERGENTE: 'wav_ep5_sesc_convergente',
+  EP5_SENTINELAS_OMEGA: 'wav_ep5_sentinelas_omega',
+  EP5_BOSS_ARQUITETO_SUPREMO: 'wav_ep5_boss_arquiteto_supremo',
+  EP5_BOSS_MV_ADMIN_SUPREMO: 'wav_ep5_boss_mv_admin_supremo',
+  EP5_DUELO_FINAL_DZ_MV: 'wav_ep5_duelo_final_dz_mv',
+  EP5_GRAND_FINALE_EPILOGO: 'wav_ep5_grand_finale_epilogo',
 });
 
 /** Mapeamento de cada asset do Episódio 1 para seu arquivo em `assets/audio/` */
@@ -95,12 +108,35 @@ export const EP3_AUDIO_MANIFEST = Object.freeze([
   { key: AUDIO_ASSET_KEYS.EP3_CANION_TEIAS, file: 'ep3_canion_teias.wav' },
 ]);
 
+/** Mapeamento de cada asset do Episódio 4 (A Guerra Civil em Santina) para `assets/audio/` */
+export const EP4_AUDIO_MANIFEST = Object.freeze([
+  { key: AUDIO_ASSET_KEYS.EP4_SANTINA_GUERRA, file: 'ep4_santina_guerra.wav' },
+  { key: AUDIO_ASSET_KEYS.EP4_CATACUMBAS_EXECUCAO, file: 'ep4_catacumbas_execucao.wav' },
+  { key: AUDIO_ASSET_KEYS.EP4_BATALHA_COALIZAO, file: 'ep4_batalha_coalizao.wav' },
+  { key: AUDIO_ASSET_KEYS.EP4_BOSS_MV_USURPADOR, file: 'ep4_boss_mv_usurpador.wav' },
+  { key: AUDIO_ASSET_KEYS.EP4_BOSS_ARQUITETO_TRONO, file: 'ep4_boss_arquiteto_trono.wav' },
+]);
+
+/** Mapeamento de cada asset do Episódio 5 (O Último Dia do Multiverso) para `assets/audio/` */
+export const EP5_AUDIO_MANIFEST = Object.freeze([
+  { key: AUDIO_ASSET_KEYS.EP5_SESC_CONVERGENTE, file: 'ep5_sesc_convergente.wav' },
+  { key: AUDIO_ASSET_KEYS.EP5_SENTINELAS_OMEGA, file: 'ep5_sentinelas_omega.wav' },
+  { key: AUDIO_ASSET_KEYS.EP5_BOSS_ARQUITETO_SUPREMO, file: 'ep5_boss_arquiteto_supremo.wav' },
+  { key: AUDIO_ASSET_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO, file: 'ep5_boss_mv_admin_supremo.wav' },
+  { key: AUDIO_ASSET_KEYS.EP5_DUELO_FINAL_DZ_MV, file: 'ep5_duelo_final_dz_mv.wav' },
+  { key: AUDIO_ASSET_KEYS.EP5_GRAND_FINALE_EPILOGO, file: 'ep5_grand_finale_epilogo.wav' },
+]);
+
 /** Índice reverso assetKey -> nome de arquivo para streaming/recarregamento automático sob demanda */
 const AUDIO_FILE_BY_KEY = Object.freeze(
   Object.fromEntries(
-    [...EP1_AUDIO_MANIFEST, ...EP2_AUDIO_MANIFEST, ...EP3_AUDIO_MANIFEST].map(
-      ({ key, file }) => [key, file]
-    )
+    [
+      ...EP1_AUDIO_MANIFEST,
+      ...EP2_AUDIO_MANIFEST,
+      ...EP3_AUDIO_MANIFEST,
+      ...EP4_AUDIO_MANIFEST,
+      ...EP5_AUDIO_MANIFEST,
+    ].map(({ key, file }) => [key, file])
   )
 );
 
@@ -138,6 +174,19 @@ export const TRACK_KEYS = Object.freeze({
   EP3_RENASCIMENTO_JASON: 'bgm_ep3_renascimento_jason',
   EP3_PONTE_CANION: 'bgm_ep3_ponte_canion',
   EP3_CANION_TEIAS: 'bgm_ep3_canion_teias',
+  // Episódio 4 — A Guerra Civil em Santina (v2.0)
+  EP4_SANTINA_GUERRA: 'bgm_ep4_santina_guerra',
+  EP4_CATACUMBAS_EXECUCAO: 'bgm_ep4_catacumbas_execucao',
+  EP4_BATALHA_COALIZAO: 'bgm_ep4_batalha_coalizao',
+  EP4_BOSS_MV_USURPADOR: 'bgm_ep4_boss_mv_usurpador',
+  EP4_BOSS_ARQUITETO_TRONO: 'bgm_ep4_boss_arquiteto_trono',
+  // Episódio 5 — O Último Dia do Multiverso: O Grande Final (v3.0)
+  EP5_SESC_CONVERGENTE: 'bgm_ep5_sesc_convergente',
+  EP5_SENTINELAS_OMEGA: 'bgm_ep5_sentinelas_omega',
+  EP5_BOSS_ARQUITETO_SUPREMO: 'bgm_ep5_boss_arquiteto_supremo',
+  EP5_BOSS_MV_ADMIN_SUPREMO: 'bgm_ep5_boss_mv_admin_supremo',
+  EP5_DUELO_FINAL_DZ_MV: 'bgm_ep5_duelo_final_dz_mv',
+  EP5_GRAND_FINALE_EPILOGO: 'bgm_ep5_grand_finale_epilogo',
 });
 
 /** Nomes dos marcadores nativos (`sound.addMarker`) */
@@ -337,6 +386,63 @@ export const TRACK_CATALOG = Object.freeze({
     type: 'loop',
     defaultFadeMs: 1300,
   }),
+  // Episódio 4 — A Guerra Civil em Santina (v2.0)
+  [TRACK_KEYS.EP4_SANTINA_GUERRA]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP4_SANTINA_GUERRA,
+    type: 'loop',
+    defaultFadeMs: 1100,
+  }),
+  [TRACK_KEYS.EP4_CATACUMBAS_EXECUCAO]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP4_CATACUMBAS_EXECUCAO,
+    type: 'loop',
+    defaultFadeMs: 1200,
+  }),
+  [TRACK_KEYS.EP4_BATALHA_COALIZAO]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP4_BATALHA_COALIZAO,
+    type: 'loop',
+    defaultFadeMs: 420,
+  }),
+  [TRACK_KEYS.EP4_BOSS_MV_USURPADOR]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP4_BOSS_MV_USURPADOR,
+    type: 'loop',
+    defaultFadeMs: 420,
+  }),
+  [TRACK_KEYS.EP4_BOSS_ARQUITETO_TRONO]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP4_BOSS_ARQUITETO_TRONO,
+    type: 'loop',
+    defaultFadeMs: 450,
+  }),
+  // Episódio 5 — O Último Dia do Multiverso: O Grande Final (v3.0)
+  [TRACK_KEYS.EP5_SESC_CONVERGENTE]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP5_SESC_CONVERGENTE,
+    type: 'loop',
+    defaultFadeMs: 1300,
+  }),
+  [TRACK_KEYS.EP5_SENTINELAS_OMEGA]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP5_SENTINELAS_OMEGA,
+    type: 'loop',
+    defaultFadeMs: 420,
+  }),
+  [TRACK_KEYS.EP5_BOSS_ARQUITETO_SUPREMO]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP5_BOSS_ARQUITETO_SUPREMO,
+    type: 'loop',
+    defaultFadeMs: 450,
+  }),
+  [TRACK_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO,
+    type: 'loop',
+    defaultFadeMs: 450,
+  }),
+  [TRACK_KEYS.EP5_DUELO_FINAL_DZ_MV]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP5_DUELO_FINAL_DZ_MV,
+    type: 'loop',
+    defaultFadeMs: 500,
+  }),
+  [TRACK_KEYS.EP5_GRAND_FINALE_EPILOGO]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP5_GRAND_FINALE_EPILOGO,
+    type: 'loop',
+    defaultFadeMs: 1500,
+  }),
 });
 
 const DEFAULT_OPTIONS = Object.freeze({
@@ -401,22 +507,58 @@ export class MultiverseAudioManager {
   }
 
   /**
+   * Pré-carrega sob demanda a trilha sonora completa do Episódio 4 (A Guerra Civil em Santina).
+   *
+   * @param {Phaser.Scene} scene - Cena ativa no estágio `preload`.
+   * @param {string} [basePath='assets/audio'] - Caminho relativo até a pasta dos áudios.
+   */
+  static preloadEpisode4(scene, basePath = 'assets/audio') {
+    if (!scene?.load) return;
+    const cleanBase = basePath.replace(/\/+$/, '');
+
+    EP4_AUDIO_MANIFEST.forEach(({ key, file }) => {
+      if (!scene.cache?.audio?.exists(key)) {
+        scene.load.audio(key, `${cleanBase}/${file}`);
+      }
+    });
+  }
+
+  /**
+   * Pré-carrega sob demanda a trilha sonora completa do Episódio 5 (O Último Dia do Multiverso).
+   *
+   * @param {Phaser.Scene} scene - Cena ativa no estágio `preload`.
+   * @param {string} [basePath='assets/audio'] - Caminho relativo até a pasta dos áudios.
+   */
+  static preloadEpisode5(scene, basePath = 'assets/audio') {
+    if (!scene?.load) return;
+    const cleanBase = basePath.replace(/\/+$/, '');
+
+    EP5_AUDIO_MANIFEST.forEach(({ key, file }) => {
+      if (!scene.cache?.audio?.exists(key)) {
+        scene.load.audio(key, `${cleanBase}/${file}`);
+      }
+    });
+  }
+
+  /**
    * Carrega faixas de áudio em segundo plano (sem bloquear BootScene nem a entrada de episódios).
    * Quando cada faixa termina de decodificar, notifica imediatamente o Singleton para disparar
    * automaticamente qualquer faixa pendente que foi solicitada antes do download terminar.
    *
    * @param {Phaser.Scene} scene
-   * @param {'ep1'|'ep2'|'ep3'} episode
+   * @param {'ep1'|'ep2'|'ep3'|'ep4'|'ep5'} episode
    * @param {string} [basePath='../assets/audio']
    */
   static preloadBackground(scene, episode = 'ep1', basePath = '../assets/audio') {
     if (!scene?.load) return;
-    const manifest =
-      episode === 'ep3'
-        ? EP3_AUDIO_MANIFEST
-        : episode === 'ep2'
-          ? EP2_AUDIO_MANIFEST
-          : EP1_AUDIO_MANIFEST;
+    const manifestByEpisode = {
+      ep1: EP1_AUDIO_MANIFEST,
+      ep2: EP2_AUDIO_MANIFEST,
+      ep3: EP3_AUDIO_MANIFEST,
+      ep4: EP4_AUDIO_MANIFEST,
+      ep5: EP5_AUDIO_MANIFEST,
+    };
+    const manifest = manifestByEpisode[episode] || EP1_AUDIO_MANIFEST;
     const cleanBase = basePath.replace(/\/+$/, '');
     const instance = scene.game?.registry?.get(AUDIO_REGISTRY_KEY);
     if (instance instanceof MultiverseAudioManager) {
@@ -431,6 +573,15 @@ export class MultiverseAudioManager {
         queued += 1;
       }
     });
+
+    // No Episódio 5, garante também `ep2_luto_sobreviventes.wav` em cache para a Cena 11 (pós-decapitação)
+    if (episode === 'ep5' && !scene.cache?.audio?.exists(AUDIO_ASSET_KEYS.EP2_LUTO_SOBREVIVENTES)) {
+      scene.load.audio(
+        AUDIO_ASSET_KEYS.EP2_LUTO_SOBREVIVENTES,
+        `${cleanBase}/ep2_luto_sobreviventes.wav`
+      );
+      queued += 1;
+    }
 
     if (queued > 0 && !scene.load.isLoading()) {
       scene.load.start();

@@ -8,6 +8,7 @@ import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
 import { CONTROL_ROWS } from '../data/controls.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem, GAMEPAD_ACTIONS } from '../systems/GamepadSystem.js';
+import { InputDevice } from '../systems/InputDevice.js';
 import { UIBuilder, centerX } from '../systems/UIBuilder.js';
 
 export class ControlsScene extends Phaser.Scene {
@@ -17,37 +18,55 @@ export class ControlsScene extends Phaser.Scene {
 
   init(data) {
     this.returnTo = data?.returnTo || 'TitleScene';
+    this.selectedMode = InputDevice.current || 'keyboard';
   }
 
   create() {
     AudioSystem.initGlobalMuteShortcut(this);
 
     this.skyLayer = this.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'bg_sky').setOrigin(0, 0);
-    this._bgOverlay = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.DARK_NAVY, 0.68).setOrigin(0, 0);
+    this._bgOverlay = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.DARK_NAVY, 0.72).setOrigin(0, 0);
 
-    // Cabeçalho
-    UIBuilder.drawPanel(this, 10, 6, 300, 22, { borderColor: PALETTE.BRIGHT_GOLD, depth: 5 });
-    UIBuilder.createText(this, centerX(), 13, 'CONTROLES — TECLADO & XBOX 360', {
+    // Cabeçalho com seletor de dispositivo (Teclado / Controle / Android Touch)
+    UIBuilder.drawPanel(this, 10, 4, 300, 36, { borderColor: PALETTE.BRIGHT_GOLD, depth: 5 });
+    UIBuilder.createText(this, centerX(), 9, 'ESCOLHA SEU MODO DE CONTROLE', {
       color: PALETTE.BRIGHT_GOLD,
       originX: 0.5,
       depth: 7,
     });
 
-    // Painel da tabela
-    UIBuilder.drawPanel(this, 10, 32, 300, 174, { borderColor: PALETTE.WHITE, depth: 5 });
+    const modes = [
+      { id: 'keyboard', label: 'TECLADO', x: 22 },
+      { id: 'gamepad', label: 'CONTROLE', x: 118 },
+      { id: 'touch', label: 'ANDROID', x: 214 },
+    ];
+    this.modeButtons = modes.map((m) => {
+      const box = this.add.rectangle(m.x, 21, 86, 15, PALETTE.DARK_NAVY, 0.95)
+        .setOrigin(0, 0).setDepth(7);
+      const txt = UIBuilder.createText(this, m.x + 43, 25, m.label, {
+        color: PALETTE.WHITE, originX: 0.5, depth: 8,
+      });
+      const zone = this.add.zone(m.x, 21, 86, 15).setOrigin(0, 0).setDepth(15).setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => {
+        AudioSystem.playConfirm(this);
+        this.applySelectedMode(m.id);
+      });
+      return { ...m, box, txt, zone };
+    });
 
-    // Títulos das colunas
-    UIBuilder.createText(this, 18, 39, 'AÇÃO', { color: PALETTE.CYAN, depth: 8 });
-    UIBuilder.createText(this, 148, 39, 'TECLADO', { color: PALETTE.CYAN, depth: 8 });
-    UIBuilder.createText(this, 230, 39, 'XBOX 360', { color: PALETTE.LIME, depth: 8 });
+    // Painel da tabela adaptada ao periférico escolhido
+    UIBuilder.drawPanel(this, 10, 44, 300, 162, { borderColor: PALETTE.WHITE, depth: 5 });
+
+    UIBuilder.createText(this, 18, 50, 'AÇÃO', { color: PALETTE.CYAN, depth: 8 });
+    this.modeColTitle = UIBuilder.createText(this, 162, 50, 'COMANDO', { color: PALETTE.LIME, depth: 8 });
 
     const div = this.add.graphics().setDepth(7);
     div.lineStyle(1, PALETTE.MID_NAVY, 1);
-    div.lineBetween(16, 49, 304, 49);
+    div.lineBetween(16, 60, 304, 60);
 
-    // Renderizar linhas de controles
+    // Renderizar linhas de controles adaptadas ao modo selecionado
     this.renderedRows = CONTROL_ROWS.map((row, idx) => {
-      const y = 55 + idx * 16;
+      const y = 65 + idx * 15;
 
       if (idx % 2 === 1) {
         const stripe = this.add.graphics().setDepth(6);
@@ -61,25 +80,19 @@ export class ControlsScene extends Phaser.Scene {
         color: PALETTE.WHITE,
         depth: 8,
       });
-      const keysTxt = UIBuilder.createText(this, 148, y, row.keysLabel, {
+      const cmdTxt = UIBuilder.createText(this, 162, y, row.keysLabel, {
         color: PALETTE.BRIGHT_GOLD,
         depth: 8,
       });
-      const xboxTxt = UIBuilder.createText(this, 230, y, row.xboxLabel, {
-        color: PALETTE.LIME,
-        depth: 8,
-      });
 
-      return { row, y, highlight, actionTxt, keysTxt, xboxTxt, timer: null };
+      return { row, y, highlight, actionTxt, cmdTxt, timer: null };
     });
 
-    const initialHint = GamepadSystem.isConnected()
-      ? `${GamepadSystem.getPadLabel()} OK! Teste ou Start/Esc`
-      : 'Teste teclas/Xbox 360! Esc: Voltar';
-    this.feedbackTxt = UIBuilder.createText(this, 12, 215, initialHint, {
-      color: GamepadSystem.isConnected() ? PALETTE.LIME : PALETTE.CREAM,
+    this.feedbackTxt = UIBuilder.createText(this, 12, 215, '', {
+      color: PALETTE.CREAM,
       depth: 10,
     });
+    this.applySelectedMode(this.selectedMode, false);
 
     // Botão clicável [VOLTAR]
     UIBuilder.drawPanel(this, 244, 210, 66, 20, { borderColor: PALETTE.BRIGHT_GOLD, depth: 10 });
@@ -151,6 +164,37 @@ export class ControlsScene extends Phaser.Scene {
         this.goBack();
       }
     });
+  }
+
+  applySelectedMode(mode, persist = true) {
+    this.selectedMode = mode;
+    InputDevice.set(mode, persist);
+    const colTitle = mode === 'gamepad' ? 'CONTROLE (XBOX/PAD)' : mode === 'touch' ? 'BOTÕES ANDROID' : 'TECLADO (PC)';
+    const colColor = mode === 'gamepad' ? PALETTE.LIME : mode === 'touch' ? PALETTE.CYAN : PALETTE.BRIGHT_GOLD;
+    this.modeColTitle?.setText(colTitle).setTint(colColor);
+
+    this.modeButtons?.forEach((b) => {
+      const active = b.id === mode;
+      b.box.setFillStyle(active ? 0x1e3a5f : PALETTE.DARK_NAVY, 0.96);
+      b.box.setStrokeStyle(1.5, active ? PALETTE.BRIGHT_GOLD : PALETTE.MID_NAVY, 1);
+      b.txt.setTint(active ? PALETTE.BRIGHT_GOLD : PALETTE.LIGHT_SILVER);
+    });
+
+    this.renderedRows?.forEach((item) => {
+      const label = mode === 'gamepad'
+        ? item.row.xboxLabel
+        : mode === 'touch'
+          ? item.row.touchLabel
+          : item.row.keysLabel;
+      item.cmdTxt.setText(label).setTint(colColor);
+    });
+
+    const hint = mode === 'gamepad'
+      ? (GamepadSystem.isConnected() ? `${GamepadSystem.getPadLabel()} ativo! Start: Voltar` : 'Modo Controle ativo! Conecte seu controle.')
+      : mode === 'touch'
+        ? 'Modo Android Touch ativo! Botões na tela.'
+        : 'Modo Teclado ativo! Teste teclas ou [ESC]';
+    this.feedbackTxt?.setText(hint).setTint(colColor);
   }
 
   buildCodeLookup() {

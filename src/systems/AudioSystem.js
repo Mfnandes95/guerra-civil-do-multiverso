@@ -55,6 +55,21 @@ const OGG_THEME_ROUTES = Object.freeze({
   ep3_ponte: { trackKey: TRACK_KEYS.EP3_PONTE_CANION, fadeMs: 450, isCombat: true },
   ep3_canion: { trackKey: TRACK_KEYS.EP3_CANION_TEIAS, fadeMs: 1300, isCombat: false },
 
+  // Episódio 4 — A Guerra Civil em Santina (v2.0)
+  ep4_santina: { trackKey: TRACK_KEYS.EP4_SANTINA_GUERRA, fadeMs: 1100, isCombat: false },
+  ep4_catacumbas: { trackKey: TRACK_KEYS.EP4_CATACUMBAS_EXECUCAO, fadeMs: 1200, isCombat: false },
+  ep4_coalizao: { trackKey: TRACK_KEYS.EP4_BATALHA_COALIZAO, fadeMs: 420, isCombat: true },
+  ep4_boss_mv: { trackKey: TRACK_KEYS.EP4_BOSS_MV_USURPADOR, fadeMs: 420, isCombat: true },
+  ep4_boss_arquiteto: { trackKey: TRACK_KEYS.EP4_BOSS_ARQUITETO_TRONO, fadeMs: 450, isCombat: true },
+
+  // Episódio 5 — O Último Dia do Multiverso: O Grande Final (v3.0)
+  ep5_sesc_espaco: { trackKey: TRACK_KEYS.EP5_SESC_CONVERGENTE, fadeMs: 1300, isCombat: false },
+  ep5_sentinelas: { trackKey: TRACK_KEYS.EP5_SENTINELAS_OMEGA, fadeMs: 420, isCombat: true },
+  ep5_boss_arquiteto: { trackKey: TRACK_KEYS.EP5_BOSS_ARQUITETO_SUPREMO, fadeMs: 450, isCombat: true },
+  ep5_boss_mv_admin: { trackKey: TRACK_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO, fadeMs: 450, isCombat: true },
+  ep5_duelo_dz_mv: { trackKey: TRACK_KEYS.EP5_DUELO_FINAL_DZ_MV, fadeMs: 500, isCombat: true },
+  ep5_grand_finale: { trackKey: TRACK_KEYS.EP5_GRAND_FINALE_EPILOGO, fadeMs: 1500, isCombat: false },
+
   // Chaves canônicas diretas do `MultiverseAudioManager`
   [TRACK_KEYS.SESC_COTIDIANO]: { trackKey: TRACK_KEYS.SESC_COTIDIANO, fadeMs: 1200, isCombat: false },
   [TRACK_KEYS.MISTERIO]: { trackKey: TRACK_KEYS.MISTERIO, fadeMs: 900, isCombat: false },
@@ -86,6 +101,17 @@ const OGG_THEME_ROUTES = Object.freeze({
   [TRACK_KEYS.EP3_RENASCIMENTO_JASON]: { trackKey: TRACK_KEYS.EP3_RENASCIMENTO_JASON, fadeMs: 1100, isCombat: false },
   [TRACK_KEYS.EP3_PONTE_CANION]: { trackKey: TRACK_KEYS.EP3_PONTE_CANION, fadeMs: 450, isCombat: true },
   [TRACK_KEYS.EP3_CANION_TEIAS]: { trackKey: TRACK_KEYS.EP3_CANION_TEIAS, fadeMs: 1300, isCombat: false },
+  [TRACK_KEYS.EP4_SANTINA_GUERRA]: { trackKey: TRACK_KEYS.EP4_SANTINA_GUERRA, fadeMs: 1100, isCombat: false },
+  [TRACK_KEYS.EP4_CATACUMBAS_EXECUCAO]: { trackKey: TRACK_KEYS.EP4_CATACUMBAS_EXECUCAO, fadeMs: 1200, isCombat: false },
+  [TRACK_KEYS.EP4_BATALHA_COALIZAO]: { trackKey: TRACK_KEYS.EP4_BATALHA_COALIZAO, fadeMs: 420, isCombat: true },
+  [TRACK_KEYS.EP4_BOSS_MV_USURPADOR]: { trackKey: TRACK_KEYS.EP4_BOSS_MV_USURPADOR, fadeMs: 420, isCombat: true },
+  [TRACK_KEYS.EP4_BOSS_ARQUITETO_TRONO]: { trackKey: TRACK_KEYS.EP4_BOSS_ARQUITETO_TRONO, fadeMs: 450, isCombat: true },
+  [TRACK_KEYS.EP5_SESC_CONVERGENTE]: { trackKey: TRACK_KEYS.EP5_SESC_CONVERGENTE, fadeMs: 1300, isCombat: false },
+  [TRACK_KEYS.EP5_SENTINELAS_OMEGA]: { trackKey: TRACK_KEYS.EP5_SENTINELAS_OMEGA, fadeMs: 420, isCombat: true },
+  [TRACK_KEYS.EP5_BOSS_ARQUITETO_SUPREMO]: { trackKey: TRACK_KEYS.EP5_BOSS_ARQUITETO_SUPREMO, fadeMs: 450, isCombat: true },
+  [TRACK_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO]: { trackKey: TRACK_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO, fadeMs: 450, isCombat: true },
+  [TRACK_KEYS.EP5_DUELO_FINAL_DZ_MV]: { trackKey: TRACK_KEYS.EP5_DUELO_FINAL_DZ_MV, fadeMs: 500, isCombat: true },
+  [TRACK_KEYS.EP5_GRAND_FINALE_EPILOGO]: { trackKey: TRACK_KEYS.EP5_GRAND_FINALE_EPILOGO, fadeMs: 1500, isCombat: false },
 });
 
 const THEMES = {
