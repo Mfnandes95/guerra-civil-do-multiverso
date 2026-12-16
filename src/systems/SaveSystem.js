@@ -76,38 +76,60 @@ function defaultPartyState(vigiaUnlocked = false, isNewGamePlus = false) {
 
 function defaultFlags() {
   return {
-    // Prólogo — O Último Dia
-    prologueOpeningSeen: false,      // Cena 1 & Cena 2
-    talkedMv: false,                 // Cena 3 — Encontro 1 (Mv)
-    notaRasgadaColetada: false,      // Item Coletável #1 ("O ARQUITETO NÃO VEM DE FORA...")
-    talkedAlves: false,              // Cena 3 — Encontro 2 (Seminarista Alves)
-    talkedAndrey: false,             // Cena 3 — Encontro 3 (Andrey)
+    // === ROTEIRO OFICIAL EPISÓDIO 1 (v2.4 — 23 CENAS) ===
+    // Estados Globais Oficiais
+    STATE_MV_AMMO: 1,                // Começa em 1 -> 0 (Cena 11) -> 3 (Cena 14) -> 2 (Cena 17)
+    hub_quests_done: 0,              // 0..5 (calculado por hubQuestsCompleted.length sem duplicação)
+    hubQuestsCompleted: [],          // ['mv_cat', 'quadra_penalties', 'biblioteca_clarice', 'capela_alves', 'patio_marya']
+    sesc_integrity_bar: 100,         // Cena 18: 100 -> 65 -> 30 -> 0
+
+    // Abertura & Capítulo 1 — A Turma (Cenas 01–09)
+    prologueOpeningSeen: false,      // Cenas 01 & 02 (Dimensão do Vigia + Estacionamento)
+    questMvCatDone: false,           // Cena 04: Figueira — Mv & Gato Siamês (STATE_MV_AMMO = 1)
+    questQuadraPenaltyDone: false,   // Cena 05: Campo Society — Acerola & Jason (QTE Pênaltis)
+    questClariceDone: false,         // Cena 06: Biblioteca — Andrey & Dona Clarice (Debate Jurídico)
+    questAlvesDone: false,           // Cena 07: Capela — Seminarista Alves (Vade retro, quá-quá)
+    questMaryaDone: false,           // Cena 08: Banco Curvo — Marya (CASA / BR-364)
+    escadariaReunidaDone: false,     // Cena 09: Grande Escadaria + Boleto (7ª Ponta)
+
+    // Capítulo 2 — O Fim do Semestre (Cenas 10–12)
+    skySplitDone: false,             // Cena 10: O Céu se Parte + O Arquiteto
+    fragmentoDefeated: false,        // Cena 11: Chefe O Fragmento (3 Fases -> STATE_MV_AMMO = 0)
+    lipeIntroDone: false,            // Cena 12: Lipe, o Mago (35 anos, não jogável)
+
+    // Capítulo 3 — A Primeira Incursão (Cenas 13–17)
+    subsoloReuniaoDone: false,       // Cena 13: Subsolo/Vestiário (Mesa Ping-Pong + 7ª Ponta)
+    armarioUpgradesDone: false,      // Cena 14: Armário/Almoxarifado (5 upgrades -> STATE_MV_AMMO = 3)
+    corredorVigiaSeen: false,        // Cena 15: Corredor — Acerola atravessa O Vigia sem vê-lo
+    medeirosDefeated: false,         // Cenas 16 & 17: Medeiros & Soldados (STATE_MV_AMMO = 2)
+
+    // Clímax, Conclusão & Pós-Créditos (Cenas 18–23)
+    fugaSescDone: false,             // Cena 18: Fuga do Sesc (sesc_integrity_bar -> 0)
+    pracaCaosDone: false,            // Cena 19: Acrelândia, Praça do Caos + Desenho Rasurado
+
+    // === COMPATIBILIDADE COM FLAGS LEGADAS ===
+    talkedMv: false,
+    notaRasgadaColetada: false,
+    talkedAlves: false,
+    talkedAndrey: false,
     playedDiceMinigame: false,
-    talkedQuadra: false,             // Cena 3 — Encontro 4 (Acerola, Jason Krueger e Marya)
+    talkedQuadra: false,
     playedSoccerMinigame: false,
-    prologueCompleted: false,        // Cena 4 & Cena 5 concluídas
-
-    // Capítulo 1 — Ato I & Ato II (Despertar das Armas 1..7)
-    cena6SkirmishDone: false,        // Cena 6: Dz desperta Caderno & enfrenta O Fragmento
-    acerolaUnlocked: false,          // Cena 7: Depósito de Materiais [2]
-    jasonUnlocked: false,            // Cena 8: Quadra Coberta [3]
-    maryaUnlocked: false,            // Cena 9: Laboratório de Informática [4]
-    alvesUnlocked: false,            // Cena 10: Capela do Sesc [5]
-    andreyUnlocked: false,           // Cena 11: Biblioteca [6]
-    mvUnlocked: false,               // Cena 11: Biblioteca / Corredor Norte [7]
-
-    // Capítulo 1 — Ato III (Missões Secundárias 1, 2 e 3)
-    paginasCaderno: [],              // Missão Sec. 1: 3 páginas rasgadas -> Lança de Grafite + 2 Poções
+    prologueCompleted: false,
+    cena6SkirmishDone: false,
+    acerolaUnlocked: false,
+    jasonUnlocked: false,
+    maryaUnlocked: false,
+    alvesUnlocked: false,
+    andreyUnlocked: false,
+    mvUnlocked: false,
+    paginasCaderno: [],
     missao1CadernoDone: false,
-    missao2ResenhaDone: false,       // Missão Sec. 2: Treino de Combo na Quadra -> Golpe da Graça +20% cura
-    orbesMemoria: [],                // Missão Sec. 3: 3 orbes em 45s -> +25% Barra de Energia/Ultimate
+    missao2ResenhaDone: false,
+    orbesMemoria: [],
     missao3MemoriaDone: false,
-
-    // Capítulo 1 — Ato IV & Pós-Créditos
-    bossDefeated: false,             // Cena 12
-    chapter1Complete: false,         // Cena 13 + Cena Pós-Créditos
-
-    // Coletáveis extras pelo campus
+    bossDefeated: false,
+    chapter1Complete: false,
     collectedItems: [],
     loreRiftsClosed: [],
   };
@@ -115,10 +137,16 @@ function defaultFlags() {
 
 function defaultEquipment() {
   return {
-    dadoSorte: false,          // +5% Crítico (Encontro 3 — Andrey)
-    lancaGrafite: false,       // Evolução do [X] de Dz (Missão Secundária 1)
-    resenhaAbencoada: false,   // +20% Cura no Golpe da Graça de Alves (Missão Secundária 2)
-    memoriaEstabilizada: false,// +25% Barra de Energia/Ultimate da equipe (Missão Secundária 3)
+    dadoSorte: false,
+    lancaGrafite: false,
+    resenhaAbencoada: false,
+    memoriaEstabilizada: false,
+    // Upgrades oficiais da Cena 14 (Armário / Almoxarifado)
+    jasonLeadGloves: false,      // Luvas de boxe com chapas de chumbo
+    acerolaArmorV2: false,       // Manopla v2.0 + Caneleiras de hóquei (+40% armadura)
+    andreyJudgeGavel: false,     // Martelo de juiz cerimonial em madeira de lei/aço-carbono
+    maryaHighVoltageWhip: false, // Chicote trançado de alta tensão
+    mvBrassAmmoBox: false,       // Caixa de latão (STATE_MV_AMMO = 3)
   };
 }
 
@@ -171,7 +199,33 @@ function defaultCap3Flags() {
 
 function defaultEp2Flags() {
   return {
-    prologoConcluido: false,
+    // === ROTEIRO OFICIAL EPISÓDIO 2: ACRELÂNDIA EM CAOS (v2.4 — 17 CENAS) ===
+    STATE_MV_AMMO: 2,               // Herdado do Ep. 1 (2 -> 1 na Cena 10 contra Medeiros)
+    mv_grimoire_pact: false,        // Ativado na Cena 07 (desbloqueia Pacto Demoníaco)
+    mv_corruption_seed: 0,          // 0 -> 1 (Cena 07) -> 2 (Cena 09) para o Ep. 3
+    boleto_ally_active: false,      // true (Cena 06) -> false (Cena 13 sacrifício)
+    medeiros_boss_defeated: false,  // true na Cena 10
+    NEXT_LOCATION: 'Acrelândia',    // Salvo como "Cânion das Teias" ao concluir Ep. 2
+
+    // Progressão linear das 17 Cenas (v2.4)
+    cena01PracaAberturaDone: false,
+    cena02BecoLutoDone: false,
+    cena03TelaoSeen: false,
+    cena04CapelaAlvesDone: false,
+    cena05LipePracaDone: false,
+    cena06MercadoBoletoDone: false,
+    cena07GrimorioMvDone: false,
+    cena08ResistenciaDone: false,
+    cena09TelhadoCustoDone: false,
+    cena10MedeirosDone: false,
+    cena11FendaSescDone: false,
+    cena12DescansoDone: false,
+    cena13FugaSacrificioDone: false,
+    cena14EstradaFinalDone: false,
+    ep2Complete: false,
+
+    // Compatibilidade preservada com flags anteriores
+    prologoConcluido: true,
     pracaIntroSeen: false,
     pracaBotsDone: false,
     seuJoaquimFreed: false,
@@ -205,7 +259,6 @@ function defaultEp2Flags() {
     escudoAtivado: false,
     transmissoresDone: false,
     vexDefeated: false,
-    ep2Complete: false,
     staticCharges: 0,
     potionsCollected: 0,
     civisResgatados: [],
@@ -218,6 +271,32 @@ function defaultEp2Flags() {
 
 function defaultEp3Flags() {
   return {
+    // === VARIÁVEIS GLOBAIS OFICIAIS DO EPISÓDIO 3 (v2.7 — RENASCIMENTO) ===
+    STATE_MV_AMMO: 1,
+    mv_betrayal_triggered: false,
+    party_elemental_forge: false,
+    jason_hologram_power: false,
+    sector_acrelandia_erased: false,
+    NEXT_LOCATION: 'Fronteira de Acrelândia',
+
+    // Progressão das 20 Cenas (A Frota do Arquiteto v2.7)
+    cena01_02AberturaDone: false,
+    cena03BombardeioDone: false,
+    cena04PassarelaMvDone: false,
+    cena05CorridaDone: false,
+    cena06PortoDefesaDone: false,
+    cena07LipeDone: false,
+    cena08ForjaDone: false,
+    cena09PortalDone: false,
+    cena10_11TraicaoDone: false,
+    cena12DueloMvDone: false,
+    cena13LutoDone: false,
+    cena14RenascimentoDone: false,
+    cena15PonteFugaDone: false,
+    cena16_20FinalDone: false,
+    ep3Complete: false,
+
+    // Compatibilidade com flags legadas
     prologoConcluido: false,
     becoIntroSeen: false,
     monitorNoticiasSeen: false,
@@ -235,10 +314,9 @@ function defaultEp3Flags() {
     currentDuelIndex: 0,
     duelResults: [],
     gauntletCompleted: false,
-    boletoStatus: 'ACTIVE',
+    boletoStatus: 'MISSING',
     recruitedVariants: [],
-    activeWarriorsCount: 8,
-    ep3Complete: false,
+    activeWarriorsCount: 7,
     stealthTakedowns: 0,
     vigiaHintsSeen: [],
   };
@@ -365,6 +443,9 @@ class SaveSystemClass {
       ep3: defaultEp3Flags(),
       createdAt: nowIso,
       updatedAt: nowIso,
+      STATE_MV_AMMO: 1,
+      hub_quests_done: 0,
+      sesc_integrity_bar: 100,
     };
 
     if (isNewGamePlus) {
@@ -420,6 +501,117 @@ class SaveSystemClass {
     return st;
   }
 
+  /**
+   * Garante consistência da variável global STATE_MV_AMMO:
+   * 1 (início / Cena 04) -> 0 (Cena 11 Fragmento) -> 3 (Cena 14 Armário) -> 2 (Cena 17 Medeiros).
+   */
+  setMvAmmo(value) {
+    const st = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const clean = Math.max(0, Math.floor(Number(value) || 0));
+    st.STATE_MV_AMMO = clean;
+    if (!st.flags) st.flags = defaultFlags();
+    st.flags.STATE_MV_AMMO = clean;
+    this.activeState = st;
+    this.persist(st);
+    return clean;
+  }
+
+  getMvAmmo() {
+    const st = this.activeState || this.load();
+    if (!st) return 1;
+    if (typeof st.STATE_MV_AMMO === 'number') return st.STATE_MV_AMMO;
+    if (typeof st.flags?.STATE_MV_AMMO === 'number') return st.flags.STATE_MV_AMMO;
+    return 1;
+  }
+
+  /**
+   * Registra uma das 5 missões do Hub do Capítulo 1 sem risco de contagem duplicada
+   * ou pulo de contador (corrige bug += 2 / += 3 / += 4).
+   */
+  markHubQuestDone(questId) {
+    const VALID_HUB_QUESTS = [
+      'mv_cat',
+      'quadra_penalties',
+      'biblioteca_clarice',
+      'capela_alves',
+      'patio_marya',
+    ];
+    if (!VALID_HUB_QUESTS.includes(questId)) return this.getHubQuestsDone();
+    const st = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    if (!st.flags) st.flags = defaultFlags();
+    const list = Array.isArray(st.flags.hubQuestsCompleted) ? st.flags.hubQuestsCompleted : [];
+    if (!list.includes(questId)) {
+      list.push(questId);
+    }
+    st.flags.hubQuestsCompleted = list;
+    st.flags.hub_quests_done = list.length;
+    st.hub_quests_done = list.length;
+    this.activeState = st;
+    this.persist(st);
+    return list.length;
+  }
+
+  getHubQuestsDone() {
+    const st = this.activeState || this.load();
+    if (!st?.flags) return 0;
+    const list = Array.isArray(st.flags.hubQuestsCompleted) ? st.flags.hubQuestsCompleted : [];
+    return list.length;
+  }
+
+  /**
+   * Atualiza a barra de integridade estrutural do Sesc durante a Fuga (Cena 18: 100 -> 65 -> 30 -> 0).
+   */
+  setSescIntegrity(val) {
+    const st = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+    st.sesc_integrity_bar = clamped;
+    if (!st.flags) st.flags = defaultFlags();
+    st.flags.sesc_integrity_bar = clamped;
+    this.activeState = st;
+    this.persist(st);
+    return clamped;
+  }
+
+  /**
+   * Aplica todos os 5 upgrades da Cena 14 (Armário / Almoxarifado) e eleva STATE_MV_AMMO para 3.
+   */
+  applyArmarioUpgrades(playerRef = null) {
+    const st = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    if (!st.equipment) st.equipment = defaultEquipment();
+    st.equipment.jasonLeadGloves = true;
+    st.equipment.acerolaArmorV2 = true;
+    st.equipment.andreyJudgeGavel = true;
+    st.equipment.maryaHighVoltageWhip = true;
+    st.equipment.mvBrassAmmoBox = true;
+
+    // +40% de armadura/HP para Acerola (slot 2)
+    if (st.party?.[2]) {
+      st.party[2].maxHp = Math.max(st.party[2].maxHp, 224);
+      st.party[2].hp = st.party[2].maxHp;
+      st.party[2].weapon = 'Manopla v2.0 + Caneleiras de Hóquei (+40% Armadura)';
+    }
+    if (st.party?.[3]) st.party[3].weapon = 'Luvas de Boxe com Chapas de Chumbo';
+    if (st.party?.[4]) st.party[4].weapon = 'Chicote Trançado de Alta Tensão';
+    if (st.party?.[6]) st.party[6].weapon = 'Martelo de Juiz Cerimonial (Aço-Carbono)';
+    if (st.party?.[7]) st.party[7].weapon = 'Canhão de Sucata + Caixa de Latão (3 Munições)';
+
+    if (playerRef?.party) {
+      [2, 3, 4, 6, 7].forEach((n) => {
+        if (playerRef.party[n] && st.party?.[n]) {
+          playerRef.party[n].maxHp = st.party[n].maxHp;
+          playerRef.party[n].hp = st.party[n].maxHp;
+          playerRef.party[n].weapon = st.party[n].weapon;
+        }
+      });
+      playerRef.equipment = { ...(playerRef.equipment || {}), ...st.equipment };
+    }
+
+    st.flags.armarioUpgradesDone = true;
+    this.activeState = st;
+    this.setMvAmmo(3);
+    return st;
+  }
+
   startChapter2FromCurrent() {
     const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
     const hero = getCharacterById('marcelo_vitor');
@@ -464,22 +656,32 @@ class SaveSystemClass {
 
   startEpisode2FromCurrent() {
     const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const inheritedAmmo = typeof base.STATE_MV_AMMO === 'number' && base.STATE_MV_AMMO > 0 ? base.STATE_MV_AMMO : 2;
+    const ep2Init = defaultEp2Flags();
+    ep2Init.STATE_MV_AMMO = inheritedAmmo;
+
     const nextState = {
       ...base,
       version: 5,
       part: 5,
       activeChapter: 4,
       chapter: 4,
-      chapterName: 'Ep. 2 — Acrelândia: Cinzas e Estática',
-      areaId: 'ep2_sesc_patio',
+      chapterName: 'Ep. 2 — Acrelândia em Caos',
+      areaId: 'ep2_praca_central',
       facing: 'up',
       selectedCharacterId: 'marcelo_lima',
       hp: 145,
       maxHp: 145,
       potions: 3,
       ultimate: 0,
-      position: { x: 184, y: 140 },
-      ep2: defaultEp2Flags(),
+      STATE_MV_AMMO: inheritedAmmo,
+      mv_grimoire_pact: false,
+      mv_corruption_seed: 0,
+      boleto_ally_active: false,
+      medeiros_boss_defeated: false,
+      NEXT_LOCATION: 'Acrelândia',
+      position: { x: 184, y: 150 },
+      ep2: ep2Init,
       updatedAt: new Date().toISOString(),
     };
     this.activeState = nextState;
@@ -489,22 +691,63 @@ class SaveSystemClass {
 
   startEpisode3FromCurrent() {
     const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const ep3Init = defaultEp3Flags();
+    ep3Init.STATE_MV_AMMO = typeof base.STATE_MV_AMMO === 'number' ? Math.max(1, base.STATE_MV_AMMO) : 1;
     const nextState = {
       ...base,
       version: 5,
       part: 6,
       activeChapter: 5,
       chapter: 5,
-      chapterName: 'Ep. 3 — O Espelho do Aranhaverso',
-      areaId: 'ep3_beco_neon',
+      chapterName: 'Ep. 3 — A Frota do Arquiteto',
+      areaId: 'ep3_fronteira_estrada',
       facing: 'right',
       selectedCharacterId: 'marcelo_lima',
-      hp: 145,
-      maxHp: 145,
-      potions: 4,
+      hp: 155,
+      maxHp: 155,
+      potions: Math.max(4, base.potions ?? 4),
       ultimate: 25,
-      position: { x: 52, y: 132 },
-      ep3: defaultEp3Flags(),
+      STATE_MV_AMMO: ep3Init.STATE_MV_AMMO,
+      mv_betrayal_triggered: false,
+      party_elemental_forge: false,
+      jason_hologram_power: false,
+      sector_acrelandia_erased: false,
+      NEXT_LOCATION: 'Fronteira de Acrelândia',
+      position: { x: 56, y: 120 },
+      ep3: ep3Init,
+      updatedAt: new Date().toISOString(),
+    };
+    this.activeState = nextState;
+    this.persist(nextState);
+    return nextState;
+  }
+
+  /**
+   * Inicia o Episódio 3 — Cânion das Teias (v2.0 — 21 Cenas Canônicas) herdando
+   * o estado consolidado do Episódio 2 Completo (Forja Elemental, Jason Holográfico, Traição de Mv).
+   */
+  startEpisode3CanionFromCurrent() {
+    const base = this.activeState || this.load() || this.createNewSave('marcelo_lima');
+    const nextState = {
+      ...base,
+      version: 5,
+      part: 7,
+      activeChapter: 6,
+      chapter: 6,
+      chapterName: 'Ep. 3 — Cânion das Teias',
+      areaId: 'ep3c_mirante_teias',
+      facing: 'up',
+      selectedCharacterId: 'marcelo_lima',
+      hp: 175,
+      maxHp: 175,
+      potions: Math.max(5, base.potions ?? 5),
+      ultimate: 35,
+      party_elemental_forge: true,
+      jason_hologram_power: true,
+      mv_betrayal_triggered: true,
+      NEXT_LOCATION: 'Cânion das Teias',
+      position: { x: 192, y: 170 },
+      ep3Canion: null,
       updatedAt: new Date().toISOString(),
     };
     this.activeState = nextState;
@@ -530,6 +773,20 @@ class SaveSystemClass {
       };
       parsed.equipment = { ...defaultEquipment(), ...(parsed.equipment || {}) };
       parsed.flags = { ...defaultFlags(), ...(parsed.flags || {}) };
+      const doneList = Array.isArray(parsed.flags.hubQuestsCompleted)
+        ? Array.from(new Set(parsed.flags.hubQuestsCompleted))
+        : [];
+      parsed.flags.hubQuestsCompleted = doneList;
+      parsed.flags.hub_quests_done = doneList.length;
+      parsed.hub_quests_done = doneList.length;
+      if (typeof parsed.STATE_MV_AMMO !== 'number') {
+        parsed.STATE_MV_AMMO = typeof parsed.flags.STATE_MV_AMMO === 'number' ? parsed.flags.STATE_MV_AMMO : 1;
+      }
+      parsed.flags.STATE_MV_AMMO = parsed.STATE_MV_AMMO;
+      if (typeof parsed.sesc_integrity_bar !== 'number') {
+        parsed.sesc_integrity_bar = typeof parsed.flags.sesc_integrity_bar === 'number' ? parsed.flags.sesc_integrity_bar : 100;
+      }
+      parsed.flags.sesc_integrity_bar = parsed.sesc_integrity_bar;
       parsed.cap2 = { ...defaultCap2Flags(), ...(parsed.cap2 || {}) };
       parsed.cap3 = { ...defaultCap3Flags(), ...(parsed.cap3 || {}) };
       parsed.ep2 = { ...defaultEp2Flags(), ...(parsed.ep2 || {}) };

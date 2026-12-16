@@ -1,8 +1,92 @@
 /**
- * AudioSystem: Gerenciador de áudio chiptune 16-bit (SFX + música procedural SNES).
+ * AudioSystem: Gerenciador de áudio 16-bit (SFX `.wav` + Trilha Sonora Dinâmica `.ogg`
+ * via `MultiverseAudioManager`, com fallback chiptune procedural caso os `.ogg` não estejam no cache).
  * Suporta temas dinâmicos para Título, Prólogo calmo, Sesc corrompido, Combate e Chefe,
- * respeitando a tecla M de mudo e políticas de autoplay do navegador.
+ * respeitando a tecla M de mudo, crossfade, ducking e políticas de autoplay do navegador.
  */
+
+import {
+  MultiverseAudioManager,
+  TRACK_CATALOG,
+  TRACK_KEYS,
+  AUDIO_EVENTS,
+  AUDIO_REGISTRY_KEY,
+} from './MultiverseAudioManager.js';
+
+/** Mapeamento completo dos temas do jogo para a OST Híbrida (2 `.ogg` + 9 `.wav` 16-bit SNES) */
+const OGG_THEME_ROUTES = Object.freeze({
+  // Temas legados e atalhos semânticos
+  title: { trackKey: TRACK_KEYS.MISTERIO, fadeMs: 1100, isCombat: false },
+  mystery: { trackKey: TRACK_KEYS.MISTERIO, fadeMs: 850, isCombat: false },
+  architect: { trackKey: TRACK_KEYS.MISTERIO, fadeMs: 350, isCombat: false },
+  calm: { trackKey: TRACK_KEYS.SESC_COTIDIANO, fadeMs: 1200, isCombat: false },
+  interiors: { trackKey: TRACK_KEYS.SESC_INTERIORES, fadeMs: 1000, isCombat: false },
+  quadra: { trackKey: TRACK_KEYS.QUADRA_MINIGAME, fadeMs: 700, isCombat: false },
+  minigame: { trackKey: TRACK_KEYS.QUADRA_MINIGAME, fadeMs: 550, isCombat: false },
+  chapel: { trackKey: TRACK_KEYS.CAPELA_SAGRADA, fadeMs: 1100, isCombat: false },
+  corrupted: { trackKey: TRACK_KEYS.SESC_CORROMPIDO, fadeMs: 750, isCombat: false },
+  cap2_dark: { trackKey: TRACK_KEYS.GRIMORIO_MV, fadeMs: 950, isCombat: false },
+  battle: { trackKey: TRACK_KEYS.COMBATE_ESCARAMUCA, fadeMs: 450, isCombat: true },
+  boss: { trackKey: TRACK_KEYS.BATALHA_EPICA, fadeMs: 450, isCombat: true },
+  cap2_boss: { trackKey: TRACK_KEYS.DUELO_INTERNO, fadeMs: 450, isCombat: true },
+  duel: { trackKey: TRACK_KEYS.DUELO_INTERNO, fadeMs: 450, isCombat: true },
+  escape: { trackKey: TRACK_KEYS.COLAPSO_FUGA, fadeMs: 400, isCombat: true },
+  epilogue: { trackKey: TRACK_KEYS.VITORIA_EPILOGO, fadeMs: 1400, isCombat: false },
+
+  // Episódio 2 — Acrelândia: Cinzas e Estática
+  ep2_cinzas: { trackKey: TRACK_KEYS.EP2_PRACA_CINZAS, fadeMs: 1200, isCombat: false },
+  ep2_luto: { trackKey: TRACK_KEYS.EP2_LUTO_SOBREVIVENTES, fadeMs: 1300, isCombat: false },
+  ep2_mercado: { trackKey: TRACK_KEYS.EP2_MERCADO_RESISTENCIA, fadeMs: 900, isCombat: false },
+  ep2_escola: { trackKey: TRACK_KEYS.EP2_ESCOLA_ECOS, fadeMs: 1200, isCombat: false },
+  ep2_pacto: { trackKey: TRACK_KEYS.EP2_PACTO_MV, fadeMs: 850, isCombat: false },
+  ep2_bots: { trackKey: TRACK_KEYS.EP2_COMBATE_BOTS, fadeMs: 450, isCombat: true },
+  ep2_sabotagem: { trackKey: TRACK_KEYS.EP2_SABOTAGEM_URGENCIA, fadeMs: 400, isCombat: true },
+  ep2_templo: { trackKey: TRACK_KEYS.EP2_TEMPLO_FORJA, fadeMs: 950, isCombat: false },
+  ep2_boss_forja: { trackKey: TRACK_KEYS.EP2_BOSS_MEDEIROS_FORJA, fadeMs: 450, isCombat: true },
+  ep2_sacrificio: { trackKey: TRACK_KEYS.EP2_SACRIFICIO_ESTRADA, fadeMs: 1400, isCombat: false },
+
+  // Episódio 3 — A Frota do Arquiteto (v2.7 — Renascimento)
+  ep3_fronteira: { trackKey: TRACK_KEYS.EP3_FRONTEIRA_FROTA, fadeMs: 1100, isCombat: false },
+  ep3_bombardeio: { trackKey: TRACK_KEYS.EP3_BOMBARDEIO_ORBITAL, fadeMs: 420, isCombat: true },
+  ep3_porto_forja: { trackKey: TRACK_KEYS.EP3_PORTO_FORJA_LIPE, fadeMs: 950, isCombat: false },
+  ep3_traicao: { trackKey: TRACK_KEYS.EP3_TRAICAO_CONFISSAO, fadeMs: 1200, isCombat: false },
+  ep3_duelo_mv: { trackKey: TRACK_KEYS.EP3_DUELO_ACEROLA_MV, fadeMs: 420, isCombat: true },
+  ep3_renascimento: { trackKey: TRACK_KEYS.EP3_RENASCIMENTO_JASON, fadeMs: 1100, isCombat: false },
+  ep3_ponte: { trackKey: TRACK_KEYS.EP3_PONTE_CANION, fadeMs: 450, isCombat: true },
+  ep3_canion: { trackKey: TRACK_KEYS.EP3_CANION_TEIAS, fadeMs: 1300, isCombat: false },
+
+  // Chaves canônicas diretas do `MultiverseAudioManager`
+  [TRACK_KEYS.SESC_COTIDIANO]: { trackKey: TRACK_KEYS.SESC_COTIDIANO, fadeMs: 1200, isCombat: false },
+  [TRACK_KEYS.MISTERIO]: { trackKey: TRACK_KEYS.MISTERIO, fadeMs: 900, isCombat: false },
+  [TRACK_KEYS.BATALHA_EPICA]: { trackKey: TRACK_KEYS.BATALHA_EPICA, fadeMs: 500, isCombat: true },
+  [TRACK_KEYS.SESC_INTERIORES]: { trackKey: TRACK_KEYS.SESC_INTERIORES, fadeMs: 1000, isCombat: false },
+  [TRACK_KEYS.QUADRA_MINIGAME]: { trackKey: TRACK_KEYS.QUADRA_MINIGAME, fadeMs: 700, isCombat: false },
+  [TRACK_KEYS.CAPELA_SAGRADA]: { trackKey: TRACK_KEYS.CAPELA_SAGRADA, fadeMs: 1100, isCombat: false },
+  [TRACK_KEYS.SESC_CORROMPIDO]: { trackKey: TRACK_KEYS.SESC_CORROMPIDO, fadeMs: 750, isCombat: false },
+  [TRACK_KEYS.COMBATE_ESCARAMUCA]: { trackKey: TRACK_KEYS.COMBATE_ESCARAMUCA, fadeMs: 450, isCombat: true },
+  [TRACK_KEYS.GRIMORIO_MV]: { trackKey: TRACK_KEYS.GRIMORIO_MV, fadeMs: 950, isCombat: false },
+  [TRACK_KEYS.DUELO_INTERNO]: { trackKey: TRACK_KEYS.DUELO_INTERNO, fadeMs: 450, isCombat: true },
+  [TRACK_KEYS.COLAPSO_FUGA]: { trackKey: TRACK_KEYS.COLAPSO_FUGA, fadeMs: 400, isCombat: true },
+  [TRACK_KEYS.VITORIA_EPILOGO]: { trackKey: TRACK_KEYS.VITORIA_EPILOGO, fadeMs: 1400, isCombat: false },
+  [TRACK_KEYS.EP2_PRACA_CINZAS]: { trackKey: TRACK_KEYS.EP2_PRACA_CINZAS, fadeMs: 1200, isCombat: false },
+  [TRACK_KEYS.EP2_LUTO_SOBREVIVENTES]: { trackKey: TRACK_KEYS.EP2_LUTO_SOBREVIVENTES, fadeMs: 1300, isCombat: false },
+  [TRACK_KEYS.EP2_MERCADO_RESISTENCIA]: { trackKey: TRACK_KEYS.EP2_MERCADO_RESISTENCIA, fadeMs: 900, isCombat: false },
+  [TRACK_KEYS.EP2_ESCOLA_ECOS]: { trackKey: TRACK_KEYS.EP2_ESCOLA_ECOS, fadeMs: 1200, isCombat: false },
+  [TRACK_KEYS.EP2_PACTO_MV]: { trackKey: TRACK_KEYS.EP2_PACTO_MV, fadeMs: 850, isCombat: false },
+  [TRACK_KEYS.EP2_COMBATE_BOTS]: { trackKey: TRACK_KEYS.EP2_COMBATE_BOTS, fadeMs: 450, isCombat: true },
+  [TRACK_KEYS.EP2_SABOTAGEM_URGENCIA]: { trackKey: TRACK_KEYS.EP2_SABOTAGEM_URGENCIA, fadeMs: 400, isCombat: true },
+  [TRACK_KEYS.EP2_TEMPLO_FORJA]: { trackKey: TRACK_KEYS.EP2_TEMPLO_FORJA, fadeMs: 950, isCombat: false },
+  [TRACK_KEYS.EP2_BOSS_MEDEIROS_FORJA]: { trackKey: TRACK_KEYS.EP2_BOSS_MEDEIROS_FORJA, fadeMs: 450, isCombat: true },
+  [TRACK_KEYS.EP2_SACRIFICIO_ESTRADA]: { trackKey: TRACK_KEYS.EP2_SACRIFICIO_ESTRADA, fadeMs: 1400, isCombat: false },
+  [TRACK_KEYS.EP3_FRONTEIRA_FROTA]: { trackKey: TRACK_KEYS.EP3_FRONTEIRA_FROTA, fadeMs: 1100, isCombat: false },
+  [TRACK_KEYS.EP3_BOMBARDEIO_ORBITAL]: { trackKey: TRACK_KEYS.EP3_BOMBARDEIO_ORBITAL, fadeMs: 420, isCombat: true },
+  [TRACK_KEYS.EP3_PORTO_FORJA_LIPE]: { trackKey: TRACK_KEYS.EP3_PORTO_FORJA_LIPE, fadeMs: 950, isCombat: false },
+  [TRACK_KEYS.EP3_TRAICAO_CONFISSAO]: { trackKey: TRACK_KEYS.EP3_TRAICAO_CONFISSAO, fadeMs: 1200, isCombat: false },
+  [TRACK_KEYS.EP3_DUELO_ACEROLA_MV]: { trackKey: TRACK_KEYS.EP3_DUELO_ACEROLA_MV, fadeMs: 420, isCombat: true },
+  [TRACK_KEYS.EP3_RENASCIMENTO_JASON]: { trackKey: TRACK_KEYS.EP3_RENASCIMENTO_JASON, fadeMs: 1100, isCombat: false },
+  [TRACK_KEYS.EP3_PONTE_CANION]: { trackKey: TRACK_KEYS.EP3_PONTE_CANION, fadeMs: 450, isCombat: true },
+  [TRACK_KEYS.EP3_CANION_TEIAS]: { trackKey: TRACK_KEYS.EP3_CANION_TEIAS, fadeMs: 1300, isCombat: false },
+});
 
 const THEMES = {
   title: {
@@ -48,6 +132,14 @@ class AudioSystemClass {
     this.currentTheme = null;
     this.bgmTimer = null;
     this.noteIdx = 0;
+    this._lastGame = null;
+  }
+
+  _hasTrackAsset(scene, trackKey) {
+    const cache = scene?.game?.cache?.audio || scene?.cache?.audio;
+    const spec = TRACK_CATALOG[trackKey];
+    if (!cache || !spec) return false;
+    return cache.exists(spec.assetKey);
   }
 
   initGlobalMuteShortcut(scene) {
@@ -95,10 +187,55 @@ class AudioSystemClass {
   playChains(scene) { this.playSfx(scene, 'sfx_chains', 0.72); }
   playAcid(scene) { this.playSfx(scene, 'sfx_acid', 0.48); }
 
-  playMusic(scene, themeKey) {
+  playMusic(scene, themeKey, customFadeMs) {
+    if (!themeKey) return;
+    if (scene?.game) this._lastGame = scene.game;
+
+    // Prioriza a trilha sonora dinâmica (`.ogg` de estúdio + `.wav` 16-bit SNES).
+    // Mesmo que o arquivo ainda esteja sendo decodificado via `preloadBackground`,
+    // delega ao `MultiverseAudioManager`, que agenda e inicia automaticamente no `filecomplete`!
+    const route = OGG_THEME_ROUTES[themeKey];
+    const canStreamViaLoader = Boolean(scene?.load && typeof scene.load.audio === 'function');
+    if (route && scene?.game && (this._hasTrackAsset(scene, route.trackKey) || canStreamViaLoader)) {
+      this._stopChiptuneLoop();
+      this.currentTheme = themeKey;
+
+      const audio = MultiverseAudioManager.getInstance(scene);
+      const fadeMs = typeof customFadeMs === 'number' ? customFadeMs : route.fadeMs;
+
+      if (route.isCombat) {
+        if (!audio.inCombat) {
+          scene.game.events.emit(AUDIO_EVENTS.COMBAT_STARTED, {
+            trackKey: route.trackKey,
+            fadeMs,
+          });
+        } else {
+          audio.tocarMusica(route.trackKey, fadeMs);
+        }
+        return;
+      }
+
+      // Ao sair de combate para uma faixa de exploração/tensão, restaura `previousSeek`
+      if (audio.inCombat) {
+        if (audio.previousKey !== route.trackKey) {
+          audio.previousKey = route.trackKey;
+          audio.previousSeek = 0;
+        }
+        scene.game.events.emit(AUDIO_EVENTS.COMBAT_ENDED, {
+          fadeMs,
+          fallbackTrack: route.trackKey,
+        });
+        return;
+      }
+
+      audio.tocarMusica(route.trackKey, fadeMs);
+      return;
+    }
+
+    // Fallback chiptune procedural caso os `.ogg` não estejam disponíveis no cache
     if (this.currentTheme === themeKey && this.bgmTimer) return;
-    this.stopMusic();
-    if (!themeKey || !THEMES[themeKey]) return;
+    this._stopChiptuneLoop();
+    if (!THEMES[themeKey]) return;
 
     this.currentTheme = themeKey;
     this.noteIdx = 0;
@@ -128,11 +265,31 @@ class AudioSystemClass {
     }, cfg.tempoMs);
   }
 
-  stopMusic() {
-    this.currentTheme = null;
+  _stopChiptuneLoop() {
     if (this.bgmTimer) {
       window.clearInterval(this.bgmTimer);
       this.bgmTimer = null;
+    }
+  }
+
+  stopMusic(sceneOrFadeMs, fadeMs = 400) {
+    this.currentTheme = null;
+    this._stopChiptuneLoop();
+
+    const scene = typeof sceneOrFadeMs === 'object' ? sceneOrFadeMs : null;
+    const actualFade = typeof sceneOrFadeMs === 'number' ? sceneOrFadeMs : fadeMs;
+    const game = scene?.game || this._lastGame;
+    const audio = game?.registry?.get(AUDIO_REGISTRY_KEY);
+    if (audio && typeof audio.pararMusica === 'function') {
+      audio.pararMusica(actualFade);
+    }
+  }
+
+  setMusicRate(scene, rate = 1.0) {
+    const game = scene?.game || this._lastGame;
+    const audio = game?.registry?.get(AUDIO_REGISTRY_KEY);
+    if (audio && typeof audio.setPlaybackRate === 'function') {
+      audio.setPlaybackRate(rate);
     }
   }
 
@@ -140,6 +297,8 @@ class AudioSystemClass {
     this.muted = !this.muted;
     if (scene?.sound) {
       scene.sound.mute = this.muted;
+    } else if (this._lastGame?.sound) {
+      this._lastGame.sound.mute = this.muted;
     }
     return this.muted;
   }

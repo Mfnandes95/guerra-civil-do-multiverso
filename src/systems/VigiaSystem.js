@@ -8,6 +8,7 @@
 
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
 import { AudioSystem } from './AudioSystem.js';
+import { AUDIO_EVENTS } from './MultiverseAudioManager.js';
 import { GamepadSystem } from './GamepadSystem.js';
 import { UIBuilder, centerX } from './UIBuilder.js';
 import { EP1_PORTRAITS, Ep1SpriteGenerator } from './Ep1SpriteGenerator.js';
@@ -37,31 +38,67 @@ function wrapLines(text, maxChars = 34) {
 
 export const VIGIA_TUTORIALS = {
   intro_exploracao: {
-    title: 'O VIGIA — TUTORIAL',
+    title: 'O VIGIA — CAMADA EXTERNA',
     pauseAction: false,
     acceptKeys: ['KeyE', 'Enter', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
-    hint: '[E] ou Mover p/ fechar',
+    hint: '[E] ou Mover p/ seguir',
     lines: [
-      'Este é Dz. Criativo, observador e o coração deste grupo. No momento, ele é apenas um estudante comum com um lápis na mão.',
-      'Use as setas ou WASD para caminhar pelo Sesc. Segure Shift para correr e pressione E ou Enter para interagir. Vá falar com seus amigos — aproveite a paz enquanto ela dura.',
+      'Cinco nós amarram este lugar antes que o céu perca a cor. Nenhum deles me ouve — só você.',
+      'Encontre os cinco pontos pelo Sesc (Figueira no Norte, Quadra, Biblioteca, Capela e Banco Curvo) antes de se reunir na Praça Central.',
     ],
   },
   dica_mv: {
-    title: 'O VIGIA — DICA',
+    title: 'O VIGIA — CANHÃO DE SUCATA',
     pauseAction: false,
     acceptKeys: ['KeyE', 'Enter'],
     hint: '[E] Confirmar',
     lines: [
-      'Mv. Narcisista, ambicioso e perigosamente fascinado pelo desconhecido. Observe o papel que ele deixou cair — pequenos detalhes revelam grandes verdades.',
+      'Mv enxerga cada milímetro que o resto esquece. O canhão improvisado tem apenas 1 carga pronta. Guarde esse tiro para quando o concreto falar.',
     ],
   },
   tutorial_combate: {
-    title: 'O VIGIA — TUTORIAL DE COMBATE',
+    title: 'O VIGIA — COMBATE CONTRA O FRAGMENTO',
     pauseAction: true,
     acceptKeys: ['KeyE', 'Enter', 'KeyZ', 'KeyX', 'KeyC', 'KeyV'],
     hint: '[E] ou [Z/X/C/V] p/ lutar',
     lines: [
-      'Preste atenção, viajante. A imaginação de Dz tornou-se sua lâmina. Domine os fundamentos:\n- Z: Combo leve (3 golpes)\n- X: Golpe pesado (quebra guarda)\n- C: Esquiva (0.25s invencível)\n- V: Escudo de Papel (Parry 0.2s)',
+      'O céu partiu. Nenhum deles me escuta, mas você guia a mão de todos. Troque entre os 7 com [1-7] ou [Q].\n- Z: Combo leve | X: Pesado\n- C: Esquiva | V: Parry / Especial',
+    ],
+  },
+  fragmento_fase2_taunt: {
+    title: 'O VIGIA — QUEBRE O TRANSE!',
+    pauseAction: true,
+    acceptKeys: ['KeyE', 'Enter', 'Digit1', 'KeyV'],
+    hint: '[1] ou [E] Provocação de Jason',
+    lines: [
+      'A criatura imitou a voz da casa de Marya! Ela congelou em transe.\nAtive a Provocação de Jason Krueger agora para puxar o impacto e quebrar a linha!',
+    ],
+  },
+  fragmento_fase3_sinergia: {
+    title: 'O VIGIA — SINERGIA OBRIGATÓRIA',
+    pauseAction: true,
+    acceptKeys: ['KeyE', 'Enter', 'KeyR'],
+    hint: '[R] ou [E] Executar Sinergia!',
+    lines: [
+      'O Fragmento está carregando uma purga em área! Pressione [R] para encadear:\n1) Barreira Jurídica (Andrey)\n2) Correntes do Terço (Alves)\n3) Tiro à queima-roupa (Mv — gasta 1 munição).',
+    ],
+  },
+  dica_armario_subsolo: {
+    title: 'O VIGIA — MENOS DE DEZ MINUTOS',
+    pauseAction: false,
+    acceptKeys: ['KeyE', 'Enter'],
+    hint: '[E] Continuar',
+    lines: [
+      'O Mago não vai lutar esta batalha por eles. Siga para o Vestiário (Subsolo pela Quadra) para reunir o grupo e depois vasculhe o Depósito/Armário no Bloco A.',
+    ],
+  },
+  dica_medeiros: {
+    title: 'O VIGIA — BATALHA TÁTICA POR DUPLAS',
+    pauseAction: true,
+    acceptKeys: ['KeyE', 'Enter', 'Digit1', 'Digit2', 'Digit3'],
+    hint: '[E] Enfrentar Medeiros',
+    lines: [
+      'Medeiros protege a coroa de 6 pontas com Soldados do Vazio. Em cada fase, derrube a escolta e dispare a Sinergia da dupla:\n- Fase 1 [1]: Acerola + Jason\n- Fase 2 [2]: Marya + Mv (3→2 munições)\n- Fase 3 [3]: Andrey + Alves',
     ],
   },
   unlock_acerola: {
@@ -70,8 +107,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'Digit2'],
     hint: '[E] ou [2] Alternar',
     lines: [
-      'Acerola juntou-se ao grupo! (Pressione 2 para alternar). Embora seja péssimo em jogos e um perigo no volante, sua força bruta e criatividade transformam sucata em armas letais.',
-      'Use X para esmagar inimigos com o Pedaço de Pau e V para bloquear 80% do dano com a Manopla de Papelão! (Passiva: 15% Crítico Triplo)',
+      'Acerola fala direto com a sua tela, mas continua surdo à minha voz. Use [X] para curto-circuito em área e [V] para segurar pancadas na manopla.',
     ],
   },
   unlock_jason: {
@@ -80,8 +116,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'Digit3'],
     hint: '[E] ou [3] Alternar',
     lines: [
-      'Jason Krueger juntou-se ao grupo! (Pressione 3 para alternar). Seu otimismo esconde uma força absurda.',
-      'Seus Hologramas Sólidos mudam de forma no combo [Z] (Espada -> Lança -> Martelo), [X] lança Disco Ricocheteante e [V] cria um Clone Holográfico por 4s!',
+      'Jason Krueger segura a linha de frente mesmo de nariz quebrado. Use [V] para provocar inimigos e proteger quem estiver vulnerável.',
     ],
   },
   unlock_marya: {
@@ -90,8 +125,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'Digit4'],
     hint: '[E] ou [4] Alternar',
     lines: [
-      'Marya juntou-se ao grupo! (Pressione 4 para alternar). Quieta e letal, Marya controla campos elétricos.',
-      'Use seu Chicote com Lâminas [Z] à média distância, [X] para paralisar inimigos por 2s com choques em cadeia e [V] para criar um Campo Estático!',
+      'Marya transforma fios de festa junina em chicote de alta tensão. Use [X] para paralisar alvos e desfazer ilusões.',
     ],
   },
   unlock_alves: {
@@ -100,8 +134,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'Digit5'],
     hint: '[E] ou [5] Alternar',
     lines: [
-      'Seminarista Alves juntou-se ao grupo! (Pressione 5 para alternar). Use a Espada da Luz Templária e o Escudo da Cruz Dourada para segurar a linha de frente.',
-      'Ative Golpe da Graça [V] para curar 25% do HP do time com uma resenha motivadora, erguer escudo e carregar 250% de dano no próximo golpe!',
+      'Seminarista Alves sustenta o grupo com calma e correntes douradas. Use [V] para curar a turma e erguer escudo sagrado.',
     ],
   },
   unlock_andrey: {
@@ -110,8 +143,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'Digit6'],
     hint: '[E] ou [6] Alternar',
     lines: [
-      'Andrey juntou-se ao grupo! (Pressione 6 para alternar). Ele combina 8 disparos rápidos da Pistola de Fogo [Z] com Bola de Fogo/Raio Arcano do Livro de Magias [X].',
-      'Use Argumentação Lógica [V] para analisar o inimigo e reduzir sua defesa em 30% por 8 segundos!',
+      'Andrey transforma processo civil em escudo e aço. Use [V] (Nulidade Absoluta) para derrubar a defesa do alvo em 30%.',
     ],
   },
   unlock_mv: {
@@ -120,25 +152,25 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'Digit7'],
     hint: '[E] ou [7] Alternar',
     lines: [
-      'Mv juntou-se ao grupo! (Pressione 7 para alternar). Narcisista e letal, Mv dispara lasers perfurantes [Z], Plasma Carregado [X] e Passo Sombrio [V] (+20% dano com HP > 80%). Todos os sete heróis estão reunidos!',
+      'Mv (Memes) carrega o Canhão de Sucata e uma memória que não perde um milímetro. Cada disparo real conta no contador de munição.',
     ],
   },
   dica_chefe: {
-    title: 'O VIGIA — DICA DE CHEFE',
+    title: 'O VIGIA — O CONCRETO SE ERGUE',
     pauseAction: true,
     acceptKeys: ['KeyE', 'Enter', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'],
     hint: '[E] Iniciar Batalha',
     lines: [
-      'Chegou a hora do teste final deste capítulo. Alterne entre os sete personagens [1-7]:\n- Acerola e Alves: quebram guarda frontal.\n- Andrey, Marya e Mv: ataque à distância e paralisia.\n- Jason: gera caos e Dz finaliza com combos!',
+      'O Fragmento esmaga o campo society. Alterne entre os sete com [1-7], quebre o transe na Fase 2 com Jason e prepare a Sinergia final na Fase 3.',
     ],
   },
   comando_final_ult: {
-    title: 'O VIGIA — COMANDO FINAL',
+    title: 'O VIGIA — AGORA!',
     pauseAction: false,
     acceptKeys: ['KeyR', 'KeyE', 'Enter', 'Space'],
-    hint: 'Pressione [R] Ultimate!',
+    hint: 'Pressione [R] Sinergia!',
     lines: [
-      'A união deles despertou a centelha máxima! Pressione R para liberar a Ultimate de Dz!',
+      'A brecha abriu. Pressione [R] agora para disparar a Sinergia coletiva!',
     ],
   },
   ng_plus_vigia: {
@@ -147,7 +179,7 @@ export const VIGIA_TUTORIALS = {
     acceptKeys: ['KeyE', 'Enter', 'Digit8'],
     hint: '[8] Jogar com O Vigia',
     lines: [
-      'O Final Bom ecoou pelas linhas do tempo. Pressione [8] a qualquer momento em combate para assumir a forma divina de O Vigia!',
+      'As linhas do tempo se dobraram. Pressione [8] em combate para assumir diretamente a forma de O Vigia.',
     ],
   },
 };
@@ -157,6 +189,12 @@ class VigiaSystemClass {
     this.isActive = false;
     this.isPausedModal = false;
     this._activeCleanup = null;
+  }
+
+  dismissActive() {
+    if (this._activeCleanup) {
+      this._activeCleanup(true);
+    }
   }
 
   /**
@@ -185,16 +223,19 @@ class VigiaSystemClass {
 
       this.isActive = true;
       this.isPausedModal = pauseAction;
+      scene.game?.events?.emit(AUDIO_EVENTS.CHRONICLER_TUTORIAL, { ativo: true, fator: 0.4 });
       AudioSystem.playConfirm(scene);
 
       const d = 12200;
 
+      let shade = null;
       if (pauseAction) {
-        const shade = scene.add
+        shade = scene.add
           .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x070a1a, 0.55)
           .setOrigin(0, 0)
           .setScrollFactor(0)
-          .setDepth(d - 1);
+          .setDepth(d - 1)
+          .setInteractive({ useHandCursor: true });
         objs.push(shade);
       }
 
@@ -289,16 +330,20 @@ class VigiaSystemClass {
       const canCloseAt = (scene.time?.now || 0) + 180;
       let closed = false;
 
+      const onShutdown = () => cleanup(true);
+
       const cleanup = (silent = false) => {
         if (closed) return;
         closed = true;
         if (!silent) AudioSystem.playCursor(scene);
         scene.input?.keyboard?.off('keydown', onKeyDown);
         scene.events?.off('update', onPadUpdate);
+        scene.events?.off('shutdown', onShutdown);
         objs.forEach((o) => o?.destroy?.());
         this.isActive = false;
         this.isPausedModal = false;
         this._activeCleanup = null;
+        scene.game?.events?.emit(AUDIO_EVENTS.CHRONICLER_TUTORIAL_ENDED);
         if (pauseAction || cfg.waitForClose) resolve();
       };
       this._activeCleanup = cleanup;
@@ -316,9 +361,12 @@ class VigiaSystemClass {
 
       const onKeyDown = (event) => {
         if (closed || (scene.time?.now || 0) < canCloseAt) return;
-        const accepted = cfg.acceptKeys || ['KeyE', 'Enter'];
+        const baseAccepted = cfg.acceptKeys || ['KeyE', 'Enter'];
+        const accepted = pauseAction
+          ? Array.from(new Set([...baseAccepted, 'KeyE', 'Enter', 'Space', 'KeyZ', 'Escape']))
+          : baseAccepted;
         if (accepted.includes(event.code)) {
-          if (pauseAction && (event.code === 'KeyE' || event.code === 'Enter')) {
+          if (pauseAction) {
             event.stopPropagation?.();
             event.stopImmediatePropagation?.();
             advanceOrClose(false);
@@ -330,16 +378,17 @@ class VigiaSystemClass {
 
       const onPadUpdate = () => {
         if (closed || (scene.time?.now || 0) < canCloseAt) return;
-        if (GamepadSystem.justPressed('confirm') || GamepadSystem.justPressed('light')) {
+        if (GamepadSystem.justPressed('confirm') || GamepadSystem.justPressed('light') || (pauseAction && GamepadSystem.justPressed('cancel'))) {
           if (pauseAction) GamepadSystem.consumeAction('confirm');
           advanceOrClose(false);
         }
       };
 
       zone.on('pointerdown', () => advanceOrClose(false));
+      if (shade) shade.on('pointerdown', () => advanceOrClose(false));
       scene.input.keyboard.on('keydown', onKeyDown);
       scene.events.on('update', onPadUpdate);
-      scene.events.once('shutdown', () => cleanup(true));
+      scene.events.once('shutdown', onShutdown);
 
       if (!pauseAction && !cfg.waitForClose) {
         resolve();

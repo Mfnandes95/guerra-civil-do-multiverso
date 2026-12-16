@@ -5,6 +5,8 @@
 
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
 import { BaseCharacter } from '../entities/BaseCharacter.js';
+import { enforcePixelArtFilters, ensureExtrudedTileset } from '../rendering/TilesetExtruder.js';
+import { AUDIO_ASSET_KEYS, MultiverseAudioManager } from '../systems/MultiverseAudioManager.js';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -75,7 +77,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('portrait_locked', '../assets/sprites/portrait_locked.png');
 
     // Tilesets e camadas parallax
-    this.load.image('bg_title_sesc', '../assets/tilesets/bg_title_sesc.jpg');
+    this.load.image('bg_title_sesc', '../assets/tilesets/bg_title_resenhex.jpg');
     this.load.image('bg_sesc_patio', '../assets/tilesets/bg_sesc_patio.jpg');
     this.load.image('bg_sesc_norte_jardim', '../assets/tilesets/bg_sesc_norte_jardim.jpg');
     this.load.image('bg_horta_sesc', '../assets/tilesets/bg_horta_sesc.jpg');
@@ -129,10 +131,34 @@ export class BootScene extends Phaser.Scene {
     ].forEach((sfx) => {
       this.load.audio(sfx, `../assets/sounds/${sfx}.wav`);
     });
+
+    // Carrega apenas o tema principal do título no Boot (rápido); as demais faixas .wav carregam em segundo plano!
+    if (!this.cache?.audio?.exists(AUDIO_ASSET_KEYS.DYING_STAR)) {
+      this.load.audio(AUDIO_ASSET_KEYS.DYING_STAR, '../assets/audio/Beneath_a_Dying_Star.ogg');
+    }
   }
 
   create() {
+    // Garante filtro NEAREST pixel-perfect em todas as texturas e pré-extruda os tilesets 16x16 (zero tile bleeding)
+    enforcePixelArtFilters(this);
+    ensureExtrudedTileset(this, 'sesc_topdown', 16, 16, 1);
+    ensureExtrudedTileset(this, 'sesc_cap2_tiles', 16, 16, 1);
+    ensureExtrudedTileset(this, 'sesc_tiles', 16, 16, 1);
+
+    // Inicializa Singleton persistente de trilha sonora em `game.registry.get('audioManager')`
+    MultiverseAudioManager.getInstance(this, {
+      baseVolume: 0.72,
+      plazaLoopStart: 8.0,
+    });
+
     BaseCharacter.ensureAnimations(this, 'marcelo_lima');
     this.scene.start('TitleScene');
+    // Streaming silencioso das demais faixas do Ep. 1 em segundo plano após abrir o título
+    const titleScene = this.scene.get('TitleScene');
+    if (titleScene) {
+      titleScene.events.once('create', () => {
+        MultiverseAudioManager.preloadBackground(titleScene, 'ep1', '../assets/audio');
+      });
+    }
   }
 }

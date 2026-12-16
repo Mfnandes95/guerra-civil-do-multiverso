@@ -82,7 +82,7 @@ export const SESC_MAPS = {
   // =========================================================================
   sesc_patio_central: {
     id: 'sesc_patio_central',
-    title: 'Sesc — Pátio Central',
+    title: 'Sesc — Praça Central',
     isExterior: true,
     customBgKey: 'bg_sesc_patio',
     grid: parseGrid([
@@ -498,11 +498,6 @@ export const SESC_MAPS = {
         targetMap: 'corredores_bloco_a', targetX: 294, targetY: 88, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },
-      {
-        x: 174, y: 74, w: 36, h: 24,
-        targetMap: 'terraco_sesc', targetX: 192, targetY: 174, targetFacing: 'up',
-        label: 'Terraço Panorâmico',
-      },
     ],
     interactables: [
       { id: 'pocao_biblioteca', type: 'potion', frame: 3, x: 44, y: 92, prompt: '[E] Pegar Poção' },
@@ -525,15 +520,15 @@ export const SESC_MAPS = {
       'b.,..T..ssssPPssss..I..,.b',
       'b..B....ssssssssss....B..b',
       'b...ssssssssssssssssss...b',
-      'b..ssss~~~~~~~~~~~~ssss..b',
-      'b..ssss~~~~~~~~~~~~ssss..b',
-      'b..ssss~~~~~~~~~~~~ssss..b',
-      'b.Tssss~~~~~~~~~~~~ssssT.b',
-      'b..ssss~~~~~~~~~~~~ssss..b',
-      'b..ssss~~~~~~~~~~~~ssss..b',
-      'b..ssss~~~~~~~~~~~~ssss..b',
-      'b...ssssssssssssssssss...b',
-      'b..B..ssssssssssssss..B..b',
+      'b..ssssssssssssssssssss..b',
+      'b..ssssssssssssssssssss..b',
+      'b..ssssssssssssssssssss..b',
+      'b.Tssssss~~~~~~~~~sssssT.b',
+      'b..ssssss~~~~~~~~~sssss..b',
+      'b..ssssss~~~~~~~~~sssss..b',
+      'b..ssssss~~~~~~~~~sssss..b',
+      'b..ssssss~~~~~~~~~sssss..b',
+      'b..B..sss~~~~~~~~~ss..B..b',
       'b.,....pppppppppppp....,.b',
       'b..I...pp..B..B..pp...T..b',
       'b......pppppppppppp......b',
@@ -873,7 +868,7 @@ export const SESC_MAPS = {
     ],
     entrances: [
       {
-        x: 128, y: 188, w: 44, h: 28,
+        x: 128, y: 182, w: 64, h: 34,
         targetMap: 'corredores_bloco_a', targetX: 184, targetY: 88, targetFacing: 'down',
         label: 'Corredores Bloco A',
       },

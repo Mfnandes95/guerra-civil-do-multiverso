@@ -18,6 +18,10 @@ import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { PartyManager } from '../systems/PartyManager.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+import { computeEntityDepth, syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
+import { CAMERA_EVENTS } from '../rendering/MultiverseCameraController.js';
 
 export class PlayerEp2 {
   constructor(scene, x, y, partyManager, opts = {}) {
@@ -34,6 +38,7 @@ export class PlayerEp2 {
     this.shieldActiveUntil = 0;
     this.parryWindowUntil = 0;
     this.guardReductionUntil = 0; // Acerola Bloqueio Improvisado (80% redução)
+    this.isCrouching = false;     // Furtividade na Praça do Caos (Cena 03: Ctrl / C)
 
     // Combo de 3 hits [Z]
     this.comboStep = 0;
@@ -45,12 +50,19 @@ export class PlayerEp2 {
     this.sprite = scene.physics.add.sprite(x, y, active.spriteKey, 0);
     this.sprite.setScale(1.0);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.setOrigin(0.5, 0.85);
-    this.sprite.body.setSize(10, 10);
-    this.sprite.body.setOffset(11, 18);
+    configureFootHitbox(this.sprite, {
+      frameWidth: 32,
+      frameHeight: 32,
+      widthRatio: 0.42,
+      heightRatio: 0.44,
+      maxWidth: 12,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
+    syncEntityDepth(this.sprite);
 
     // Sombra elíptica nos pés (idêntica à BaseCharacter do Episódio 1)
-    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.44).setDepth(1);
+    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.44).setDepth(computeEntityDepth(y, 0, -2));
     this._nextDustAt = 0;
 
     // Aliado tático de apoio (IA básica que acompanha o jogador e auxilia em combate)
@@ -59,7 +71,8 @@ export class PlayerEp2 {
       .setScale(0.95)
       .setOrigin(0.5, 0.85)
       .setAlpha(0.94);
-    this.allyShadow = scene.add.ellipse(x - 18, y + 7, 12, 5, 0x0f0e17, 0.36).setDepth(1);
+    syncEntityDepth(this.allySprite);
+    this.allyShadow = scene.add.ellipse(x - 18, y + 7, 12, 5, 0x0f0e17, 0.36).setDepth(computeEntityDepth(y + 6, 0, -2));
     this.allyNextAttackAt = 0;
 
     // Efeito visual de escudo/parry (mesmo padrão combat_fx do Episódio 1)
@@ -148,6 +161,10 @@ export class PlayerEp2 {
     this.sprite.setTexture(h.spriteKey, 0);
     this.sprite.clearTint();
     this.playAnim('idle');
+    this.scene.events?.emit?.(CAMERA_EVENTS.CHARACTER_SWITCHED, {
+      characterId: h.id,
+      sprite: this.sprite,
+    });
 
     // Efeito visual de transição na troca de personagem
     const flashRing = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 16, h.color, 0.48).setDepth(8350);
@@ -182,11 +199,12 @@ export class PlayerEp2 {
 
   update(time, keys, enemies = [], projectiles = []) {
     if (!this.sprite.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    const elev = this.sprite.getData?.('elevation') || 0;
+    syncEntityDepth(this.sprite, elev);
     if (this.groundShadow?.active) {
       this.groundShadow
         .setPosition(this.sprite.x, this.sprite.y + 1)
-        .setDepth(this.sprite.y - 2)
+        .setDepth(computeEntityDepth(this.sprite.y, elev, -2))
         .setVisible(this.sprite.visible);
     }
     const hero = this.getActiveHero();
@@ -215,9 +233,14 @@ export class PlayerEp2 {
     const isRunning = Boolean(keys.shift?.isDown || GamepadSystem.isDown('sword'));
     const moveSpd = isRunning ? hero.runSpd : hero.spd;
 
+    // Furtividade / Agachar na exploração urbana (Cena 03: Ctrl ou C)
+    this.isCrouching = Boolean(!this.scene.inBattle && (keys.ctrl?.isDown || keys.c?.isDown));
+    const effSpd = this.isCrouching ? Math.round(moveSpd * 0.58) : moveSpd;
+    this.sprite.setAlpha(this.isCrouching ? 0.68 : 1);
+
     if (vx !== 0 || vy !== 0) {
       const len = Math.hypot(vx, vy);
-      this.sprite.body.setVelocity((vx / len) * moveSpd, (vy / len) * moveSpd);
+      this.sprite.body.setVelocity((vx / len) * effSpd, (vy / len) * effSpd);
       if (Math.abs(vx) >= Math.abs(vy)) this.setDirection(vx < 0 ? 'left' : 'right');
       else this.setDirection(vy < 0 ? 'up' : 'down');
       if (time >= this.attackCooldownUntil - 60) this.playAnim('walk');
@@ -241,19 +264,20 @@ export class PlayerEp2 {
     if (shieldOn) {
       this.shieldGfx.setPosition(this.sprite.x, this.sprite.y - 6);
       this.shieldGfx.setStrokeStyle(2, hero.color, 0.95);
-      if (this.isShieldActive(time) && (hero.id === 'lima' || hero.id === 'boleto' || hero.id === 'alves')) {
+      if (this.isShieldActive(time) && (hero.id === 'lima' || hero.id === 'boleto' || hero.id === 'alves' || hero.id === 'andrey')) {
         projectiles.forEach((p) => {
           if (!p.fromPlayer && !p.reflected && p.sprite?.active) {
             const dist = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y - 4, p.sprite.x, p.sprite.y);
-            if (dist <= 26) {
+            if (dist <= 28) {
               p.reflected = true;
               p.fromPlayer = true;
-              p.vx = -p.vx * 1.45;
-              p.vy = -p.vy * 1.45;
-              p.sprite.setTint(PALETTE.LIME);
+              p.vx = -p.vx * 1.5;
+              p.vy = -p.vy * 1.5;
+              p.sprite.setTint(hero.id === 'andrey' ? PALETTE.SKY_HORIZON : PALETTE.LIME);
               AudioSystem.playParry(this.scene);
-              this.party.addEnergy(10);
-              this.showFloatingTag(hero.id === 'boleto' ? 'ESCUDO BORRACHA!' : 'PARRY!', PALETTE.LIME);
+              this.party.addEnergy(12);
+              const tag = hero.id === 'andrey' ? 'BARREIRA JURÍDICA!' : (hero.id === 'boleto' ? 'ESCUDO BORRACHA!' : 'PARRY!');
+              this.showFloatingTag(tag, hero.id === 'andrey' ? PALETTE.SKY_HORIZON : PALETTE.LIME);
               this.scene.refreshHud?.();
             }
           }
@@ -307,11 +331,12 @@ export class PlayerEp2 {
     if (!this.allySprite?.active) return;
     const allyMember = this.party.getTacticalAllyMember();
     if (!allyMember) return;
-    this.allySprite.setDepth(this.allySprite.y);
+    const allyElev = this.sprite.getData?.('elevation') || 0;
+    syncEntityDepth(this.allySprite, allyElev);
     if (this.allyShadow?.active) {
       this.allyShadow
         .setPosition(this.allySprite.x, this.allySprite.y + 1)
-        .setDepth(this.allySprite.y - 2)
+        .setDepth(computeEntityDepth(this.allySprite.y, allyElev, -2))
         .setVisible(this.allySprite.visible);
     }
 
@@ -546,10 +571,11 @@ export class PlayerEp2 {
         break;
       }
       case 'acerola': {
-        // Bloqueio Improvisado: alta redução de dano frontal (80%)
+        // Bloqueio da Manopla v2.0 + Hack de TI (Cena 06)
         this.guardReductionUntil = time + 1200;
         AudioSystem.playParry(this.scene);
-        this.showFloatingTag('BLOQUEIO IMPROVISADO!', PALETTE.ORANGE);
+        this.showFloatingTag('MANOPLA V2.0 + HACK!', PALETTE.ORANGE);
+        this.scene.onSpecialUsedInWorld?.('acerola_hack', this.sprite);
         break;
       }
       case 'jason': {
@@ -592,16 +618,17 @@ export class PlayerEp2 {
         break;
       }
       case 'alves': {
-        // Golpe da Graça: restaura HP do esquadrão, ergue escudo temporário e carrega espada sagrada
+        // Golpe da Graça: restaura HP do esquadrão (25% base / 40% com bênção do Poço), ergue escudo e carrega espada sagrada
+        const healPct = this.party.alvesFaithUpgrade ? 0.40 : 0.25;
         this.specialCooldownUntil = time + 3500;
         this.shieldActiveUntil = time + 1100;
         hero.holyCharge = true;
-        this.party.healSquadPercent(0.25);
+        this.party.healSquadPercent(healPct);
         AudioSystem.playPotion(this.scene);
         const aura = this.scene.add.circle(this.sprite.x, this.sprite.y - 4, 68, PALETTE.BRIGHT_GOLD, 0.35).setDepth(8250);
         aura.setStrokeStyle(2, PALETTE.WHITE, 1);
         this.scene.tweens.add({ targets: aura, alpha: 0, scale: 1.35, duration: 360, onComplete: () => aura.destroy() });
-        this.showFloatingTag('GOLPE DA GRAÇA! +25% HP', PALETTE.BRIGHT_GOLD);
+        this.showFloatingTag(`GOLPE DA GRAÇA! +${Math.round(healPct * 100)}% HP`, PALETTE.BRIGHT_GOLD);
         // Purifica o Prefeito Corrompido (alcance amplo na sala quando PURIFIABLE!)
         enemies.forEach((e) => {
           if (!e.alive) return;
@@ -614,10 +641,12 @@ export class PlayerEp2 {
         break;
       }
       case 'andrey': {
-        // Argumentação Lógica: projétil rúnico reduz defesa mágica de chefes e hackeia terminais
-        this.specialCooldownUntil = time + 2000;
-        AudioSystem.playConfirm(this.scene);
-        this.showFloatingTag('ARGUMENTAÇÃO LÓGICA!', PALETTE.SKY_HORIZON);
+        // Barreira Jurídica: reflete projéteis de Medeiros (Fase 1) e reduz defesa inimiga!
+        this.specialCooldownUntil = time + 1500;
+        this.shieldActiveUntil = time + 900;
+        this.parryWindowUntil = time + 540;
+        AudioSystem.playParry(this.scene);
+        this.showFloatingTag('BARREIRA JURÍDICA!', PALETTE.SKY_HORIZON);
         const rune = this.scene.add.circle(this.sprite.x + dir.x * 12, this.sprite.y - 6 + dir.y * 12, 6, PALETTE.SKY_HORIZON, 0.95).setDepth(8260);
         rune.setStrokeStyle(2, PALETTE.WHITE, 1);
         this.scene.projectiles.push({
@@ -635,28 +664,30 @@ export class PlayerEp2 {
         break;
       }
       case 'mv': {
-        // Disparo Perfurante de Laser: atravessa múltiplos inimigos em linha reta
-        this.specialCooldownUntil = time + 2100;
+        // Pacto Demoníaco (após Cena 07) ou Disparo de Sucata
+        this.specialCooldownUntil = time + 2000;
+        const hasPact = Boolean(this.party.mvGrimoirePact);
         AudioSystem.playHeavy(this.scene);
-        this.showFloatingTag('LASER PERFURANTE!', PALETTE.BRIGHT_PURPLE);
-        const beamLen = 170;
+        this.showFloatingTag(hasPact ? 'PACTO DEMONÍACO!' : 'CANHÃO DE SUCATA!', PALETTE.BRIGHT_PURPLE);
+        const beamLen = hasPact ? 195 : 165;
         const endX = this.sprite.x + dir.x * beamLen;
         const endY = this.sprite.y - 6 + dir.y * beamLen;
         const gfx = this.scene.add.graphics().setDepth(8270);
-        gfx.lineStyle(5, PALETTE.BRIGHT_PURPLE, 0.92);
+        gfx.lineStyle(hasPact ? 7 : 5, hasPact ? 0xd946ef : PALETTE.BRIGHT_PURPLE, 0.94);
         gfx.lineBetween(this.sprite.x, this.sprite.y - 6, endX, endY);
         gfx.lineStyle(2, PALETTE.WHITE, 1);
         gfx.lineBetween(this.sprite.x, this.sprite.y - 6, endX, endY);
-        this.scene.tweens.add({ targets: gfx, alpha: 0, duration: 240, onComplete: () => gfx.destroy() });
+        this.scene.tweens.add({ targets: gfx, alpha: 0, duration: 260, onComplete: () => gfx.destroy() });
 
         const line = new Phaser.Geom.Line(this.sprite.x, this.sprite.y - 6, endX, endY);
         enemies.forEach((e) => {
           if (!e.alive) return;
           const closest = Phaser.Geom.Line.GetNearestPoint(line, new Phaser.Geom.Point(e.sprite.x, e.sprite.y - 6));
           const dist = Phaser.Math.Distance.Between(closest.x, closest.y, e.sprite.x, e.sprite.y - 6);
-          if (dist <= 22) {
-            e.takeDamage(Math.round(hero.atk * 1.75), dir.x, dir.y, 90, true, 'mv_laser');
-            this.party.addEnergy(9);
+          if (dist <= (hasPact ? 28 : 22)) {
+            const mult = hasPact ? 2.15 : 1.75;
+            e.takeDamage(Math.round(hero.atk * mult), dir.x, dir.y, 110, true, hasPact ? 'mv_pact' : 'mv_laser');
+            this.party.addEnergy(12);
           }
         });
         break;
@@ -761,6 +792,7 @@ export class PlayerEp2 {
     // Parry exato de Dz [1] ou Boleto [8] contra investidas corpo a corpo (ex: General Vex)
     if (this.isParryActive(now) && (hero.id === 'lima' || hero.id === 'boleto')) {
       AudioSystem.playParry(this.scene);
+      triggerCombatImpact(this.scene, 'parry');
       this.party.addEnergy(16);
       this.showFloatingTag('PARRY PERFEITO!', PALETTE.CYAN);
       this.scene.refreshHud?.();
@@ -785,7 +817,10 @@ export class PlayerEp2 {
     if (hero.hp <= 0) hero.downedAt = Date.now();
     this.invulnerableUntil = now + 480;
     AudioSystem.playHit(this.scene);
-    this.scene.cameras.main.shake(95, 0.008);
+    triggerCombatImpact(this.scene, 'hurt', {
+      dirX: opts.attacker?.sprite ? this.sprite.x - opts.attacker.sprite.x : 0,
+      dirY: opts.attacker?.sprite ? this.sprite.y - opts.attacker.sprite.y : 0,
+    });
     this.showFloatingTag(`-${dmg}`, PALETTE.BRIGHT_RED);
 
     // Se o herói ativo cair, alterna automaticamente para o próximo aliado vivo

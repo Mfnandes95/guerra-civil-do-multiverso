@@ -9,6 +9,10 @@ import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+import { computeEntityDepth, syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
+import { CAMERA_EVENTS } from '../rendering/MultiverseCameraController.js';
 
 export const CAP3_ROSTER = [
   { id: 'lima', name: 'Dz', spriteKey: 'marcelo_lima', atk: 16, spd: 112, defMult: 1.0, color: PALETTE.CYAN },
@@ -42,9 +46,16 @@ export class PlayerCap3 {
     const activeHero = this.getActiveHero();
     this.sprite = scene.physics.add.sprite(x, y, activeHero.spriteKey, 0);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.setOrigin(0.5, 0.85);
-    this.sprite.body.setSize(10, 10);
-    this.sprite.body.setOffset(11, 18);
+    configureFootHitbox(this.sprite, {
+      frameWidth: 32,
+      frameHeight: 32,
+      widthRatio: 0.42,
+      heightRatio: 0.44,
+      maxWidth: 12,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
+    syncEntityDepth(this.sprite);
 
     this.shieldGfx = scene.add.circle(x, y - 6, 17, PALETTE.BRIGHT_GOLD, 0.25).setVisible(false).setDepth(8100);
     this.shieldGfx.setStrokeStyle(2, PALETTE.BRIGHT_GOLD, 0.95);
@@ -62,6 +73,10 @@ export class PlayerCap3 {
     this.sprite.setTexture(h.spriteKey, 0);
     AudioSystem.playConfirm(this.scene);
     this.showFloatingTag(`${h.name}!`, h.color);
+    this.scene.events?.emit?.(CAMERA_EVENTS.CHARACTER_SWITCHED, {
+      characterId: h.id,
+      sprite: this.sprite,
+    });
     this.scene.refreshHud?.();
   }
 
@@ -86,10 +101,14 @@ export class PlayerCap3 {
 
   update(time, keys, enemies = [], projectiles = []) {
     if (!this.sprite.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    const elev = this.sprite.getData?.('elevation') || 0;
+    syncEntityDepth(this.sprite, elev);
 
     if (this.isShieldActive(time)) {
-      this.shieldGfx.setVisible(true).setPosition(this.sprite.x, this.sprite.y - 6).setDepth(this.sprite.y + 4);
+      this.shieldGfx
+        .setVisible(true)
+        .setPosition(this.sprite.x, this.sprite.y - 6)
+        .setDepth(computeEntityDepth(this.sprite.y, elev, 4));
     } else {
       this.shieldGfx.setVisible(false);
     }
@@ -320,7 +339,7 @@ export class PlayerCap3 {
     this.gainUltimate(14);
     AudioSystem.playHit(this.scene);
     this.showFloatingTag(`-${dmg}`, PALETTE.BRIGHT_RED);
-    this.scene.cameras.main.shake(100, 0.005);
+    triggerCombatImpact(this.scene, 'hurt');
     return true;
   }
 

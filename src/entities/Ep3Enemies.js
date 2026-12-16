@@ -11,6 +11,9 @@
 import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+import { syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
 
 export class Ep3BaseEnemy {
   constructor(scene, x, y, spriteKey, opts = {}) {
@@ -26,12 +29,17 @@ export class Ep3BaseEnemy {
     this.nextAttackAt = 0;
 
     this.sprite = scene.physics.add.sprite(x, y, spriteKey, 0);
-    this.sprite.setOrigin(0.5, 0.85);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.body.setSize(14, 12);
-    this.sprite.body.setOffset(9, 17);
+    configureFootHitbox(this.sprite, {
+      frameWidth: 32,
+      frameHeight: 32,
+      widthRatio: 0.46,
+      heightRatio: 0.44,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
     if (opts.scale) this.sprite.setScale(opts.scale);
-    this.sprite.setDepth(100 + Math.round(y));
+    syncEntityDepth(this.sprite);
 
     this.hpBarGfx = scene.add.graphics().setDepth(8050);
     this.extraObjs = [];
@@ -48,7 +56,7 @@ export class Ep3BaseEnemy {
   refreshBar() {
     this.hpBarGfx.clear();
     if (!this.alive) return;
-    if (this.sprite?.active) this.sprite.setDepth(100 + Math.round(this.sprite.y));
+    if (this.sprite?.active) syncEntityDepth(this.sprite);
     if (this.hp < this.maxHp || this.isBoss) {
       const bw = this.isBoss ? 56 : 26;
       const top = this.isBoss ? 40 : 28;
@@ -69,6 +77,9 @@ export class Ep3BaseEnemy {
     const dmg = Math.max(1, Math.round(amount));
     this.hp = Math.max(0, this.hp - dmg);
     AudioSystem.playHit(this.scene);
+    const impactLevel =
+      _tag === 'ultimate' ? 'ultimate' : isCrit ? 'crit' : _tag?.includes('heavy') ? 'heavy' : 'light';
+    triggerCombatImpact(this.scene, impactLevel, { dirX: dirX || 0, dirY: dirY || 0 });
     this.sprite.setTint(PALETTE.WHITE);
     this.scene.time.delayedCall(100, () => {
       if (this.sprite?.active && this.alive && this.scene.time.now >= this.stunnedUntil) {
@@ -961,6 +972,238 @@ export class Boss_AndreyLivro extends Ep3BaseEnemy {
         fromPlayer: false,
         bornAt: time,
       });
+    }
+  }
+}
+
+// ============================================================================
+// EPISÓDIO 3 (v2.7 — A FROTA DO ARQUITETO): CAÇAS ORBITAIS & CHEFE MV TRAIDOR
+// ============================================================================
+export class Caca_Frota_Arquiteto extends Ep3BaseEnemy {
+  constructor(scene, x, y, opts = {}) {
+    super(scene, x, y, 'ep3_caca_frota', {
+      maxHp: opts.maxHp ?? 82,
+      damage: opts.damage ?? 16,
+      speed: opts.speed ?? 78,
+      name: opts.name || 'Caça da Frota',
+    });
+    this.nextShotAt = scene.time.now + Phaser.Math.Between(900, 1600);
+  }
+
+  update(time, player, projectiles) {
+    if (!this.alive || !this.sprite?.body) return;
+    this.refreshBar();
+    if (time < this.stunnedUntil) {
+      this.sprite.body.setVelocity(0, 0);
+      return;
+    }
+
+    const dx = player.sprite.x - this.sprite.x;
+    const dy = player.sprite.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist > 64) {
+      this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+    } else if (dist < 42) {
+      this.sprite.body.setVelocity(-(dx / dist) * (this.speed * 0.6), -(dy / dist) * (this.speed * 0.6));
+    } else {
+      this.sprite.body.setVelocity((-dy / dist) * (this.speed * 0.55), (dx / dist) * (this.speed * 0.55));
+    }
+    this.sprite.setFlipX(dx < 0);
+
+    if (time >= this.nextShotAt && Array.isArray(projectiles)) {
+      this.nextShotAt = time + 1650;
+      const ang = Math.atan2(dy, dx);
+      const orb = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 4, PALETTE.BRIGHT_RED, 1).setDepth(8300);
+      orb.setStrokeStyle(1, PALETTE.NEON_VIOLET, 0.9);
+      projectiles.push({
+        sprite: orb,
+        vx: Math.cos(ang) * 165,
+        vy: Math.sin(ang) * 165,
+        damage: this.damage,
+        fromPlayer: false,
+        bornAt: time,
+      });
+    }
+  }
+}
+
+/**
+ * Boss_Mv_Traidor (Cena 12 — Duelo Tático: Acerola vs. Mv):
+ * - Dispara rajadas sombrias de alto dano com hitbox grande (esquivar com [C] ou [Espaço]).
+ * - Após a rajada, o canhão sofre recuo e Mv entra em estado RELOADING por 2.0 segundos
+ *   canalizando a recarga do Grimório — janela de vulnerabilidade (1.8x dano + quebra de guarda)!
+ */
+export class Boss_Mv_Traidor extends Ep3BaseEnemy {
+  constructor(scene, x, y, opts = {}) {
+    super(scene, x, y, 'ep3_boss_mv_traidor', {
+      maxHp: opts.maxHp ?? 1650,
+      damage: 30,
+      speed: 82,
+      scale: 1.18,
+      isBoss: true,
+      name: 'Mv — Traidor do Grimório',
+    });
+    this.phase = 1; // 1 (100%->50%) | 2 (50%->0% Sobrecarga do Grimório)
+    this.bossState = 'STRAFE'; // STRAFE | WINDUP | RELOADING
+    this.stateUntil = scene.time.now + 1100;
+    this.shotsInSalvo = 0;
+    this.auraGfx = scene.add.graphics().setDepth(8040);
+    this.extraObjs.push(this.auraGfx);
+
+    const cx = Math.round((scene.scale?.width || 426) / 2);
+    this._hudCx = cx;
+    this.bossHudBg = scene.add.rectangle(cx, 35, 268, 17, PALETTE.DARK_NAVY, 0.92).setScrollFactor(0).setDepth(9600);
+    this.bossHudBg.setStrokeStyle(1, PALETTE.NEON_VIOLET, 0.95);
+    this.bossHudGfx = scene.add.graphics().setScrollFactor(0).setDepth(9601);
+    this.bossHudTxt = UIBuilder.createText(scene, cx - 128, 28, 'MV — TRAIDOR DO GRIMÓRIO', {
+      color: PALETTE.NEON_VIOLET,
+      depth: 9602,
+    }).setScrollFactor(0);
+    this.bossStateTxt = UIBuilder.createText(scene, cx + 128, 28, 'PREPARANDO TIRO', {
+      color: PALETTE.BRIGHT_RED,
+      originX: 1,
+      depth: 9602,
+    }).setScrollFactor(0);
+    this.extraObjs.push(this.bossHudBg, this.bossHudGfx, this.bossHudTxt, this.bossStateTxt);
+    this.refreshBossHud();
+  }
+
+  refreshBossHud() {
+    if (!this.bossHudGfx || !this.alive) return;
+    this.bossHudGfx.clear();
+    const ratio = this.hp / Math.max(1, this.maxHp);
+    const barColor = this.bossState === 'RELOADING' ? PALETTE.LIME : PALETTE.NEON_VIOLET;
+    UIBuilder.drawBar(this.bossHudGfx, this._hudCx - 128, 38, 256, 4, ratio, barColor);
+    if (this.bossState === 'RELOADING') {
+      this.bossStateTxt?.setText('RECARREGANDO! ATAQUE!').setTint(PALETTE.LIME);
+    } else if (this.bossState === 'WINDUP') {
+      this.bossStateTxt?.setText('DISPARO! ESQUIVE [C/ESP]').setTint(PALETTE.BRIGHT_RED);
+    } else {
+      this.bossStateTxt?.setText(`HP ${this.hp}/${this.maxHp}`).setTint(PALETTE.CYAN);
+    }
+  }
+
+  takeDamage(amount, dirX = 0, dirY = 0, knockback = 50, isCrit = false, tag = '') {
+    if (!this.alive) return 0;
+    if (this.bossState === 'RELOADING') {
+      // Janela de vulnerabilidade oficial de 2.0s durante a recarga do Grimório!
+      const bonus = tag === 'acerola_vortex_fire' || tag === 'heavy_break' ? 1.85 : 1.55;
+      const dealt = super.takeDamage(Math.round(amount * bonus), dirX, dirY, 85, true, tag);
+      this.refreshBossHud();
+      return dealt;
+    }
+    // Fora da recarga, Mv defende parcialmente com energia do Grimório
+    const reduced = Math.max(4, Math.round(amount * 0.38));
+    this.spawnPopup('GUARDA ATIVA! ESPERE A RECARGA!', PALETTE.NEON_VIOLET);
+    const dealt = super.takeDamage(reduced, dirX, dirY, 20, false, tag);
+    this.refreshBossHud();
+    return dealt;
+  }
+
+  update(time, player, projectiles) {
+    if (!this.alive || !this.sprite?.body) return;
+    this.refreshBar();
+    this.refreshBossHud();
+    this.auraGfx.clear();
+
+    const dx = player.sprite.x - this.sprite.x;
+    const dy = player.sprite.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    this.sprite.setFlipX(dx < 0);
+
+    // Fase 2 (<= 50% HP): Sobrecarga do Grimório — rajadas de 5 tiros, 3 salvas e recarga mais curta (1.8s)!
+    if (this.phase === 1 && this.hp <= this.maxHp * 0.5) {
+      this.phase = 2;
+      this.speed = 94;
+      AudioSystem.playPact(this.scene);
+      this.scene.cameras.main.shake(260, 0.014);
+      this.spawnPopup('FASE 2: SOBRECARGA DO GRIMÓRIO!', PALETTE.NEON_VIOLET);
+    }
+
+    // Estado RELOADING: janela de recarga canalizando o Grimório (2.0s F1 / 1.8s F2 — vulnerável!)
+    if (this.bossState === 'RELOADING') {
+      this.sprite.body.setVelocity(0, 0);
+      const reloadDur = this.phase === 2 ? 1800 : 2000;
+      const rem = Math.max(0, (this.stateUntil - time) / reloadDur);
+      this.auraGfx.lineStyle(2, PALETTE.LIME, 0.9);
+      this.auraGfx.strokeCircle(this.sprite.x, this.sprite.y - 8, 16 + rem * 12);
+      if (time >= this.stateUntil) {
+        this.bossState = 'STRAFE';
+        this.stateUntil = time + (this.phase === 2 ? 850 : 1050);
+        this.shotsInSalvo = 0;
+        this.sprite.clearTint();
+        this.spawnPopup('CANHÃO CARREGADO!', PALETTE.NEON_VIOLET);
+      }
+      return;
+    }
+
+    if (time < this.stunnedUntil) {
+      this.sprite.body.setVelocity(0, 0);
+      return;
+    }
+
+    // Estado WINDUP: mira e dispara rajada sombria gigante (hitbox enorme!)
+    if (this.bossState === 'WINDUP') {
+      this.sprite.body.setVelocity(0, 0);
+      this.auraGfx.fillStyle(PALETTE.NEON_VIOLET, 0.35);
+      this.auraGfx.fillCircle(this.sprite.x, this.sprite.y - 8, 22);
+      this.auraGfx.lineStyle(2, PALETTE.BRIGHT_RED, 0.95);
+      this.auraGfx.lineBetween(this.sprite.x, this.sprite.y - 8, player.sprite.x, player.sprite.y - 6);
+      if (time >= this.stateUntil) {
+        AudioSystem.playExplosion(this.scene);
+        this.scene.cameras.main.shake(140, 0.01);
+        const ang = Math.atan2(dy, dx);
+        const spread = this.phase === 2 ? [-0.40, -0.20, 0, 0.20, 0.40] : [-0.24, 0, 0.24];
+        spread.forEach((offset) => {
+          const isMain = offset === 0;
+          const orb = this.scene.add.circle(
+            this.sprite.x + Math.cos(ang) * 14,
+            this.sprite.y - 8 + Math.sin(ang) * 14,
+            isMain ? 10 : 6,
+            isMain ? 0x9333ea : PALETTE.BRIGHT_RED,
+            0.95
+          ).setDepth(8320);
+          orb.setStrokeStyle(2, PALETTE.WHITE, 0.95);
+          projectiles.push({
+            sprite: orb,
+            vx: Math.cos(ang + offset) * (isMain ? 225 : 188),
+            vy: Math.sin(ang + offset) * (isMain ? 225 : 188),
+            damage: isMain ? 30 : 18,
+            hitRadius: isMain ? 22 : 14,
+            fromPlayer: false,
+            bornAt: time,
+          });
+        });
+        // Recuo visível joga Mv para trás e abre a janela de recarga!
+        this.sprite.body.setVelocity(-Math.cos(ang) * 130, -Math.sin(ang) * 130);
+        this.shotsInSalvo += 1;
+        const salvoMax = this.phase === 2 ? 3 : 2;
+        if (this.shotsInSalvo >= salvoMax) {
+          this.bossState = 'RELOADING';
+          this.stateUntil = time + (this.phase === 2 ? 1800 : 2000);
+          this.sprite.setTint(0xc084fc);
+          this.spawnPopup(this.phase === 2 ? 'RECUO! RECARGA 1.8s!' : 'RECUO! RECARGA 2.0s!', PALETTE.LIME);
+        } else {
+          this.bossState = 'STRAFE';
+          this.stateUntil = time + (this.phase === 2 ? 720 : 900);
+        }
+      }
+      return;
+    }
+
+    // Estado STRAFE: mantém distância média e prepara o próximo disparo
+    if (dist < 84) {
+      this.sprite.body.setVelocity(-(dx / dist) * this.speed, -(dy / dist) * this.speed);
+    } else if (dist > 145) {
+      this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+    } else {
+      this.sprite.body.setVelocity((-dy / dist) * (this.speed * 0.8), (dx / dist) * (this.speed * 0.8));
+    }
+
+    if (time >= this.stateUntil) {
+      this.bossState = 'WINDUP';
+      this.stateUntil = time + 580;
+      this.spawnPopup('TIRO SOMBRIO! [C/ESP]', PALETTE.BRIGHT_RED);
     }
   }
 }

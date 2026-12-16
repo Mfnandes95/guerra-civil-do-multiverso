@@ -33,9 +33,14 @@ export class TitleScene extends Phaser.Scene {
     // 3. Logo metálica dourada "GUERRA CIVIL DO MULTIVERSO"
     this.createMetallicLogo();
 
-    // 4. Menu principal limpo e sem borda (fiel à referência)
+    // 4. Menu principal limpo com leve véu escuro atrás para contraste perfeito
     const existingSave = SaveSystem.load();
     const hasSave = Boolean(existingSave);
+
+    this.menuBackdrop = this.add
+      .rectangle(centerX(), 148, 138, 92, 0x0b0816, 0.48)
+      .setStrokeStyle(1, 0xd080ff, 0.28)
+      .setDepth(8);
 
     this.menuItems = [
       { id: 'new_game', label: 'NOVO JOGO', enabled: true },
@@ -53,17 +58,17 @@ export class TitleScene extends Phaser.Scene {
       onSelect: (item, allowed) => this.handleMenuSelect(item, allowed),
     });
 
-    // 5. Rodapé clássico 16-bit
+    // 5. Rodapé clássico 16-bit — Assinatura RESENHEX
     this.footerLine1 = this.createOutlinedText(
       centerX(),
       213,
-      '© 2026 GAME STUDIO • PRESS START',
+      '© 2026 RESENHEX • PRESS START',
       { size: 8, color: 0xffe8a8, originX: 0.5, depth: 12 }
     );
     this.footerLine2 = this.createOutlinedText(
       centerX(),
       225,
-      'LICENSED BY SESC',
+      'RESENHEX',
       { size: 8, color: 0xffd57a, originX: 0.5, depth: 12 }
     );
 
@@ -135,21 +140,22 @@ export class TitleScene extends Phaser.Scene {
     // Acorde chiptune épico e nostálgico ao revelar a logo
     this.time.delayedCall(180, () => AudioSystem.playSave(this));
 
-    // Partículas sutis de luz do entardecer
+    // Partículas sutis do entardecer + faíscas dimensionais (ciano/violeta) subindo no ar
     this.sunsetMotes = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 18; i++) {
+      const isRiftSpark = i % 3 === 0;
       const mote = this.add
         .rectangle(
           Phaser.Math.Between(10, GAME_WIDTH - 10),
-          Phaser.Math.Between(16, 175),
-          1,
-          1,
-          i % 2 === 0 ? 0xfff0b0 : 0xffb36b,
-          Phaser.Math.FloatBetween(0.25, 0.65)
+          Phaser.Math.Between(14, 185),
+          isRiftSpark ? 2 : 1,
+          isRiftSpark ? 2 : 1,
+          isRiftSpark ? (i % 6 === 0 ? 0x5ce1e6 : 0xd080ff) : (i % 2 === 0 ? 0xfff0b0 : 0xffb36b),
+          Phaser.Math.FloatBetween(0.32, 0.78)
         )
-        .setDepth(2);
-      mote.vx = Phaser.Math.FloatBetween(0.05, 0.16);
-      mote.vy = Phaser.Math.FloatBetween(-0.04, 0.04);
+        .setDepth(2.5);
+      mote.vx = Phaser.Math.FloatBetween(0.04, 0.14);
+      mote.vy = isRiftSpark ? Phaser.Math.FloatBetween(-0.14, -0.05) : Phaser.Math.FloatBetween(-0.04, 0.04);
       this.sunsetMotes.push(mote);
     }
   }
@@ -546,7 +552,9 @@ export class TitleScene extends Phaser.Scene {
           return;
         }
         SaveSystem.setActiveState(loaded);
-        if (loaded.activeChapter === 5) {
+        if (loaded.activeChapter === 6) {
+          this.scene.start('Ep3CanionTeiasScene', { fromContinue: true });
+        } else if (loaded.activeChapter === 5) {
           this.scene.start('Ep3AranhaversoScene', { fromContinue: true });
         } else if (loaded.activeChapter === 4) {
           this.scene.start('Ep2AcrelandiaScene', { fromContinue: true });
@@ -614,7 +622,7 @@ export class TitleScene extends Phaser.Scene {
       [
         { id: 'ep1', label: 'EP. 1 — O ÚLTIMO DIA NO SESC', enabled: true },
         { id: 'ep2', label: 'EP. 2 — ACRELÂNDIA', tag: ep2Unlocked ? 'ABERTO' : 'BLOQ.', enabled: ep2Unlocked },
-        { id: 'ep3', label: 'EP. 3 — ESPELHO DO ARANHAVERSO', tag: ep3Unlocked ? 'ABERTO' : 'BLOQ.', enabled: ep3Unlocked },
+        { id: 'ep3_canion', label: 'EP. 3 — CÂNION DAS TEIAS', tag: ep3Unlocked ? 'ABERTO' : 'BLOQ.', enabled: ep3Unlocked },
         { id: 'ng_plus', label: 'NEW GAME+ (O VIGIA)', tag: vigiaUnlocked ? 'DIVINO' : 'FINAL BOM', enabled: vigiaUnlocked },
         { id: 'chars', label: 'GALERIA DE HERÓIS / LIVRE', tag: hasFreeRoam ? 'ABERTO' : 'BLOQ.', enabled: hasFreeRoam },
         { id: 'back', label: 'VOLTAR', enabled: true },
@@ -630,7 +638,7 @@ export class TitleScene extends Phaser.Scene {
             let msg = 'Conclua o Episódio 1 para liberar o Modo Livre!';
             if (opt.id === 'ep2') {
               msg = 'Conclua o Episódio 1 para liberar o Episódio 2!';
-            } else if (opt.id === 'ep3') {
+            } else if (opt.id === 'ep3_canion') {
               msg = 'Conclua o Episódio 2 para liberar o Episódio 3!';
             } else if (opt.id === 'ng_plus') {
               msg = 'Zere com o Final Bom (3/3 Missões) p/ desbloquear O Vigia!';
@@ -655,9 +663,9 @@ export class TitleScene extends Phaser.Scene {
           } else if (opt.id === 'ep2') {
             SaveSystem.startEpisode2FromCurrent();
             this.scene.start('Ep2AcrelandiaScene');
-          } else if (opt.id === 'ep3') {
-            SaveSystem.startEpisode3FromCurrent();
-            this.scene.start('Ep3AranhaversoScene');
+          } else if (opt.id === 'ep3_canion') {
+            SaveSystem.startEpisode3CanionFromCurrent();
+            this.scene.start('Ep3CanionTeiasScene');
           } else if (opt.id === 'chars') {
             this.closeModal();
             this.scene.start('CharacterSelectScene', { mode: 'free_roam' });

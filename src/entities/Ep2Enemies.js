@@ -11,6 +11,9 @@ import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+import { syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
 
 export class Ep2BaseEnemy {
   constructor(scene, x, y, sheetKey, opts = {}) {
@@ -34,10 +37,16 @@ export class Ep2BaseEnemy {
 
     const size = opts.size || 32;
     this.sprite = scene.physics.add.sprite(x, y, sheetKey, 0);
-    this.sprite.setOrigin(0.5, 0.85);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.body.setSize(Math.round(size * 0.52), Math.round(size * 0.4));
-    this.sprite.body.setOffset(Math.round(size * 0.24), Math.round(size * 0.5));
+    configureFootHitbox(this.sprite, {
+      frameWidth: size,
+      frameHeight: size,
+      widthRatio: 0.48,
+      heightRatio: 0.44,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
+    syncEntityDepth(this.sprite);
     this.baseTint = opts.tint || null;
     if (this.baseTint) this.sprite.setTint(this.baseTint);
     if (opts.scale) this.sprite.setScale(opts.scale);
@@ -122,6 +131,9 @@ export class Ep2BaseEnemy {
     finalDmg = Math.max(1, Math.round(finalDmg));
     this.hp = Math.max(0, this.hp - finalDmg);
     AudioSystem.playHit(this.scene);
+    const impactLevel =
+      specialTag === 'ultimate' ? 'ultimate' : isCrit ? 'crit' : specialTag?.includes('heavy') ? 'heavy' : 'light';
+    triggerCombatImpact(this.scene, impactLevel, { dirX: dirX || 0, dirY: dirY || 0 });
     this.spawnPopup(isCrit ? `${finalDmg}!` : `${finalDmg}`, isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE);
 
     if (this.hp <= 0) {
@@ -169,7 +181,7 @@ export class Ep2BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !this.sprite.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
 
     if (time < this.stunnedUntil) {
@@ -217,7 +229,7 @@ export class Ep2BaseEnemy {
 export class Bot_Medeiros_Batedor extends Ep2BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'enemy_sentinela', {
-      maxHp: 46, damage: 11, speed: 68, tint: 0xff6b6b, name: 'Bot Batedor',
+      maxHp: 64, damage: 14, speed: 76, tint: 0xff6b6b, name: 'Bot Batedor',
     });
   }
 }
@@ -225,7 +237,7 @@ export class Bot_Medeiros_Batedor extends Ep2BaseEnemy {
 export class Bot_Medeiros_Atirador extends Ep2BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'enemy_fragmento', {
-      maxHp: 42, damage: 12, speed: 44, tint: 0xffaa44, name: 'Bot Atirador',
+      maxHp: 58, damage: 15, speed: 48, tint: 0xffaa44, name: 'Bot Atirador',
     });
     this.nextShotAt = 0;
   }
@@ -234,8 +246,8 @@ export class Bot_Medeiros_Atirador extends Ep2BaseEnemy {
     super.update(time, player);
     if (!this.alive || time < this.stunnedUntil) return;
     if (time >= this.nextShotAt) {
-      this.nextShotAt = time + 1900;
-      this.shootPlasma(player, 138, this.damage, PALETTE.BRIGHT_RED);
+      this.nextShotAt = time + 1550;
+      this.shootPlasma(player, 155, this.damage, PALETTE.BRIGHT_RED);
     }
   }
 }
@@ -243,7 +255,7 @@ export class Bot_Medeiros_Atirador extends Ep2BaseEnemy {
 export class Bot_Medeiros_Blindado extends Ep2BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'enemy_rascunho', {
-      maxHp: 88, damage: 15, speed: 40, tint: 0x88aadd, scale: 1.15, armored: true, name: 'Bot Blindado',
+      maxHp: 122, damage: 19, speed: 45, tint: 0x88aadd, scale: 1.15, armored: true, name: 'Bot Blindado',
     });
   }
 }
@@ -251,7 +263,7 @@ export class Bot_Medeiros_Blindado extends Ep2BaseEnemy {
 export class Rastejador_Estatica extends Ep2BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'enemy_espectro', {
-      maxHp: 42, damage: 10, speed: 74, tint: 0x88ccff, name: 'Rastejador de Estática',
+      maxHp: 58, damage: 14, speed: 84, tint: 0x88ccff, name: 'Rastejador de Estática',
     });
   }
 }
@@ -259,7 +271,7 @@ export class Rastejador_Estatica extends Ep2BaseEnemy {
 export class Criaturas_Fendas extends Ep2BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'enemy_espectro', {
-      maxHp: 56, damage: 13, speed: 78, tint: 0xd066ff, electricVulnerable: true, name: 'Criatura das Fendas',
+      maxHp: 78, damage: 17, speed: 86, tint: 0xd066ff, electricVulnerable: true, name: 'Criatura das Fendas',
     });
   }
 }
@@ -267,8 +279,105 @@ export class Criaturas_Fendas extends Ep2BaseEnemy {
 export class TransmissorFugaTarget extends Ep2BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'props_objects', {
-      maxHp: 58, damage: 0, speed: 0, tint: 0xff3355, scale: 1.4, name: 'Transmissor',
+      maxHp: 75, damage: 0, speed: 0, tint: 0xff3355, scale: 1.4, name: 'Transmissor',
     });
+  }
+}
+
+/**
+ * MiniBoss_Sentinela_Forja: Guarda pesado da Forja de Medeiros (Gerador Oeste & Poço Alfa).
+ * Blindado no início, dispara plasma em leque de 3 tiros e executa investida telegrafada (Parryável).
+ */
+export class MiniBoss_Sentinela_Forja extends Ep2BaseEnemy {
+  constructor(scene, x, y, opts = {}) {
+    super(scene, x, y, 'boss_guardiao', {
+      maxHp: opts.maxHp ?? 540,
+      damage: opts.damage ?? 24,
+      speed: opts.speed ?? 66,
+      size: 48,
+      tint: opts.tint ?? 0xff6b35,
+      scale: opts.scale ?? 1.15,
+      armored: true,
+      isBoss: true,
+      name: opts.name || 'Sentinela da Forja',
+    });
+    this.aiState = 'CHASE'; // CHASE | WINDUP | DASH
+    this.aiUntil = 0;
+    this.dashVx = 0;
+    this.dashVy = 0;
+    this.nextShotAt = scene.time.now + 1400;
+    this.nextChargeAt = scene.time.now + 3400;
+  }
+
+  onParried() {
+    if (!this.alive) return;
+    this.aiState = 'CHASE';
+    this.armored = false;
+    this.applyStun(2200, 'PARRY! GUARDA ABERTA!', PALETTE.CYAN);
+    this.scene.cameras.main.shake(120, 0.01);
+  }
+
+  update(time, player) {
+    if (!this.alive || !this.sprite.active) return;
+    syncEntityDepth(this.sprite);
+    this.refreshBar();
+
+    if (time < this.stunnedUntil) {
+      this.sprite.body?.setVelocity(0, 0);
+      return;
+    }
+
+    if (this.aiState === 'WINDUP') {
+      this.sprite.body?.setVelocity(0, 0);
+      this.sprite.setTint(Math.floor(time / 70) % 2 === 0 ? 0xffffff : PALETTE.BRIGHT_RED);
+      if (time >= this.aiUntil) {
+        this.aiState = 'DASH';
+        this.aiUntil = time + 420;
+        const dx = player.sprite.x - this.sprite.x;
+        const dy = player.sprite.y - this.sprite.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        this.dashVx = (dx / len) * 215;
+        this.dashVy = (dy / len) * 215;
+        AudioSystem.playHeavy(this.scene);
+      }
+      return;
+    }
+
+    if (this.aiState === 'DASH') {
+      this.sprite.body?.setVelocity(this.dashVx, this.dashVy);
+      const dist = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y);
+      if (dist <= 26 && time >= this.nextAttackAt) {
+        this.nextAttackAt = time + 700;
+        const res = player.takeDamage(this.damage + 4, { attacker: this, isMelee: true, parryable: true });
+        if (res === 'parried') {
+          this.onParried();
+          return;
+        }
+      }
+      if (time >= this.aiUntil) {
+        this.aiState = 'CHASE';
+        if (this.baseTint) this.sprite.setTint(this.baseTint);
+        this.nextChargeAt = time + 3600;
+      }
+      return;
+    }
+
+    super.update(time, player);
+    if (!this.alive) return;
+
+    if (time >= this.nextChargeAt) {
+      this.aiState = 'WINDUP';
+      this.aiUntil = time + 520;
+      this.spawnPopup('INVESTIDA! [V] PARRY', PALETTE.ORANGE);
+      return;
+    }
+
+    if (time >= this.nextShotAt) {
+      this.nextShotAt = time + 1750;
+      this.shootPlasma(player, 150, 15, PALETTE.ORANGE, 0);
+      this.shootPlasma(player, 142, 14, PALETTE.BRIGHT_RED, 0.30);
+      this.shootPlasma(player, 142, 14, PALETTE.BRIGHT_RED, -0.30);
+    }
   }
 }
 
@@ -713,7 +822,7 @@ export class BossAI_GeneralVex extends Ep2BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !this.sprite.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
 
     const ratio = this.hp / Math.max(1, this.maxHp);
@@ -826,6 +935,240 @@ export class BossAI_GeneralVex extends Ep2BaseEnemy {
   die() {
     this.tornadoGfx?.clear?.();
     this.tornadoGfx?.destroy?.();
+    super.die();
+  }
+}
+
+// =============================================================================
+// CHEFE FINAL DO EPISÓDIO 2 (CENA 10): MEDEIROS — TIRANO DA FORJA (3 FASES)
+// - Fase 1 (100% -> 65%): Invoca Bots de Elite e dispara ondas refletíveis pela
+//   Barreira Jurídica de Andrey [6]+[V].
+// - Fase 2 (65% -> 30%): Sobrecarga da Forja (armadura energética) -> exige
+//   Pacto Demoníaco + Canhão de Sucata de Mv (STATE_MV_AMMO: 2 -> 1) via [R] ou [7]+[V]!
+// - Fase 3 (30% -> 0%): Fúria da Forja — espirais de 5 tiros + meteoros de plasma!
+// =============================================================================
+export class Boss_Medeiros_Forja extends Ep2BaseEnemy {
+  constructor(scene, x, y, opts = {}) {
+    super(scene, x, y, 'boss_medeiros', {
+      name: 'Medeiros — Tirano da Forja',
+      maxHp: opts.maxHp ?? 2400,
+      damage: 29,
+      speed: 78,
+      size: 48,
+      tint: 0xffffff,
+      scale: 1.28,
+      isBoss: true,
+    });
+    this.phase = opts.startPhase === 3 ? 3 : opts.startPhase === 2 ? 2 : 1;
+    if (this.phase === 2) {
+      this.hp = Math.round(this.maxHp * 0.65);
+    } else if (this.phase === 3) {
+      this.hp = Math.round(this.maxHp * 0.30);
+      this.speed = 88;
+    }
+    this.isMedeirosForja = true;
+    this.phase2Triggered = this.phase >= 2;
+    this.phase3Triggered = this.phase >= 3;
+    this.armorShielded = this.phase === 2;
+    this.nextActionAt = scene.time.now + 1200;
+    this.nextMeteorAt = scene.time.now + 2400;
+    this.spiralAngle = 0;
+    this.auraGfx = scene.add.graphics().setDepth(8040);
+
+    // Barra de Chefe Final 16-bit no topo da tela (HP + Fase atual)
+    const cx = Math.round((scene.scale?.width || 426) / 2);
+    this.bossHudBg = scene.add.rectangle(cx, 35, 268, 17, PALETTE.DARK_NAVY, 0.90).setScrollFactor(0).setDepth(9600);
+    this.bossHudBg.setStrokeStyle(1, PALETTE.NEON_VIOLET, 0.95);
+    this.bossHudGfx = scene.add.graphics().setScrollFactor(0).setDepth(9601);
+    this.bossHudTxt = UIBuilder.createText(scene, cx - 128, 28, 'MEDEIROS — TIRANO DA FORJA', {
+      color: PALETTE.BRIGHT_GOLD,
+      depth: 9602,
+    }).setScrollFactor(0);
+    this.bossPhaseTxt = UIBuilder.createText(scene, cx + 128, 28, `${this.hp}/${this.maxHp}`, {
+      color: PALETTE.CYAN,
+      originX: 1,
+      depth: 9602,
+    }).setScrollFactor(0);
+    this._bossHudCx = cx;
+    this.refreshBossHud();
+  }
+
+  refreshBossHud() {
+    if (!this.bossHudGfx) return;
+    this.bossHudGfx.clear();
+    if (!this.alive) return;
+    const ratio = this.hp / Math.max(1, this.maxHp);
+    const barColor = this.armorShielded
+      ? PALETTE.NEON_VIOLET
+      : this.phase === 3
+        ? PALETTE.BRIGHT_RED
+        : PALETTE.ORANGE;
+    UIBuilder.drawBar(this.bossHudGfx, this._bossHudCx - 128, 38, 256, 4, ratio, barColor);
+    const phaseLabel = this.armorShielded
+      ? `SOBRECARGA • ${this.hp}`
+      : `F${this.phase}/3 • ${this.hp}/${this.maxHp}`;
+    this.bossPhaseTxt?.setText(phaseLabel).setTint(
+      this.armorShielded ? PALETTE.NEON_VIOLET : this.phase === 3 ? PALETTE.BRIGHT_RED : PALETTE.CYAN
+    );
+  }
+
+  breakForgeArmor() {
+    if (!this.armorShielded) return;
+    this.armorShielded = false;
+    this.applyStun(2400, 'ARMADURA ROMPIDA!', PALETTE.NEON_VIOLET);
+    this.hp = Math.max(Math.round(this.maxHp * 0.34), this.hp - Math.round(this.maxHp * 0.14));
+    this.refreshBar();
+    this.refreshBossHud();
+  }
+
+  spawnForgeMeteor(player) {
+    if (!this.alive || !player?.sprite?.active) return;
+    const tx = Phaser.Math.Clamp(player.sprite.x + Phaser.Math.Between(-18, 18), 32, 348);
+    const ty = Phaser.Math.Clamp(player.sprite.y + Phaser.Math.Between(-14, 14), 32, 136);
+    const ring = this.scene.add.circle(tx, ty, 28, PALETTE.BRIGHT_RED, 0.22).setDepth(7880);
+    ring.setStrokeStyle(2, PALETTE.BRIGHT_GOLD, 0.95);
+    this.scene.tweens.add({
+      targets: ring,
+      scale: { from: 0.45, to: 1.05 },
+      alpha: { from: 0.25, to: 0.65 },
+      duration: 720,
+      onComplete: () => {
+        ring.destroy();
+        if (!this.alive || !this.scene?.player?.sprite?.active) return;
+        AudioSystem.playExplosion(this.scene);
+        const boom = this.scene.add.circle(tx, ty, 30, PALETTE.ORANGE, 0.78).setDepth(8310);
+        boom.setStrokeStyle(2, PALETTE.WHITE, 1);
+        this.scene.tweens.add({
+          targets: boom,
+          alpha: 0,
+          scale: 1.35,
+          duration: 240,
+          onComplete: () => boom.destroy(),
+        });
+        const dist = Phaser.Math.Distance.Between(this.scene.player.sprite.x, this.scene.player.sprite.y, tx, ty);
+        if (dist <= 32) {
+          this.scene.player.takeDamage(26, { attacker: this });
+        }
+      },
+    });
+  }
+
+  takeDamage(amount, dirX = 0, dirY = 0, kb = 45, isHeavy = false, tag = 'normal') {
+    if (!this.alive) return 0;
+    // Na Fase 2 com armadura de sobrecarga ativa, dano comum é reduzido até Mv romper com Pacto + Canhão!
+    if (this.armorShielded && tag !== 'mv_pact' && tag !== 'ultimate') {
+      const chip = Math.max(2, Math.round(amount * 0.2));
+      this.hp = Math.max(Math.round(this.maxHp * 0.35), this.hp - chip);
+      AudioSystem.playParry(this.scene);
+      this.spawnPopup('ARMADURA! USE [R] MV', PALETTE.NEON_VIOLET);
+      this.refreshBar();
+      this.refreshBossHud();
+      return chip;
+    }
+    if (this.armorShielded && (tag === 'mv_pact' || tag === 'ultimate')) {
+      this.scene.onMedeirosArmorBreakAttempt?.(this);
+      return 0;
+    }
+    const dealt = super.takeDamage(amount, dirX, dirY, kb, isHeavy, tag);
+    if (!this.alive) return dealt;
+    // Evita pular transições de fase em um único golpe massivo
+    if (this.phase === 1 && !this.phase2Triggered && this.hp < Math.round(this.maxHp * 0.62)) {
+      this.hp = Math.round(this.maxHp * 0.64);
+      this.refreshBar();
+    } else if (this.phase === 2 && !this.phase3Triggered && !this.armorShielded && this.hp < Math.round(this.maxHp * 0.27)) {
+      this.hp = Math.round(this.maxHp * 0.29);
+      this.refreshBar();
+    }
+    this.refreshBossHud();
+    return dealt;
+  }
+
+  update(time, player) {
+    if (!this.alive || !player?.sprite?.active) return;
+    this.refreshBossHud();
+
+    // Aura da Forja (Fase 2 blindada / Fase 3 Fúria)
+    this.auraGfx.clear();
+    if (this.armorShielded) {
+      // Regenera energia da equipe gradualmente durante a sobrecarga para evitar qualquer softlock no [R]
+      if (this.scene?.party && this.scene.party.teamEnergy < 100) {
+        this.scene.party.addEnergy(0.18);
+      }
+      const pulse = 24 + Math.sin(time / 140) * 4;
+      this.auraGfx.lineStyle(2, PALETTE.CYAN, 0.9);
+      this.auraGfx.strokeCircle(this.sprite.x, this.sprite.y - 8, pulse);
+      this.auraGfx.lineStyle(1.5, PALETTE.NEON_VIOLET, 0.7);
+      this.auraGfx.strokeCircle(this.sprite.x, this.sprite.y - 8, pulse + 6);
+    } else if (this.phase === 3) {
+      const pulse = 26 + Math.sin(time / 95) * 5;
+      this.auraGfx.lineStyle(2.5, PALETTE.BRIGHT_RED, 0.85);
+      this.auraGfx.strokeCircle(this.sprite.x, this.sprite.y - 8, pulse);
+      this.auraGfx.lineStyle(1.5, PALETTE.ORANGE, 0.75);
+      this.auraGfx.strokeCircle(this.sprite.x, this.sprite.y - 8, pulse + 7);
+    }
+
+    // Transição Fase 1 (100% -> 65%) para Fase 2 (65% -> 30%): Sobrecarga da Forja!
+    if (this.phase === 1 && !this.phase2Triggered && this.hp <= this.maxHp * 0.65) {
+      this.phase = 2;
+      this.phase2Triggered = true;
+      this.armorShielded = true;
+      this.speed = 78;
+      this.scene.onMedeirosPhase2Overload?.(this);
+      return;
+    }
+
+    // Transição Fase 2 -> Fase 3 (30% -> 0%): Fúria da Forja!
+    if (this.phase === 2 && !this.armorShielded && !this.phase3Triggered && this.hp <= this.maxHp * 0.30) {
+      this.phase = 3;
+      this.phase3Triggered = true;
+      this.speed = 88;
+      this.nextMeteorAt = time + 1100;
+      this.scene.onMedeirosPhase3Enrage?.(this);
+      return;
+    }
+
+    super.update(time, player);
+    if (!this.alive || time < this.stunnedUntil) return;
+
+    if (this.phase === 3) {
+      if (time >= this.nextActionAt) {
+        this.nextActionAt = time + 1150;
+        this.spiralAngle += 0.22;
+        [-0.56, -0.28, 0, 0.28, 0.56].forEach((offset, idx) => {
+          this.shootPlasma(
+            player,
+            152,
+            16,
+            idx % 2 === 0 ? PALETTE.BRIGHT_RED : PALETTE.NEON_VIOLET,
+            offset + Math.sin(this.spiralAngle) * 0.12
+          );
+        });
+      }
+      if (time >= this.nextMeteorAt) {
+        this.nextMeteorAt = time + 1850;
+        this.spawnForgeMeteor(player);
+        this.spawnForgeMeteor(player);
+      }
+    } else if (time >= this.nextActionAt) {
+      this.nextActionAt = time + (this.phase === 2 ? 1050 : 1300);
+      this.shootPlasma(player, 162, 19, PALETTE.CYAN, 0);
+      this.shootPlasma(player, 152, 18, PALETTE.NEON_VIOLET, 0.30);
+      this.shootPlasma(player, 152, 18, PALETTE.NEON_VIOLET, -0.30);
+    }
+  }
+
+  cleanupVisuals() {
+    this.auraGfx?.clear?.();
+    this.auraGfx?.destroy?.();
+    this.bossHudBg?.destroy?.();
+    this.bossHudGfx?.clear?.();
+    this.bossHudGfx?.destroy?.();
+    this.bossHudTxt?.destroy?.();
+    this.bossPhaseTxt?.destroy?.();
+  }
+
+  die() {
+    this.cleanupVisuals();
     super.die();
   }
 }

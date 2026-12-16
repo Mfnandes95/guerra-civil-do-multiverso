@@ -1,449 +1,503 @@
 /**
- * Roteiro completo e expandido do EPISÓDIO 3 — O ESPELHO DO ARANHAVERSO
- * ("Guerra Civil do Multiverso" — 16-bit SNES Action-RPG).
- * Contém Prólogo, Capítulo 1 (Furtividade), Capítulo 2 (Torre do Arquiteto),
- * Capítulo 3 (Gauntlet de 7 Duelos Espelho), Cena 14 (Recrutamento & Sacrifício
- * de Boleto), Cena Pós-Créditos e Perguntas de Argumentação Lógica.
+ * Roteiro Completo do EPISÓDIO 3 — A FROTA DO ARQUITETO (Versão 2.7 Revisada — Renascimento).
+ * 20 Cenas canônicas extraídas diretamente de guerra_civil_multiverso_ep3.pdf:
+ * - Abertura (Cenas 01–02): Estrada de Fronteira & Chegada da Frota / Nave-Mãe
+ * - Cap. 1 (Cenas 03–06): Bombardeio Orbital (45s), Passarela de Mv, Corrida (QTE) & Porto Dimensional
+ * - Cap. 2 (Cenas 07–09): Chegada de Lipe, Forja Elemental (Fogo & Vortex) & Virada no Portal
+ * - Cap. 3 (Cenas 10–14): O Tiro em Jason, Confissão de Mv, Duelo Acerola vs. Mv, Luto & Renascimento Holográfico
+ * - Clímax (Cena 15): Destruição de Acrelândia & Ponte Holográfica de Jason
+ * - Conclusão (Cenas 16–17): Chegada ao Cânion das Teias & Nave-Mãe (Mv + Arquiteto)
+ * - Pós-Créditos (Cenas 18–20): O Arquiteto, Boleto Sobrevive & Lipe na Linha de Frente
  */
 
-export const EP3_PROLOGO_TUNEL = [
+// =============================================================================
+// ABERTURA — CENAS 01 E 02
+// =============================================================================
+export const EP3_V27_CENA01_ESTRADA = [
   {
     speaker: 'O Vigia',
-    text: 'Eu sou O Vigia. Quando você fecha uma porta no Multiverso, outra se abre — mas nem sempre para onde você planejou.',
-  },
-  {
-    speaker: 'O Vigia',
-    text: 'Ao fugirem das cinzas de Acrelândia rumo ao império de Medeiros, os sobreviventes não sabiam que O Arquiteto havia torcido os fios do destino. Em vez de guerra aberta... eles cairiam diante de seus próprios reflexos.',
-  },
-  {
-    speaker: 'Andrey',
-    text: 'Pessoal! A coordenada espacial mudou! O vetor de Santina sofreu uma refração de 73 graus!',
-  },
-  {
-    speaker: 'Acerola',
-    text: 'Fala português, maluco! A gente vai bater onde?!',
-  },
-  {
-    speaker: 'Mv',
-    text: 'Andrey, seu incompetente! Você errou o cálculo da fenda?!',
-  },
-  {
-    speaker: 'Marya',
-    text: 'Menos choro, Mv. Prepara pra cair.',
-  },
-];
-
-export const EP3_CAP1_BECO_INTRO = [
-  {
-    speaker: 'Jason Krueger',
-    text: 'Aterrissagem nota dez! Só ralei o cotovelo e a dignidade!',
-  },
-  {
-    speaker: 'Boleto',
-    text: 'Espera aí... isso aqui não é Santina. Cadê as estátuas feias do Medeiros? Olha o tamanho desses prédios!',
-  },
-  {
-    speaker: 'Dz',
-    text: 'Gente... quem são aqueles caras pulando lá em cima com teias?',
-  },
-  {
-    speaker: 'Seminarista Alves',
-    text: 'Não sei, mas não parece ser turma de catequese não. Fiquem abaixados!',
-  },
-  {
-    speaker: 'Sistema',
-    text: '[FEIXES DE LASER VERMELHO VARREM O BECO — PATRULHA DE ARANHAS ESCANEANDO A ESQUINA]',
-  },
-  {
-    speaker: 'Marya',
-    text: 'Se o Acerola abrir a boca ou o Jason acender aquele projetor agora, a cidade inteira cai em cima da gente. Deixem comigo. O escuro é mais a minha praia.',
-  },
-];
-
-export const EP3_CAP1_MONITOR_NOTICIAS = [
-  {
-    speaker: 'Âncora Holográfica',
-    text: '"Atenção cidadãos de Nova Teia. O Conselho das Aranhas informa que anomalias dimensionais foram detectadas no Setor Sul."',
-  },
-  {
-    speaker: 'Âncora Holográfica',
-    text: '"Qualquer intruso sem registro biológico deve ser capturado vivo ou morto por ordem direta do benfeitor da cidade: O Arquiteto."',
-  },
-  {
-    speaker: 'Mv',
-    text: 'O Arquiteto... esse desgraçado tá em todo lugar. E pelo jeito ele comprou os heróis desse mundo.',
-  },
-  {
-    speaker: 'Andrey',
-    text: 'Não só comprou... olhem a assinatura energética desse transmissor! Tem sete assinaturas idênticas às nossas dentro daquela torre central no fim da avenida!',
-  },
-  {
-    speaker: 'Dz',
-    text: 'Idênticas às nossas? Você quer dizer... variantes? Outras versões da gente, morando neste universo?',
-  },
-  {
-    speaker: 'Marya',
-    text: 'Ótimo. Tudo o que eu precisava hoje era encontrar outra versão de mim mesma reclamando da vida.',
-  },
-];
-
-export const EP3_CAP1_SIDE_MAPA = [
-  {
-    speaker: 'Andrey',
-    text: 'Pronto! Sequência rúnica quebrada. Baixei o Mapa completo da Torre do Arquiteto e os dutos de ventilação do Setor Norte!',
-  },
-  {
-    speaker: 'Dz',
-    text: 'Boa, Andrey! Agora a gente sabe exatamente por onde entrar sem alertar o Conselho.',
-  },
-];
-
-export const EP3_CAP1_SIDE_RASTRO = [
-  {
-    speaker: 'O Arquiteto',
-    text: '[GRAVAÇÃO HOLOGRÁFICA] "Dz-Aranha. Os impostores originais atravessaram a malha. Elimine os sete reflexos fracos e seu universo será preservado."',
-  },
-  {
-    speaker: 'Dz-Aranha',
-    text: '[GRAVAÇÃO HOLOGRÁFICA] "Entendido, Arquiteto. O Conselho das Aranhas vai preparar a Praça Central. Eles não saem daqui vivos."',
-  },
-  {
-    speaker: 'Dz',
-    text: 'Ele tá usando versões nossas contra a gente... prometendo salvar o mundo deles em troca das nossas cabeças!',
-  },
-];
-
-export const EP3_CAP2_TORRE_ENTRADA = [
-  {
-    speaker: 'Boleto',
-    text: 'Pronto, estamos dentro. Mas tem guarda pra caralho nesse andar.',
+    text: 'Eles perderam o Sesc. Perderam Boleto nos escombros do templo. Mas ainda não perderam o que os mantém inteiros. Ainda.',
   },
   {
     speaker: 'Jason Krueger',
-    text: 'Deixa o show comigo! Eu vou fazer uma distração tão boa que aqueles caras vão achar que entrou um circo na torre!',
+    text: 'Gente... o céu tá rachando de novo?',
   },
 ];
 
-export const EP3_CAP2_ARQUIVO_VARIANTES = [
+export const EP3_V27_CENA02_FROTA = [
   {
-    speaker: 'Andrey',
-    text: 'Consegui acesso ao Arquivo Secreto das Variantes! O Arquiteto mentiu para eles...',
+    speaker: 'O Vigia',
+    text: 'A frota do Arquiteto. Ele não veio para lutar. Veio para apagar o setor do mapa.',
   },
   {
-    speaker: 'Andrey',
-    text: 'Ele prometeu poupar o universo das variantes se elas matarem os originais — mas o protocolo final apaga o Aranhaverso logo depois!',
+    speaker: 'Mv',
+    text: '...São lindas.',
   },
   {
     speaker: 'Marya',
-    text: 'Típico manipulador. Precisamos vencer esses caras e abrir os olhos deles antes que seja tarde.',
+    text: 'São mortais.',
   },
 ];
 
-export const EP3_CAP2_LAB_INTRO = [
+// =============================================================================
+// CAPÍTULO 1 — A FUGA DE ACRELÂNDIA (CENAS 03 A 06)
+// =============================================================================
+export const EP3_V27_CENA03_BOMBARDEIO = [
   {
-    speaker: 'Aranha-2099',
-    text: 'Vocês não têm autorização dimensional para estar nesta torre. A presença de vocês desestabiliza o cânone deste universo.',
+    speaker: 'Acerola',
+    text: 'Jogador, é evento scriptado! Não dá pra tankar a Nave-Mãe no soco — a gente só pode correr!',
   },
   {
-    speaker: 'Aranha-Punk',
-    text: 'Cânone é o caralho, irmão! Mas o chefe mandou barrar vocês, então hoje vai ter solo de guitarra na cabeça de geral!',
+    speaker: 'Andrey',
+    text: 'Objeção! O aniquilamento indiscriminado de civis e território viola o artigo 7º da Constituição Universal!',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'A barreira tá trincando... não vai aguentar muito tempo!',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Tô traçando um corte pela passarela até o Porto Dimensional! Me cobrem!',
+  },
+];
+
+export const EP3_V27_CENA04_PASSARELA_MV = [
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Você quer poder de verdade? Aquela Nave-Mãe tem o domínio inteiro desse setor.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Eu sei. Tô pensando nisso.',
+  },
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Você sempre soube que nasceu pra estar no topo, não na sombra deles.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Mas se eu virar as costas agora... eles vão me odiar.',
+  },
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Eles já te tratam como bomba-relógio. Só estão esperando você explodir.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'É. Eu sempre fui o esquecido.',
+  },
+];
+
+export const EP3_V27_CENA05_CORRIDA = [
+  {
+    speaker: 'Jason Krueger',
+    text: 'Eu não vou conseguir! Sou goleiro, não maratonista!',
   },
   {
     speaker: 'Acerola',
-    text: 'Finalmente! Chega de andar agachado que minhas costas já tavam doendo! Bora quebrar tudo!',
+    text: 'Cala a boca e corre!',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Cala a boca e corre!',
+  },
+];
+
+export const EP3_V27_CENA06_PORTO_PLANO = [
+  {
+    speaker: 'Andrey',
+    text: 'Esse portal leva pro Cânion das Teias. Mas a frequência tá rompida — se entrarmos assim, viramos poeira no trajeto.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Eu consigo alinhar o traço dele no caderno, mas preciso de tempo!',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, segura a onda. Literalmente!',
+  },
+];
+
+// =============================================================================
+// CAPÍTULO 2 — A FORJA DO MAGO (CENAS 07 A 09)
+// =============================================================================
+export const EP3_V27_CENA07_LIPE_APARECE = [
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Opa! Cheguei na hora certa — ou quase! Vocês ainda estão respirando? Ótimo!',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Lipe?!',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Vim ancorar essa passagem e dar um trato nesse equipamento. Enfrentar frota orbital com sucata de escola não dá mais!',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Upgrade?',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Fogo e vortex. Formem fila e segurem firme — isso vai esquentar!',
+  },
+];
+
+export const EP3_V27_CENA08_FORJA_ELEMENTAL = [
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Lima: caderno e lápis flamejantes. Acerola: manopla de papelão com fogo e bastão de vortex — continua feio, mas queima.',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Andrey: código e martelo de juiz flamejantes. Alves: lâmina e escudo de vortex. Marya: chicote com fios de fogo.',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'E pra você, Jason: escudo de vortex.',
+  },
+  {
+    speaker: 'Jason Krueger',
+    text: 'Vou tentar não esquecer que tenho isso.',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'E você... já carrega esse grimório aí. Não preciso tocar em nada. Mas cuidado: grimórios cobram a conta na pior hora.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Eu sei me cuidar. Eu sou o Mv.',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'É. Você é.',
+  },
+];
+
+export const EP3_V27_CENA09_PORTAL_VIRADA = [
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Portal estabilizado! Vão! Vão logo!',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Mv! Vem!',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Não. Eu tenho outro caminho.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'O que... o que você tá fazendo?',
+  },
+  {
+    speaker: 'Mv',
+    text: 'O que eu sempre quis fazer. Ser o protagonista.',
+  },
+];
+
+// =============================================================================
+// CAPÍTULO 3 — A TRAIÇÃO VISCERAL E O RENASCIMENTO (CENAS 10 A 14)
+// =============================================================================
+export const EP3_V27_CENA10_O_TIRO_PRE = [
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Mv, não!',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Desculpa, Jason. Mas você é o escudo deles — e o alvo mais fácil.',
+  },
+];
+
+export const EP3_V27_CENA10_O_TIRO_POS = [
+  {
+    speaker: 'Marya',
+    text: 'JASON!',
   },
   {
     speaker: 'Seminarista Alves',
-    text: 'Cuidado com o som daquela guitarra! Mantenham a formação!',
+    text: 'Não... não, não, não...',
+  },
+  {
+    speaker: 'Jason Krueger',
+    text: 'Eu... não vi... isso vindo...',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Fica comigo, Jason. Por favor, fica comigo.',
+  },
+  {
+    speaker: 'Jason Krueger',
+    text: 'Eu sou goleiro... eu devia ter... defendido...',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'NÃO!',
   },
 ];
 
-export const EP3_CAP2_LAB_VICTORY = [
+export const EP3_V27_CENA11_CONFISSAO = [
   {
-    speaker: 'Aranha-Punk',
-    text: 'Mandaram bem, forasteiros... mas a festa de verdade tá lá fora na praça!',
+    speaker: 'Mv',
+    text: 'Ele não era importante. Nunca foi.',
   },
   {
-    speaker: 'Dz',
-    text: 'Conseguimos! O elevador tá liberado — mas ele desce direto pra saída da Praça Central!',
+    speaker: 'Marcelo Lima',
+    text: 'Ele era nosso amigo, Mv!',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Amigo? Amigos não deixam o outro ser só o coadjuvante esquisito. Eu cansei de ser o bobo da corte de vocês.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Você vai pagar por isso.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Quem vai me fazer pagar? Vocês?',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'Objeção! Você violou o artigo 1º da Constituição Universal: o direito inviolável à vida!',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'MEU LIVRO!',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Argumenta agora, advogado!',
   },
 ];
 
-export const EP3_CAP3_GAUNTLET_INTRO = [
+export const EP3_V27_CENA12_DUELO_INTRO = [
   {
-    speaker: 'Dz-Aranha',
-    text: 'Vocês caíram direitinho na armadilha do Arquiteto. Ele sabia que vocês viriam. E nos deu permissão para... testar quem merece existir.',
+    speaker: 'Mv',
+    text: 'O Grimório alimenta esse canhão agora — sem limite de pólvora. Vem tentar a sorte, nerd!',
   },
   {
-    speaker: 'Mv-Armadura',
-    text: 'Protocolo de extermínio de impostores ativado.',
+    speaker: 'Acerola',
+    text: 'Jogador! A hitbox do tiro é enorme, mas o canhão tem recuo! Ataca na janela de recarga!',
+  },
+];
+
+export const EP3_V27_CENA12_DUELO_FIM = [
+  {
+    speaker: 'Mv',
+    text: 'Você... me acertou?',
   },
   {
-    speaker: 'Marya-Energia',
-    text: 'Vamos ver quem é o verdadeiro.',
+    speaker: 'Acerola',
+    text: 'Eu sou o TI do grupo. Eu sei encontrar cada falha no sistema. E você virou a pior delas.',
   },
+  {
+    speaker: 'Mv',
+    text: 'Isso não acabou. Quando eu voltar... vou trazer uma frota inteira.',
+  },
+];
+
+export const EP3_V27_CENA13_LUTO = [
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Ele era nosso amigo...',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Que Deus te receba, irmão. E que Ele perdoe o Mv... porque eu não consigo.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Ele não merece perdão.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador... o Jason morreu. De verdade. Não tem continue nem respawn nessa fase. Desculpa, Jason... eu devia ter travado aquele canhão.',
+  },
+];
+
+export const EP3_V27_CENA14_RENASCIMENTO_RITUAL = [
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Afastem-se um passo. O corpo ainda tá quente e estamos em cima de um nó de vortex aberto. Vai custar caro, mas eu puxo ele de volta.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Puxar de volta?! Ele tá morto, Lipe!',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Tecnicamente, sim. Mas fogo cria e vortex reconstrói! Fogo da vida! Vortex da alma! Renasce, goleiro!',
+  },
+];
+
+export const EP3_V27_CENA14_RENASCIMENTO_POS = [
+  {
+    speaker: 'Jason Krueger',
+    text: 'O que aconteceu? Eu... morri? Por que meu braço tá brilhando?',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Jason! Você voltou!',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Você voltou pelo fogo e pelo vortex, garoto. Seu corpo agora canaliza hologramas sólidos — qualquer arma ou escudo que imaginar.',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Mas lembra: holograma depende de convicção. Se duvidar, ele apaga.',
+  },
+  {
+    speaker: 'Jason Krueger',
+    text: 'Eu acredito. Sempre acreditei — mesmo quando ninguém apostava em mim no gol.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, o goleiro voltou com kit de luz sólida. O balanceamento desse jogo acaba de virar!',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Morrer e voltar mais forte... até que é aceitável.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Bem-vindo de volta, Jason.',
+  },
+];
+
+// =============================================================================
+// CLÍMAX — CENA 15: DESTRUIÇÃO DE ACRELÂNDIA & PONTE HOLOGRÁFICA
+// =============================================================================
+export const EP3_V27_CENA15_DESTRUICAO_PONTE = [
   {
     speaker: 'O Vigia',
-    text: 'Atenção, viajantes. Esta não é uma luta em grupo. É um julgamento. Cada um de vocês deve enfrentar o seu próprio reflexo. Sozinhos. Sem poções. Sem ajuda externa.',
+    text: 'Acrelândia está sendo apagada do mapa. Mas Jason está de pé — e trouxe uma nova luz para a travessia.',
   },
   {
-    speaker: 'Dz',
-    text: 'Sozinhos? Mas... nós somos uma equipe.',
-  },
-  {
-    speaker: 'O Vigia',
-    text: 'Para vencer o espelho, vocês precisam provar que são mais do que uma cópia fraca. Preparem-se. O primeiro duelo começa agora!',
+    speaker: 'Lipe, o Mago',
+    text: 'O portal tá fechando! Atravessem agora!',
   },
 ];
 
-export const EP3_DUEL_SCRIPTS = [
+// =============================================================================
+// CONCLUSÃO — CENAS 16 E 17
+// =============================================================================
+export const EP3_V27_CENA16_CANION_TEIAS = [
   {
-    duelIndex: 0,
-    heroId: 'lima',
-    bossId: 'lima_aranha',
-    bossName: 'DZ-ARANHA',
-    tip: 'DICA: Use [E] para desenhar plataformas aéreas de tinta ou [X]/[V] para derrubá-lo do teto!',
-    intro: [
-      { speaker: 'Dz-Aranha', text: 'Eu tenho os poderes de uma aranha. Eu sou rápido. Forte. Ágil. O que você tem? Um caderno?' },
-      { speaker: 'Dz', text: 'Eu tenho criatividade. E um lápis muito afiado.' },
-    ],
-    victory: [
-      { speaker: 'Dz-Aranha', text: 'Como... você me acertou?' },
-      { speaker: 'Dz', text: 'Porque eu não tento ser você. Eu sou eu.' },
-    ],
-    defeat: [
-      { speaker: 'Dz-Aranha', text: 'Rápido demais para um caderno comum... mas admito: você não recuou.' },
-      { speaker: 'O Vigia', text: 'Dz caiu em combate. O julgamento prossegue — próximo duelo!' },
-    ],
+    speaker: 'O Vigia',
+    text: 'O Cânion das Teias. Um universo onde vigilantes mascarados se multiplicaram... e onde o Arquiteto já plantou seus aliados.',
   },
   {
-    duelIndex: 1,
-    heroId: 'mv',
-    bossId: 'mv_armadura',
-    bossName: 'MV-ARMADURA',
-    tip: 'DICA: Escudo frontal reflete disparos! Use pilares de cobertura e esquive [C] para atirar nas COSTAS!',
-    intro: [
-      { speaker: 'Mv-Armadura', text: 'Sua pistola de laser é obsoleta. Minha armadura é impenetrável.' },
-      { speaker: 'Mv', text: 'Impenetrável? Eu sou o Mv. Nada é impenetrável pra mim.' },
-    ],
-    victory: [
-      { speaker: 'Mv-Armadura', text: 'Impossível. Eu sou a versão superior.' },
-      { speaker: 'Mv', text: 'Versão superior? Você tem uma armadura. Eu tenho estilo. E uma pistola que funciona.' },
-    ],
-    defeat: [
-      { speaker: 'Mv-Armadura', text: 'Blindagem intacta... ainda assim, sua arrogância quase me flanqueou.' },
-      { speaker: 'O Vigia', text: 'Mv foi derrotado. O espelho exige o próximo duelista!' },
-    ],
+    speaker: 'Jason Krueger',
+    text: 'Olha isso! Eu posso moldar qualquer coisa!',
   },
   {
-    duelIndex: 2,
-    heroId: 'marya',
-    bossId: 'marya_energia',
-    bossName: 'MARYA-ENERGIA',
-    tip: 'DICA: Quando o piso eletrificar, pressione [E] perto das vigas do teto para se pendurar e atacar do alto!',
-    intro: [
-      { speaker: 'Marya-Energia', text: 'Você é melancólica e lenta. Eu sou pura energia.' },
-      { speaker: 'Marya', text: 'Energia é barulhenta. O silêncio é letal.' },
-    ],
-    victory: [
-      { speaker: 'Marya-Energia', text: 'Como... você foi mais rápida?' },
-      { speaker: 'Marya', text: 'Eu não fui mais rápida. Eu fui mais paciente.' },
-    ],
-    defeat: [
-      { speaker: 'Marya-Energia', text: 'A voltagem venceu... mas sua frieza é irritante.' },
-      { speaker: 'O Vigia', text: 'Marya caiu diante da própria energia. Avançando para o 4º duelo!' },
-    ],
+    speaker: 'Acerola',
+    text: 'Menos, campeão. Você ainda é nosso goleiro — só que agora com orçamento de efeitos especiais.',
   },
   {
-    duelIndex: 3,
-    heroId: 'alves',
-    bossId: 'alves_espada',
-    bossName: 'ALVES-ESPADA',
-    tip: 'DICA: Quando Alves-Espada carregar o "JULGAMENTO" (brilho dourado), pressione [V] no instante exato para PARRY!',
-    intro: [
-      { speaker: 'Alves-Espada', text: 'Sua fé é fraca. A minha fé é uma arma.' },
-      { speaker: 'Seminarista Alves', text: 'A minha fé também. Mas a diferença é que eu não preciso de uma armadura pra provar isso.' },
-    ],
-    victory: [
-      { speaker: 'Alves-Espada', text: 'Sua fé... é mais forte.' },
-      { speaker: 'Seminarista Alves', text: 'Não é força. É resenha.' },
-    ],
-    defeat: [
-      { speaker: 'Alves-Espada', text: 'O Julgamento pesou demais... mas sua coragem é genuína.' },
-      { speaker: 'O Vigia', text: 'Seminarista Alves caiu em combate. Prepare-se para o 5º duelo!' },
-    ],
-  },
-  {
-    duelIndex: 4,
-    heroId: 'acerola',
-    bossId: 'acerola_manopla',
-    bossName: 'ACEROLA-MANOPLA',
-    tip: 'DICA: Iscue o chefe para bater perto dos PILARES de concreto para derrubar escombros sobre ele!',
-    intro: [
-      { speaker: 'Acerola-Manopla', text: 'Você é fraco! Sua manopla é de papelão!' },
-      { speaker: 'Acerola', text: 'Papelão é leve. E eu sou rápido. Vamos ver quem quebra primeiro!' },
-    ],
-    victory: [
-      { speaker: 'Acerola-Manopla', text: 'Como... você foi mais forte?' },
-      { speaker: 'Acerola', text: 'Eu não sou mais forte. Eu sou mais esperto. E mais louco.' },
-    ],
-    defeat: [
-      { speaker: 'Acerola-Manopla', text: 'Ha! Papelão amassado... mas tu aguentou pancada pra caramba!' },
-      { speaker: 'O Vigia', text: 'Acerola caiu diante de seu reflexo. O 6º duelo começa!' },
-    ],
-  },
-  {
-    duelIndex: 5,
-    heroId: 'jason',
-    bossId: 'jason_holograma',
-    bossName: 'JASON-HOLOGRAMA',
-    tip: 'DICA: Clones não têm sombra! Procure a SOMBRA REAL no chão e aperte [E] para arremessar escombros nela!',
-    intro: [
-      { speaker: 'Jason-Holograma', text: 'Você não consegue nem focar em uma coisa. Como vai me achar entre três?' },
-      { speaker: 'Jason Krueger', text: 'Eu não preciso achar. Eu só preciso... esperar.' },
-    ],
-    victory: [
-      { speaker: 'Jason-Holograma', text: 'Como... você me achou?' },
-      { speaker: 'Jason Krueger', text: 'Eu não te achei. Eu só... tropecei em você.' },
-    ],
-    defeat: [
-      { speaker: 'Jason-Holograma', text: 'Ilusão perfeita... embora esse seu improviso quase tenha funcionado.' },
-      { speaker: 'O Vigia', text: 'Jason Krueger caiu. Resta apenas o duelo final!' },
-    ],
-  },
-  {
-    duelIndex: 6,
-    heroId: 'andrey',
-    bossId: 'andrey_livro',
-    bossName: 'ANDREY-LIVRO',
-    tip: 'DICA: Pressione [V] (Argumentação Lógica) para abrir o desafio lógico! Cada acerto quebra 33% da barreira!',
-    intro: [
-      { speaker: 'Andrey-Livro', text: 'Sua lógica é falha. Meu livro tem todas as respostas.' },
-      { speaker: 'Andrey', text: 'Um livro não tem todas as respostas. Ele só tem as perguntas. E eu sou melhor em perguntar.' },
-    ],
-    victory: [
-      { speaker: 'Andrey-Livro', text: 'Sua... lógica é... irrefutável.' },
-      { speaker: 'Andrey', text: 'Eu sei. É o meu hiperfoco.' },
-    ],
-    defeat: [
-      { speaker: 'Andrey-Livro', text: 'A física da arena prevaleceu... mas suas perguntas abriram rachaduras na minha tese.' },
-      { speaker: 'O Vigia', text: 'Andrey caiu no último duelo. O julgamento chegou ao fim.' },
-    ],
+    speaker: 'Marya',
+    text: 'E ainda temos que acertar as contas com o Mv. Vamos.',
   },
 ];
 
-export const EP3_CENA14_RECRUTAMENTO_SACRIFICIO = [
+export const EP3_V27_CENA17_NAVE_MAE = [
   {
-    speaker: 'Dz-Aranha',
-    text: 'Vocês... são os verdadeiros. O Arquiteto nos deu uma escolha. E agora... nós escolhemos vocês.',
+    speaker: 'O Arquiteto',
+    text: 'Você abateu um deles. Mas o mago o trouxe de volta. Você falhou na eliminação.',
   },
   {
-    speaker: 'Dz',
-    text: 'Então... vamos lutar juntos. Contra o Arquiteto.',
-  },
-  {
-    speaker: 'Mv-Armadura',
-    text: 'Eu sempre quis ser o Mv de verdade. Agora eu posso ser.',
-  },
-  {
-    speaker: 'O Vigia',
-    text: 'E assim, o grupo cresceu. Não com armas. Mas com aliados. E o Arquiteto... não estava feliz.',
-  },
-  {
-    speaker: 'Sistema',
-    text: '[ALARME DE EMERGÊNCIA! UM EXÉRCITO DE ARANHAS CERCA A PRAÇA ENQUANTO ANDREY ABRE A FENDA PARA SANTINA!]',
-  },
-  {
-    speaker: 'Boleto',
-    text: 'Vão! Eu seguro eles!',
-  },
-  {
-    speaker: 'Dz',
-    text: 'Boleto, não!',
-  },
-  {
-    speaker: 'Boleto',
-    text: 'Eu já morri uma vez. Não é tão ruim.',
-  },
-  {
-    speaker: 'O Vigia',
-    text: 'Boleto se sacrificou. Mas o grupo sobreviveu. E agora... os quatorze guerreiros estavam prontos para a Guerra Civil.',
-  },
-];
-
-export const EP3_POS_CREDITOS_ARQUITETO = [
-  {
-    speaker: 'Sistema',
-    text: '[CENA PÓS-CRÉDITOS — OBSERVATÓRIO DO ARQUITETO. AS TELAS DO ARANHAVERSO SE ESTILHAÇAM.]',
+    speaker: 'Mv',
+    text: 'Falhei? Não. Eu mostrei a eles que podem sangrar e morrer. Agora eles carregam medo... e medo quebra qualquer grupo por dentro.',
   },
   {
     speaker: 'O Arquiteto',
-    text: 'Eles corromperam as minhas peças e as viraram contra mim.',
+    text: 'O medo é uma ferramenta útil. Comande a vanguarda.',
   },
+  {
+    speaker: 'Mv',
+    text: 'Pode deixar. Eu sou o Mv.',
+  },
+];
+
+// =============================================================================
+// PÓS-CRÉDITOS OFICIAIS — CENAS 18, 19 E 20
+// =============================================================================
+export const EP3_V27_CENA18_POS_ARQUITETO = [
   {
     speaker: 'O Arquiteto',
-    text: 'Chega de testes, Medeiros. Eles estão cruzando a fenda para o seu mundo agora mesmo. Quero esses quatorze mortos antes do amanhecer.',
-  },
-  {
-    speaker: 'Supremo Tirano Medeiros',
-    text: 'Com prazer.',
+    text: 'Mv agora serve à purga. E os seis restantes são apenas sobreviventes sem lar... mas sobreviventes sem nada a perder exigem cautela.',
   },
 ];
 
-export const EP3_LOGIC_QUESTIONS = [
+export const EP3_V27_CENA19_POS_BOLETO = [
   {
-    prompt: 'ANDREY-LIVRO: "Se todo reflexo do Arquiteto é mais forte que o original, então o original nunca pode vencer. Onde está a falácia?"',
-    options: [
-      { id: 'a', label: 'A premissa confunde força bruta com adaptabilidade (Falsa Premissa)', correct: true },
-      { id: 'b', label: 'Porque livros não têm gravidade', correct: false },
-      { id: 'c', label: 'Porque o número 73 é primo', correct: false },
-    ],
-  },
-  {
-    prompt: 'ANDREY-LIVRO: "O Arquiteto prometeu poupar nosso universo se eliminarmos vocês. Logo, obedecê-lo garante nossa sobrevivência. Refute!"',
-    options: [
-      { id: 'a', label: 'Ele já destruiu outros mundos após usar seus agentes (Indução)', correct: true },
-      { id: 'b', label: 'A promessa é válida porque tem holograma', correct: false },
-      { id: 'c', label: 'Sobrevivência é uma variável booleana falsa', correct: false },
-    ],
-  },
-  {
-    prompt: 'ANDREY-LIVRO: "Se meu livro contém todas as respostas, nenhuma pergunta nova pode existir. Qual o paradoxo?"',
-    options: [
-      { id: 'a', label: 'A própria pergunta "o que há fora do livro?" prova sua incompletude (Gödel)', correct: true },
-      { id: 'b', label: 'Falta tinta azul nas páginas pares', correct: false },
-      { id: 'c', label: 'O livro só funciona em baixa gravidade', correct: false },
-    ],
+    speaker: 'Boleto',
+    text: 'A sétima ponta me jogou direto no Cânion das Teias... e ela tá vibrando igual louca. Aguentem firme, molecada — já tô indo atrás de vocês.',
   },
 ];
 
+export const EP3_V27_CENA20_POS_LIPE = [
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Ressuscitar alguém gasta uma energia absurda... mas no Cânion das Teias eu paro de só dar suporte. O mago entra na linha de frente!',
+  },
+];
+
+// =============================================================================
+// PRESETS DE O VIGIA — EPISÓDIO 3 (A FROTA DO ARQUITETO v2.7)
+// =============================================================================
 export const EP3_VIGIA_PRESETS = {
-  ep3_stealth_tutorial: {
-    title: 'O VIGIA — FURTIVIDADE',
-    pauseAction: true,
-    acceptKeys: ['KeyE', 'Enter', 'ControlLeft', 'ControlRight'],
-    hint: '[E] Começar Infiltração',
-    lines: [
-      'Neste território hostil, o combate direto atrairá reforços. Assuma o controle de Marya [4] para liderar a infiltração:',
-      '• Segure [Ctrl] (ou [S] nas sombras) para agachar (-75% detecção).\n• Observe os cones vermelhos das Patrulhas de Aranhas.\n• Pelas costas de um guarda, aperte [E] p/ Nocaute Silencioso!\n• Com Marya [4], aperte [E] perto de Vigas Elevadas p/ usar o Chicote-Gancho!',
-    ],
-  },
-  ep3_torre_dica: {
-    title: 'O VIGIA — TORRE DO ARQUITETO',
-    pauseAction: false,
-    acceptKeys: ['KeyE', 'Enter', 'Digit3', 'Digit6'],
-    hint: '[3] Jason + [6] Andrey',
-    lines: [
-      'Combine habilidades para cruzar a Torre sem ser cercado:\n• Jason Krueger [3] + [E]: Projeta holograma dançante para atrair guardas!\n• Andrey [6] + [E]: Hackeia terminais rúnicos para abrir portas magnéticas!',
-    ],
-  },
-  ep3_gauntlet_rules: {
-    title: 'O VIGIA — GAUNTLET DE ESPELHOS',
+  ep3_bombardeio: {
+    title: 'O VIGIA — BOMBARDEIO ORBITAL',
     pauseAction: true,
     acceptKeys: ['KeyE', 'Enter'],
-    hint: '[E] Iniciar 1º Duelo',
+    hint: '[E] Sobreviver 45s',
     lines: [
-      'REGRAS DO GAUNTLET 1v1:\n• Poções e Inventário BLOQUEADOS.\n• Troca de personagem DESATIVADA (ordem fixa dos 7 duelos).\n• Chefes Espelho têm 150% HP e +30% Velocidade.\n• Derrota avança para o próximo duelo, afetando a afinidade do aliado!',
+      'A Nave-Mãe do Arquiteto bombardeia o perímetro.\nDesvie das zonas vermelhas de impacto e use a Barreira Jurídica de Andrey [6]+[V] contra estilhaços por 45 segundos.',
+    ],
+  },
+  ep3_porto_defesa: {
+    title: 'O VIGIA — PORTO DIMENSIONAL',
+    pauseAction: false,
+    acceptKeys: ['KeyE', 'Enter'],
+    hint: '[E] Defender o Portal',
+    lines: [
+      'A frequência do portal para o Cânion das Teias está rompida.\nCubra Marcelo Lima derrubando os caças da frota orbital até Lipe chegar.',
+    ],
+  },
+  ep3_duelo_mv: {
+    title: 'O VIGIA — TRAIÇÃO: ACEROLA VS. MV',
+    pauseAction: true,
+    acceptKeys: ['KeyE', 'Enter', 'Space', 'KeyC'],
+    hint: '[E] Iniciar Duelo',
+    lines: [
+      'O Grimório alimenta o canhão de mão de Mv com rajadas sombrias enormes.\nEsquive dos tiros com [C] ou [Espaço] e ataque com a Manopla Flamejante de Acerola durante a janela de 2 segundos de recarga!',
+    ],
+  },
+  ep3_encerramento: {
+    title: 'O VIGIA — CÂNION DAS TEIAS',
+    pauseAction: false,
+    acceptKeys: ['KeyE', 'Enter'],
+    hint: '[E] Concluir Episódio 3',
+    lines: [
+      'Acrelândia desapareceu no vazio branco, mas o grupo atravessou sob a luz de Jason.\nNo Cânion das Teias, Mv comanda a vanguarda do Arquiteto — e velhos aliados ainda respiram.',
     ],
   },
 };
+
+// Compatibilidade preservada com LogicDuelMinigame em Ep3Minigames.js
+export const EP3_LOGIC_QUESTIONS = [
+  {
+    prompt: 'Andrey-Livro afirma: "O Arquiteto elimina variáveis para garantir paz perfeita." Como você refuta?',
+    options: [
+      { id: 'a', label: 'A) Paz sem escolha não é ordem: é estase artificial!', correct: true },
+      { id: 'b', label: 'B) Talvez ele tenha razão, precisamos aceitar o destino.', correct: false },
+      { id: 'c', label: 'C) A força bruta resolve tudo sem precisar de argumentos.', correct: false },
+    ],
+  },
+];

@@ -17,14 +17,20 @@ export const EP2_ZONES = {
   ACRELANDIA_PRACA: 'ep2_praca_central',
   ACRELANDIA_POCO: 'ep2_poco_caverna',
   ACRELANDIA_MERCADO: 'ep2_mercado',
+  ACRELANDIA_ESGOTO: 'ep2_esgoto_mercado',
   ACRELANDIA_CASA_LIMA: 'ep2_casa_lima',
   ACRELANDIA_BAIRRO_NORTE: 'ep2_bairro_norte',
+  ACRELANDIA_DELEGACIA: 'ep2_delegacia',
   ACRELANDIA_HOSPITAL: 'ep2_hospital',
+  ACRELANDIA_ESTACAO: 'ep2_estacao_onibus',
   ACRELANDIA_AVENIDA_SUL: 'ep2_avenida_sul',
+  ACRELANDIA_SUBESTACAO: 'ep2_subestacao',
+  ACRELANDIA_ESCOLA: 'ep2_escola_velha',
   ACRELANDIA_IGREJA: 'ep2_igreja_abrigo',
   ACRELANDIA_PREFEITURA_SAGUAO: 'ep2_prefeitura_saguao',
   ACRELANDIA_PREFEITURA_PORAO: 'ep2_prefeitura_porao',
   ACRELANDIA_PREFEITURA_GALERIA: 'ep2_prefeitura_galeria',
+  ACRELANDIA_TORRE_FORJA: 'ep2_torre_forja',
   ACRELANDIA_PREFEITURA_SALA: 'ep2_prefeitura_sala',
   ACRELANDIA_PRACA_GUERRA: 'ep2_praca_guerra',
 };
@@ -84,8 +90,57 @@ export class AcrelandiaWorldState {
   }
 
   ensureDefaults() {
+    const inheritedAmmo =
+      typeof this.saveState?.STATE_MV_AMMO === 'number' && this.saveState.STATE_MV_AMMO >= 0
+        ? this.saveState.STATE_MV_AMMO
+        : 2;
     const defaults = {
-      prologoConcluido: false,
+      // Variáveis oficiais do Roteiro v2.4 (Ep. 2: Acrelândia em Caos)
+      STATE_MV_AMMO: inheritedAmmo,
+      mv_grimoire_pact: false,
+      mv_corruption_seed: 0,
+      boleto_ally_active: false,
+      medeiros_boss_defeated: false,
+      NEXT_LOCATION: 'Acrelândia',
+
+      // Fluxo das 17 cenas (v2.4) + Expansão Cerco ao Templo + 5 Missões Secundárias
+      cena01PracaAberturaDone: false,
+      cena02BecoLutoDone: false,
+      cena03TelaoSeen: false,
+      cena04CapelaAlvesDone: false,
+      cena05LipePracaDone: false,
+      cena06MercadoBoletoDone: false,
+      cena07GrimorioMvDone: false,
+      cena07PactAmbushDone: false,
+      cena08ResistenciaDone: false,
+      cena09TelhadoCustoDone: false,
+      bairroNorteCleared: false,
+      atrioTemploCleared: false,
+      geradorOesteDone: false,
+      geradorLesteDone: false,
+      antecamaraCleared: false,
+      pactoNotado1Done: false,
+      pactoNotado2Done: false,
+      pactoNotado3Done: false,
+      cena10MedeirosDone: false,
+      cena11FendaSescDone: false,
+      cena12DescansoDone: false,
+      cena13FugaSacrificioDone: false,
+      cena14EstradaFinalDone: false,
+
+      // 10 Missões Secundárias de Acrelândia
+      sideCasaLimaDone: false,
+      sideHospitalDone: false,
+      sideAvenidaSulDone: false,
+      sidePocoDone: false,
+      sideArenaEliteDone: false,
+      sideDelegaciaDone: false,
+      sideEstacaoDone: false,
+      sideSubestacaoDone: false,
+      sideEscolaDone: false,
+      sideEsgotoDone: false,
+
+      prologoConcluido: true,
       pracaIntroSeen: false,
       pracaBotsDone: false,
       seuJoaquimFreed: false,
@@ -134,6 +189,43 @@ export class AcrelandiaWorldState {
         this.data[k] = Array.isArray(v) ? [...v] : v;
       }
     });
+  }
+
+  syncGlobalsToSave() {
+    this.saveState.STATE_MV_AMMO = this.data.STATE_MV_AMMO;
+    this.saveState.mv_grimoire_pact = Boolean(this.data.mv_grimoire_pact);
+    this.saveState.mv_corruption_seed = Number(this.data.mv_corruption_seed || 0);
+    this.saveState.boleto_ally_active = Boolean(this.data.boleto_ally_active);
+    this.saveState.medeiros_boss_defeated = Boolean(this.data.medeiros_boss_defeated);
+    this.saveState.NEXT_LOCATION = this.data.NEXT_LOCATION || 'Acrelândia';
+  }
+
+  setMvAmmo(val) {
+    this.data.STATE_MV_AMMO = Math.max(0, Math.floor(Number(val) || 0));
+    this.syncGlobalsToSave();
+    return this.data.STATE_MV_AMMO;
+  }
+
+  activateGrimoirePact() {
+    this.data.mv_grimoire_pact = true;
+    this.data.mv_corruption_seed = Math.max(1, Number(this.data.mv_corruption_seed || 0));
+    this.syncGlobalsToSave();
+  }
+
+  setCorruptionSeed(val) {
+    this.data.mv_corruption_seed = Math.max(0, Math.min(2, Math.floor(Number(val) || 0)));
+    this.syncGlobalsToSave();
+  }
+
+  setBoletoAllyActive(active) {
+    this.data.boleto_ally_active = Boolean(active);
+    this.syncGlobalsToSave();
+  }
+
+  markMedeirosDefeated() {
+    this.data.medeiros_boss_defeated = true;
+    this.data.cena10MedeirosDone = true;
+    this.syncGlobalsToSave();
   }
 
   // ===== Zonas & Setores =====
@@ -220,21 +312,42 @@ export class AcrelandiaWorldState {
     }
   }
 
-  // ===== Resumo para HUD / Menu =====
+  getGeneratorsDone() {
+    return (this.data.geradorOesteDone ? 1 : 0) + (this.data.geradorLesteDone ? 1 : 0);
+  }
+
+  getSideQuestsDone() {
+    return [
+      this.data.sideCasaLimaDone,
+      this.data.sideHospitalDone,
+      this.data.sideAvenidaSulDone,
+      this.data.sidePocoDone,
+      this.data.sideArenaEliteDone,
+      this.data.sideDelegaciaDone,
+      this.data.sideEstacaoDone,
+      this.data.sideSubestacaoDone,
+      this.data.sideEscolaDone,
+      this.data.sideEsgotoDone,
+    ].filter(Boolean).length;
+  }
+
+  // ===== Resumo para HUD / Menu (Episódio 2 v2.4 Super Expandido — 17 Cenas + 10 Side Quests) =====
   getObjectiveSummary() {
-    if (!this.data.prologoConcluido) return 'Prólogo: Fuga do Colapso do Sesc';
-    if (!this.data.pracaBotsDone) return 'Cap. 1: Elimine os 6 Bots na Praça Central';
-    if (!this.data.boletoFreed) return 'Cap. 2: Invada a Prefeitura e liberte Boleto no Subsolo';
-    if (!this.data.prefeitoDefeated) return 'Cap. 2: Purifique o Prefeito Corrompido';
-    if (!this.data.cofreCodigoEncontrado) return 'Cap. 2: Ache o papel c/ o código do cofre (Galeria Oeste)';
-    if (!this.data.cofreDone) return 'Cap. 2: Abra o Cofre do Prefeito (13-7-1)';
-    if (!this.hasAllCrystals()) {
-      return `Reúna os Cristais do Escudo (${this.getCrystalsCount()}/3) e volte ao Coreto`;
+    if (!this.data.cena02BecoLutoDone) return 'Abertura: Praça do Caos e Beco Escuro';
+    if (!this.data.cena04CapelaAlvesDone) return 'Cap. 1: Cruze a Praça até a Capela em Ruínas (Leste)';
+    if (!this.data.cena05LipePracaDone) return 'Cap. 1: Volte à Praça Central (Estátua de Medeiros)';
+    if (!this.data.cena06MercadoBoletoDone) return 'Cap. 2: Desça ao Mercado Negro (Oeste) e liberte Boleto';
+    if (!this.data.cena07GrimorioMvDone) return 'Cap. 2: Alcova do Mercado Negro — O Grimório de Mv';
+    if (!this.data.cena08ResistenciaDone) return 'Cap. 2: Fale com Boleto no Esconderijo da Resistência';
+    if (!this.data.cena09TelhadoCustoDone) return 'Cap. 3: Suba ao Telhado do Mercado Negro';
+    if (!this.data.bairroNorteCleared) return 'Cap. 3: Invada o Bairro Norte (Norte da Praça)';
+    if (!this.data.atrioTemploCleared) return 'Cap. 3: Entre no Átrio do Templo-Pirâmide (Norte)';
+    if (this.getGeneratorsDone() < 2) {
+      return `Cap. 3: Destrua os 2 Geradores da Forja (${this.getGeneratorsDone()}/2 — Oeste/Leste)`;
     }
-    if (!this.data.cap3Started) return 'Cap. 3: Ative o Coreto na Praça Central';
-    if (!this.data.escudoAtivado) return 'Cap. 3: Instale os 3 Cristais no Coreto';
-    if (!this.data.transmissoresDone) return 'Cap. 3: Destrua os 4 Transmissores (60s)!';
-    if (!this.data.vexDefeated) return 'Cap. 3: Derrote o General Vex!';
-    return 'Episódio 2 Concluído — Rumo a Santina!';
+    if (!this.data.antecamaraCleared) return 'Cap. 3: Antecâmara da Forja (Norte do Átrio) — Guardião!';
+    if (!this.data.medeiros_boss_defeated) return 'Cap. 3: Salão do Trono (Norte) — Medeiros (1850 HP)!';
+    if (!this.data.cena13FugaSacrificioDone) return 'Clímax: Escape do Templo-Pirâmide em colapso!';
+    return 'Ep. 2 Concluído — Próximo destino: Cânion das Teias!';
   }
 }

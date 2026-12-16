@@ -18,6 +18,8 @@ import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
 import { BaseCharacter } from './BaseCharacter.js';
+import { syncEntityDepth } from '../rendering/RenderLayers.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
 
 export class PlayerVitor extends BaseCharacter {
   constructor(scene, x, y, characterData, initialState = {}) {
@@ -118,7 +120,7 @@ export class PlayerVitor extends BaseCharacter {
 
   update(time, keys, enemies = [], projectiles = [], mapData = null, onCombatAction = null) {
     if (!this.sprite.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
 
     // Atualiza expiração do clone de Ilusões Sombrias
     if (this.illusionClone?.active && time >= this.illusionClone.until) {
@@ -595,7 +597,7 @@ export class PlayerVitor extends BaseCharacter {
     this.gainUltimate(14);
     AudioSystem.playHit(this.scene);
     this.showFloatingTag(`-${finalDmg}`, PALETTE.BRIGHT_RED);
-    this.scene.cameras.main.shake(110, 0.006);
+    triggerCombatImpact(this.scene, 'hurt');
     GamepadSystem.rumble(0.65, 130);
 
     this.sprite.setTint(PALETTE.BRIGHT_RED);

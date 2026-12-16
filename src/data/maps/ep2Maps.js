@@ -44,7 +44,7 @@ export const EP2_MAPS = {
   ep2_sesc_patio: {
     id: 'ep2_sesc_patio',
     title: 'Prólogo — Sesc: Pátio em Colapso',
-    tint: 0xc9b8e0,
+    tint: 0xc4a2e6,
     grid: parseEp2([
       'WWWWWWWWWEEEEWWWWWWWWWWW',
       'Wssssssss====ssssssssssW',
@@ -67,11 +67,11 @@ export const EP2_MAPS = {
     interactables: [],
   },
 
-  // ===== CAPÍTULO 1: ACRELÂNDIA — PRAÇA CENTRAL (HUB) =====
+  // ===== CAPÍTULO 1: ACRELÂNDIA — PRAÇA DO CAOS (HUB + FURTIVIDADE + LIPE) =====
   ep2_praca_central: {
     id: 'ep2_praca_central',
-    title: 'Acrelândia — Praça Central',
-    tint: 0xaac4de,
+    title: 'Acrelândia — Praça do Caos',
+    tint: 0xc8bba8,
     grid: parseEp2([
       'WWWWWWWWWEEEEWWWWWWWWWWW',
       'Wpppppppp====ppppppppppW',
@@ -88,32 +88,32 @@ export const EP2_MAPS = {
       'WWWWWWWWWEEEEWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 184, y: 30, text: '^ BAIRRO NORTE / PREFEITURA' },
-      { x: 52, y: 74, text: '< MERCADO' },
-      { x: 326, y: 74, text: 'HOSPITAL >' },
-      { x: 184, y: 184, text: 'v AVENIDA SUL (TORRE)' },
-      { x: 324, y: 136, text: 'IGREJA VELHA' },
+      { x: 184, y: 24, text: '^ BAIRRO NORTE / TEMPLO' },
+      { x: 56, y: 74, text: '< MERCADO NEGRO' },
+      { x: 318, y: 74, text: 'HOSPITAL (SEC.) >' },
+      { x: 318, y: 136, text: 'CAPELA EM RUÍNAS >' },
+      { x: 184, y: 176, text: 'v AVENIDA SUL (SEC.)' },
     ],
     entrances: [
-      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 148, targetFacing: 'up', label: 'Bairro Norte & Prefeitura' },
-      { x: 0, y: 76, w: 24, h: 56, dir: 'left', targetMap: 'ep2_mercado', targetX: 332, targetY: 100, targetFacing: 'left', label: 'Mercado Municipal' },
-      { x: 360, y: 76, w: 24, h: 56, dir: 'right', targetMap: 'ep2_hospital', targetX: 44, targetY: 84, targetFacing: 'right', label: 'Hospital Regional' },
-      { x: 140, y: 184, w: 76, h: 24, dir: 'down', targetMap: 'ep2_avenida_sul', targetX: 184, targetY: 42, targetFacing: 'down', label: 'Avenida Comercial Sul' },
-      { x: 332, y: 142, w: 40, h: 34, dir: 'right', targetMap: 'ep2_igreja_abrigo', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Igreja Velha (Abrigo)' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 142, targetFacing: 'up', label: 'Bairro Norte & Templo-Pirâmide' },
+      { x: 0, y: 76, w: 24, h: 56, dir: 'left', targetMap: 'ep2_mercado', targetX: 332, targetY: 100, targetFacing: 'left', label: 'Mercado Negro Subterrâneo' },
+      { x: 358, y: 76, w: 26, h: 56, dir: 'right', targetMap: 'ep2_hospital', targetX: 46, targetY: 74, targetFacing: 'right', label: 'Hospital Regional (Missão Sec. 2)' },
+      { x: 332, y: 142, w: 40, h: 34, dir: 'right', targetMap: 'ep2_igreja_abrigo', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Capela em Ruínas' },
+      { x: 140, y: 184, w: 76, h: 24, dir: 'down', targetMap: 'ep2_avenida_sul', targetX: 184, targetY: 42, targetFacing: 'down', label: 'Avenida Sul (Missão Sec. 3)' },
     ],
     interactables: [
-      { id: 'praca_poco', type: 'poco_entrada', frame: 9, x: 184, y: 138, prompt: '[E] Desenhar Corda (Dz) — Poço dos Desejos' },
-      { id: 'civil_praca_1', type: 'civil', x: 104, y: 60, prompt: '[E] Libertar Civil (Seu Joaquim)', isJoaquim: true },
-      { id: 'civil_praca_2', type: 'civil', x: 264, y: 60, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'civil_praca_3', type: 'civil', x: 104, y: 156, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'praca_cap3_trigger', type: 'cap3_trigger', frame: 10, x: 184, y: 78, prompt: '[E] Coreto — Iniciar Batalha Final (Cap. 3)' },
+      { id: 'praca_telao_medeiros', type: 'telao_medeiros', frame: 8, x: 184, y: 128, prompt: '[E] Observar Telão de Medeiros' },
+      { id: 'praca_estatua_medeiros', type: 'estatua_medeiros', frame: 10, x: 184, y: 78, prompt: '[E] Estátua de Medeiros' },
+      { id: 'praca_quadro_missoes', type: 'quadro_missoes', frame: 6, x: 134, y: 66, prompt: '[E] Quadro de Missões da Cidade (10 Secundárias)' },
+      { id: 'praca_poco', type: 'side4_poco_enter', frame: 9, x: 104, y: 148, prompt: '[E] Descer ao Poço dos Desejos (Missão Sec. 4)' },
+      { id: 'praca_arena_elite', type: 'side5_arena_enter', frame: 10, x: 266, y: 112, prompt: '[E] Arena de Elite — 3 Ondas (Missão Sec. 5)' },
     ],
   },
 
-  // ===== IGREJA VELHA (ABRIGO DOS CIVIS) =====
+  // ===== CAPELA EM RUÍNAS (CENA 04 — ALVES VS DEMÔNIO DA DÚVIDA) =====
   ep2_igreja_abrigo: {
     id: 'ep2_igreja_abrigo',
-    title: 'Acrelândia — Igreja Velha (Abrigo)',
+    title: 'Acrelândia — Capela em Ruínas',
     tint: 0xdccaa8,
     grid: parseEp2([
       '########################',
@@ -127,19 +127,19 @@ export const EP2_MAPS = {
       '#_________==___________#',
       '#########EEEE###########',
     ]),
-    signs: [{ x: 192, y: 28, text: 'ABRIGO DOS SOBREVIVENTES' }],
+    signs: [{ x: 192, y: 28, text: 'CAPELA EM RUÍNAS' }],
     entrances: [
-      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_praca_central', targetX: 306, targetY: 158, targetFacing: 'left', label: 'Sair para Praça Central' },
+      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_praca_central', targetX: 306, targetY: 158, targetFacing: 'left', label: 'Sair para Praça do Caos' },
     ],
     interactables: [
-      { id: 'igreja_joaquim', type: 'heal_shelter', frame: 4, x: 192, y: 58, prompt: '[E] Falar com Seu Joaquim (Curar Esquadrão)' },
+      { id: 'capela_altar_fe', type: 'capela_duelo_alves', frame: 4, x: 192, y: 58, prompt: '[E] Altar da Capela (Provação de Fé)' },
     ],
   },
 
-  // ===== POÇO DOS DESEJOS (CAVERNA SUBTERRÂNEA — MISSÃO SECUNDÁRIA 1) =====
+  // ===== POÇO DOS DESEJOS (CAVERNA SUBTERRÂNEA — MISSÃO SECUNDÁRIA 4) =====
   ep2_poco_caverna: {
     id: 'ep2_poco_caverna',
-    title: 'Poço dos Desejos — Caverna',
+    title: 'Missão Sec. 4 — Poço dos Desejos',
     tint: 0x7aa4d6,
     grid: parseEp2([
       '#########EEEE###########',
@@ -155,20 +155,18 @@ export const EP2_MAPS = {
     ]),
     signs: [{ x: 192, y: 126, text: 'INSCRIÇÃO ANTIGA' }],
     entrances: [
-      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_praca_central', targetX: 184, targetY: 162, targetFacing: 'down', label: 'Subir para a Praça' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_praca_central', targetX: 104, targetY: 162, targetFacing: 'down', label: 'Subir para a Praça' },
     ],
     interactables: [
-      { id: 'poco_cristal_1', type: 'cristal_1', frame: 5, x: 192, y: 102, prompt: '[E] Examinar Inscrição & 1º Cristal' },
-      { id: 'civil_poco_1', type: 'civil', x: 76, y: 80, prompt: '[E] Libertar Civil (Explorador)' },
-      { id: 'civil_poco_2', type: 'civil', x: 300, y: 80, prompt: '[E] Libertar Civil (Explorador)' },
+      { id: 'poco_inscricao_fe', type: 'side4_poco_altar', frame: 5, x: 192, y: 102, prompt: '[E] Examinar Inscrição Antiga (Bênção de Alves)' },
     ],
   },
 
-  // ===== MERCADO MUNICIPAL (MISSÃO SECUNDÁRIA 2) =====
+  // ===== CAPÍTULO 2: MERCADO NEGRO SUBTERRÂNEO (BOLETO, GRIMÓRIO, RESISTÊNCIA & TELHADO) =====
   ep2_mercado: {
     id: 'ep2_mercado',
-    title: 'Acrelândia — Mercado Municipal',
-    tint: 0xb8c0d4,
+    title: 'Cap. 2 — Mercado Negro Subterrâneo',
+    tint: 0x8c8fa8,
     grid: parseEp2([
       'WWWWWWWWWWWWWWWWWWWWWWWW',
       'W______________________W',
@@ -180,32 +178,39 @@ export const EP2_MAPS = {
       'W______________________W',
       'W______________________W',
       'W______________________W',
-      'W______________________W',
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
+      'W________====__________W',
+      'WWWWWWWWWEEEEWWWWWWWWWWW',
     ]),
-    signs: [{ x: 184, y: 22, text: 'MERCADO MUNICIPAL' }],
+    signs: [
+      { x: 184, y: 22, text: 'MERCADO NEGRO SUBTERRÂNEO' },
+      { x: 82, y: 40, text: 'CELA / RESISTÊNCIA' },
+      { x: 76, y: 134, text: 'ALCOVA DO GRIMÓRIO' },
+      { x: 268, y: 40, text: 'ACESSO AO TELHADO ^' },
+      { x: 184, y: 162, text: 'v TÚNEIS / ESGOTO (SEC. 10)' },
+    ],
     entrances: [
-      { x: 358, y: 60, w: 26, h: 56, dir: 'right', targetMap: 'ep2_praca_central', targetX: 44, targetY: 100, targetFacing: 'right', label: 'Praça Central' },
+      { x: 358, y: 60, w: 26, h: 56, dir: 'right', targetMap: 'ep2_praca_central', targetX: 44, targetY: 100, targetFacing: 'right', label: 'Praça do Caos' },
+      { x: 140, y: 168, w: 76, h: 24, dir: 'down', targetMap: 'ep2_esgoto_mercado', targetX: 184, targetY: 42, targetFacing: 'down', label: 'Túneis de Contrabando (Missão Sec. 10)' },
     ],
     interactables: [
-      { id: 'mercado_suprimentos', type: 'mercado_reward', frame: 3, x: 64, y: 144, prompt: '[E] Suprimentos (+3 Poções + Defesa Acerola)' },
-      { id: 'civil_mercado_1', type: 'civil', x: 64, y: 42, prompt: '[E] Libertar Civil (Feirante)' },
-      { id: 'civil_mercado_2', type: 'civil', x: 184, y: 42, prompt: '[E] Libertar Civil (Feirante)' },
-      { id: 'civil_mercado_3', type: 'civil', x: 296, y: 152, prompt: '[E] Libertar Civil (Cliente)' },
+      { id: 'mercado_tranca_hack', type: 'mercado_hack_boleto', frame: 8, x: 138, y: 64, prompt: '[E] Tranca Magnética (Acerola Hack / Combate)' },
+      { id: 'mercado_boleto_cela', type: 'mercado_boleto', frame: 4, x: 84, y: 64, prompt: '[E] Falar com Boleto' },
+      { id: 'mercado_grimorio', type: 'mercado_grimorio_mv', frame: 5, x: 74, y: 152, prompt: '[E] Alcova — Examinar Grimório Sombrio (Mv)' },
+      { id: 'mercado_telhado', type: 'mercado_telhado_cena09', frame: 10, x: 268, y: 54, prompt: '[E] Subir ao Telhado do Mercado (Cap. 3)' },
     ],
   },
 
-  // ===== BAIRRO RESIDENCIAL NORTE (CASA DO DZ & ACESSO À PREFEITURA) =====
+  // ===== BAIRRO RESIDENCIAL NORTE (CASA DO LIMA, DELEGACIA & CERCO AO TEMPLO-PIRÂMIDE) =====
   ep2_bairro_norte: {
     id: 'ep2_bairro_norte',
-    title: 'Acrelândia — Bairro Residencial Norte',
-    tint: 0xaec2da,
+    title: 'Cap. 3 — Bairro Norte (Cerco ao Templo)',
+    tint: 0xbfb4a6,
     grid: parseEp2([
       'WWWWWWWWWEEEEWWWWWWWWWWW',
       'Wpppppppp====ppppppppppW',
       'WWRRRRRWpp==ppWRRRRRWWpW',
       'WWwWWwWWpp==ppWWwWWwWWpW',
-      'WWWDDWWWpp==ppWWWWWWWWpW',
+      'WWWDDWWWpp==ppWWWDDWWWpW',
       'Wppppppppp==pppppppppppW',
       'Wpp..ppppp==ppppp..ppppW',
       'Wppppppppp==pppppppppppW',
@@ -215,23 +220,25 @@ export const EP2_MAPS = {
       'WWWWWWWWWEEEEWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 184, y: 22, text: '^ PREFEITURA MUNICIPAL' },
-      { x: 68, y: 84, text: 'FAMÍLIA DO DZ' },
+      { x: 184, y: 22, text: '^ TEMPLO-PIRÂMIDE (ÁTRIO)' },
+      { x: 68, y: 84, text: 'CASA DO LIMA (SEC. 1)' },
+      { x: 294, y: 84, text: 'DELEGACIA (SEC. 6)' },
     ],
     entrances: [
-      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Prefeitura Municipal' },
-      { x: 140, y: 168, w: 76, h: 24, dir: 'down', targetMap: 'ep2_praca_central', targetX: 184, targetY: 44, targetFacing: 'down', label: 'Praça Central' },
-      { x: 44, y: 60, w: 40, h: 26, dir: 'up', targetMap: 'ep2_casa_lima', targetX: 184, targetY: 112, targetFacing: 'up', label: 'Casa do Dz' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Templo-Pirâmide — Átrio' },
+      { x: 140, y: 168, w: 76, h: 24, dir: 'down', targetMap: 'ep2_praca_central', targetX: 184, targetY: 42, targetFacing: 'down', label: 'Praça do Caos' },
+      { x: 44, y: 60, w: 40, h: 26, dir: 'up', targetMap: 'ep2_casa_lima', targetX: 184, targetY: 112, targetFacing: 'up', label: 'Casa da Variante do Lima' },
+      { x: 268, y: 60, w: 42, h: 26, dir: 'up', targetMap: 'ep2_delegacia', targetX: 184, targetY: 112, targetFacing: 'up', label: 'Delegacia de Acrelândia (Missão Sec. 6)' },
     ],
     interactables: [
-      { id: 'bairro_placa_lima', type: 'lore', frame: 6, x: 112, y: 98, prompt: '[E] Caixa de Correio', text: 'Caixa de correio: "Família do Dz — Rua das Cinzas, 42". A porta da casa está entreaberta.' },
+      { id: 'bairro_placa_lima', type: 'lore', frame: 6, x: 112, y: 98, prompt: '[E] Caixa de Correio', text: 'Caixa de correio: "Família Lima — Rua das Cinzas, 42". A porta da casa está entreaberta.' },
     ],
   },
 
-  // ===== INTERIOR DA CASA DO DZ (MISSÃO SECUNDÁRIA 3) =====
+  // ===== INTERIOR DA CASA DO LIMA (MISSÃO SECUNDÁRIA 1) =====
   ep2_casa_lima: {
     id: 'ep2_casa_lima',
-    title: 'Bairro Norte — Casa da Família do Dz',
+    title: 'Missão Sec. 1 — Casa da Variante do Lima',
     tint: 0x9ab0ca,
     grid: parseEp2([
       '########################',
@@ -244,27 +251,27 @@ export const EP2_MAPS = {
       '#_________==___________#',
       '#########EEEE###########',
     ]),
-    signs: [{ x: 192, y: 26, text: 'QUARTO DO DZ (VARIANTE)' }],
+    signs: [{ x: 192, y: 26, text: 'QUARTO DO LIMA (VARIANTE)' }],
     entrances: [
       { x: 140, y: 120, w: 76, h: 24, dir: 'down', targetMap: 'ep2_bairro_norte', targetX: 64, targetY: 102, targetFacing: 'down', label: 'Sair para Bairro Norte' },
     ],
     interactables: [
-      { id: 'casa_lima_diario', type: 'lima_diario', frame: 7, x: 192, y: 52, prompt: '[E] Ler Diário da Variante do Dz' },
+      { id: 'casa_lima_caderno', type: 'side1_casa_lima_diario', frame: 7, x: 192, y: 52, prompt: '[E] Examinar Caderno Rasgado (Upgrade Lima)' },
     ],
   },
 
-  // ===== HOSPITAL REGIONAL & FARMÁCIA =====
+  // ===== HOSPITAL REGIONAL & FARMÁCIA (MISSÃO SECUNDÁRIA 2 + SAÍDA RODOVIÁRIA) =====
   ep2_hospital: {
     id: 'ep2_hospital',
-    title: 'Acrelândia — Hospital Regional',
+    title: 'Missão Sec. 2 — Hospital Regional',
     tint: 0xb6cce0,
     grid: parseEp2([
       'WWWWWWWWWWWWWWWWWWWWWWWW',
       'W______________________W',
       'W______________________W',
-      'E=_____________________W',
-      'E=_____________________W',
-      'E=_____________________W',
+      'E=____________________=E',
+      'E=____________________=E',
+      'E=____________________=E',
       'W______________________W',
       'W______________________W',
       'W______________________W',
@@ -272,48 +279,54 @@ export const EP2_MAPS = {
     ]),
     signs: [
       { x: 184, y: 22, text: 'HOSPITAL REGIONAL' },
+      { x: 312, y: 74, text: 'RODOVIÁRIA (SEC. 7) >' },
     ],
     entrances: [
-      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_praca_central', targetX: 332, targetY: 100, targetFacing: 'left', label: 'Praça Central' },
+      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_praca_central', targetX: 332, targetY: 96, targetFacing: 'left', label: 'Praça do Caos' },
+      { x: 358, y: 46, w: 26, h: 56, dir: 'right', targetMap: 'ep2_estacao_onibus', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Rodoviária / Estação (Missão Sec. 7)' },
     ],
     interactables: [
-      { id: 'hospital_farmacia', type: 'hospital_potions', frame: 3, x: 184, y: 64, prompt: '[E] Farmácia & Gerador (+3 Poções + Upgrade Marya)' },
-      { id: 'civil_hosp_1', type: 'civil', x: 96, y: 114, prompt: '[E] Libertar Civil (Médico)' },
-      { id: 'civil_hosp_2', type: 'civil', x: 284, y: 114, prompt: '[E] Libertar Civil (Enfermeira)' },
+      { id: 'hospital_capacitor', type: 'side2_hospital_reward', frame: 3, x: 184, y: 64, prompt: '[E] Capacitor & Farmácia (+3 Poções + Upgrade Marya)' },
     ],
   },
 
-  // ===== AVENIDA COMERCIAL SUL (3º CRISTAL + 4º DOCUMENTO) =====
+  // ===== AVENIDA COMERCIAL SUL (MISSÃO SEC. 3 + ESCOLA OESTE + SUBESTAÇÃO LESTE) =====
   ep2_avenida_sul: {
     id: 'ep2_avenida_sul',
-    title: 'Acrelândia — Avenida Comercial Sul',
-    tint: 0xaabed6,
+    title: 'Missão Sec. 3 — Avenida Sul (Sabotagem)',
+    tint: 0xc2b29e,
     grid: parseEp2([
       'WWWWWWWWWEEEEWWWWWWWWWWW',
       'Wpppppppp====ppppppppppW',
       'Wpppppppp====ppppppppppW',
       'Wpppppppp====ppppppppppW',
-      'Wssssssss====ssssssssssW',
-      'Wssssssss====ssssssssssW',
+      'E=sssssss====sssssssss=E',
+      'E=sssssss====sssssssss=E',
       'Wpppppppp====ppppppppppW',
       'Wpp..pppp====pppp..ppppW',
       'WppppppppppppppppppppppW',
       'WWWWWWWWWWWWWWWWWWWWWWWW',
     ]),
-    signs: [{ x: 184, y: 132, text: 'PRAÇA DA TORRE' }],
+    signs: [
+      { x: 184, y: 132, text: 'TORRE DE TRANSMISSÃO SUL' },
+      { x: 64, y: 72, text: '< ESCOLA (SEC. 9)' },
+      { x: 310, y: 72, text: 'SUBESTAÇÃO (SEC. 8) >' },
+    ],
     entrances: [
-      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_praca_central', targetX: 184, targetY: 162, targetFacing: 'up', label: 'Praça Central' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_praca_central', targetX: 184, targetY: 162, targetFacing: 'up', label: 'Praça do Caos' },
+      { x: 0, y: 58, w: 24, h: 42, dir: 'left', targetMap: 'ep2_escola_velha', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Escola Abandonada (Missão Sec. 9)' },
+      { x: 358, y: 58, w: 26, h: 42, dir: 'right', targetMap: 'ep2_subestacao', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Subestação Elétrica (Missão Sec. 8)' },
     ],
     interactables: [
-      { id: 'avenida_professora', type: 'professora_quest', frame: 5, x: 184, y: 100, prompt: '[E] Falar com Professora Clara (3º Cristal + Doc. 4)' },
+      { id: 'avenida_clara', type: 'side3_avenida_clara', frame: 5, x: 184, y: 100, prompt: '[E] Falar com Professora Clara (Sabotagem 55s)' },
     ],
   },
 
-  // ===== CAPÍTULO 2: PREFEITURA MUNICIPAL — SAGUÃO =====
+  // ===== CAPÍTULO 3: TEMPLO-PIRÂMIDE — ÁTRIO (2 ONDAS + ACESSO AOS 2 GERADORES & ANTECÂMARA) =====
   ep2_prefeitura_saguao: {
     id: 'ep2_prefeitura_saguao',
-    title: 'Cap. 2 — Prefeitura: Saguão',
-    tint: 0xbcc4dc,
+    title: 'Cap. 3 — Templo-Pirâmide: Átrio',
+    tint: 0xa898b0,
     grid: parseEp2([
       '#########EEEE###########',
       '#________====__________#',
@@ -327,29 +340,24 @@ export const EP2_MAPS = {
       '#########EEEE###########',
     ]),
     signs: [
-      { x: 184, y: 22, text: '^ SALA DO PREFEITO' },
-      { x: 52, y: 58, text: '< GALERIA' },
-      { x: 326, y: 58, text: 'PORÃO (CELA) >' },
+      { x: 184, y: 22, text: '^ ANTECÂMARA / TRONO' },
+      { x: 64, y: 58, text: '< GERADOR OESTE' },
+      { x: 312, y: 58, text: 'GERADOR LESTE >' },
     ],
     entrances: [
-      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_prefeitura_sala', targetX: 184, targetY: 118, targetFacing: 'up', label: 'Sala do Prefeito' },
-      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_prefeitura_galeria', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Galeria Oeste' },
-      { x: 358, y: 46, w: 26, h: 56, dir: 'right', targetMap: 'ep2_prefeitura_porao', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Subsolo / Porão' },
-      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 44, targetFacing: 'down', label: 'Bairro Norte' },
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_torre_forja', targetX: 184, targetY: 132, targetFacing: 'up', label: 'Antecâmara da Forja' },
+      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_prefeitura_galeria', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Gerador da Forja Oeste' },
+      { x: 358, y: 46, w: 26, h: 56, dir: 'right', targetMap: 'ep2_prefeitura_porao', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Gerador da Forja Leste' },
+      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_bairro_norte', targetX: 184, targetY: 42, targetFacing: 'down', label: 'Bairro Norte' },
     ],
-    interactables: [
-      { id: 'civil_pref_1', type: 'civil', x: 76, y: 36, prompt: '[E] Libertar Civil (Funcionário)' },
-      { id: 'civil_pref_2', type: 'civil', x: 296, y: 36, prompt: '[E] Libertar Civil (Funcionária)' },
-      { id: 'civil_pref_3', type: 'civil', x: 76, y: 124, prompt: '[E] Libertar Civil (Arquivista)' },
-      { id: 'civil_pref_4', type: 'civil', x: 296, y: 124, prompt: '[E] Libertar Civil (Segurança)' },
-    ],
+    interactables: [],
   },
 
-  // ===== PREFEITURA — SUBSOLO / CELA DE BOLETO =====
+  // ===== TEMPLO-PIRÂMIDE — ALA LESTE (GERADOR DA FORJA LESTE) =====
   ep2_prefeitura_porao: {
     id: 'ep2_prefeitura_porao',
-    title: 'Cap. 2 — Prefeitura: Porão',
-    tint: 0x868ea8,
+    title: 'Templo-Pirâmide — Gerador Leste',
+    tint: 0x9c828c,
     grid: parseEp2([
       '########################',
       '#______________________#',
@@ -361,22 +369,20 @@ export const EP2_MAPS = {
       '#______________________#',
       '########################',
     ]),
-    signs: [{ x: 236, y: 28, text: 'CELA ENERGÉTICA' }],
+    signs: [{ x: 248, y: 28, text: 'GERADOR DA FORJA LESTE' }],
     entrances: [
-      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_prefeitura_saguao', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Saguão da Prefeitura' },
+      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_prefeitura_saguao', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Átrio do Templo' },
     ],
     interactables: [
-      { id: 'porao_painel_andrey', type: 'boleto_panel_andrey', frame: 8, x: 176, y: 46, prompt: '[E] Hackear Painel (Andrey [6])' },
-      { id: 'porao_carga_marya', type: 'boleto_charge_marya', frame: 5, x: 176, y: 106, prompt: '[E] Absorver Carga Elétrica (Marya [4])' },
-      { id: 'porao_boleto_cela', type: 'boleto_rescue', frame: 4, x: 224, y: 76, prompt: '[E] Falar com o Prisioneiro (Boleto)' },
+      { id: 'gerador_forja_leste', type: 'gerador_forja_leste', frame: 8, x: 296, y: 74, prompt: '[E] Destruir Gerador da Forja Leste' },
     ],
   },
 
-  // ===== PREFEITURA — GALERIA OESTE (MISSÃO SECUNDÁRIA 6 — 2º CRISTAL) =====
+  // ===== TEMPLO-PIRÂMIDE — ALA OESTE (GERADOR DA FORJA OESTE) =====
   ep2_prefeitura_galeria: {
     id: 'ep2_prefeitura_galeria',
-    title: 'Cap. 2 — Galeria Oeste',
-    tint: 0xa49ec8,
+    title: 'Templo-Pirâmide — Gerador Oeste',
+    tint: 0xa288a8,
     grid: parseEp2([
       '########################',
       '#______________________#',
@@ -388,21 +394,20 @@ export const EP2_MAPS = {
       '#______________________#',
       '########################',
     ]),
-    signs: [{ x: 84, y: 34, text: 'RETRATO ANTIGO' }],
+    signs: [{ x: 120, y: 28, text: 'GERADOR DA FORJA OESTE' }],
     entrances: [
-      { x: 354, y: 46, w: 30, h: 56, dir: 'right', targetMap: 'ep2_prefeitura_saguao', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Saguão da Prefeitura' },
+      { x: 354, y: 46, w: 30, h: 56, dir: 'right', targetMap: 'ep2_prefeitura_saguao', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Átrio do Templo' },
     ],
     interactables: [
-      { id: 'galeria_simbolo', type: 'galeria_cristal2', frame: 5, x: 64, y: 74, prompt: '[E] Tocar Símbolo Oculto (2º Cristal)' },
-      { id: 'galeria_papel_codigo', type: 'papel_codigo_cofre', frame: 7, x: 184, y: 44, prompt: '[E] Pegar Papel Amassado (Código do Cofre)' },
+      { id: 'gerador_forja_oeste', type: 'gerador_forja_oeste', frame: 8, x: 76, y: 74, prompt: '[E] Destruir Gerador da Forja Oeste' },
     ],
   },
 
-  // ===== PREFEITURA — SALA DO PREFEITO (MINI-CHEFE + COFRE 13-7-1) =====
+  // ===== CAPÍTULO 3: TEMPLO-PIRÂMIDE — SALÃO DO TRONO (CHEFE MEDEIROS — 3 FASES) =====
   ep2_prefeitura_sala: {
     id: 'ep2_prefeitura_sala',
-    title: 'Cap. 2 — Sala do Prefeito',
-    tint: 0xb298c8,
+    title: 'Cap. 3 — Templo-Pirâmide (Salão do Trono)',
+    tint: 0xb87c96,
     grid: parseEp2([
       '########################',
       '#______________________#',
@@ -415,23 +420,17 @@ export const EP2_MAPS = {
       '#________====__________#',
       '#########EEEE###########',
     ]),
-    signs: [{ x: 184, y: 20, text: 'COFRE DO PREFEITO' }],
+    signs: [{ x: 184, y: 20, text: 'TRONO DE MEDEIROS' }],
     entrances: [
-      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 44, targetFacing: 'down', label: 'Saguão da Prefeitura' },
+      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_torre_forja', targetX: 184, targetY: 42, targetFacing: 'down', label: 'Voltar à Antecâmara da Forja' },
     ],
-    interactables: [
-      { id: 'prefeito_cofre', type: 'cofre_prefeito', frame: 7, x: 184, y: 42, prompt: '[E] Examinar Cofre do Prefeito' },
-      { id: 'civil_sala_1', type: 'civil', x: 60, y: 44, prompt: '[E] Libertar Civil (Secretária)' },
-      { id: 'civil_sala_2', type: 'civil', x: 312, y: 44, prompt: '[E] Libertar Civil (Assessor)' },
-      { id: 'civil_sala_3', type: 'civil', x: 60, y: 112, prompt: '[E] Libertar Civil (Vereador)' },
-      { id: 'civil_sala_4', type: 'civil', x: 312, y: 112, prompt: '[E] Libertar Civil (Vereadora)' },
-    ],
+    interactables: [],
   },
 
-  // ===== CAPÍTULO 3: PRAÇA CENTRAL — ZONA DE GUERRA (GENERAL VEX) =====
+  // ===== MISSÃO SECUNDÁRIA 5: ARENA DE ELITE (3 ONDAS CONSECUTIVAS) =====
   ep2_praca_guerra: {
     id: 'ep2_praca_guerra',
-    title: 'Cap. 3 — Praça Central (Zona de Guerra)',
+    title: 'Missão Sec. 5 — Arena de Elite (3 Ondas)',
     tint: 0xd87a7a,
     grid: parseEp2([
       'WWWWWWWWWXXXXWWWWWWWWWWW',
@@ -446,22 +445,170 @@ export const EP2_MAPS = {
       'Wpppppppp====ppppppppppW',
       'Wpppppppp====ppppppppppW',
       'Wpppppppp====ppppppppppW',
-      'WWWWWWWWWWWWWWWWWWWWWWWW',
+      'WWWWWWWWWEEEEWWWWWWWWWWW',
     ]),
     signs: [
-      { x: 184, y: 18, text: 'FENDA DO SESC' },
-      { x: 184, y: 80, text: 'CORETO — ESCUDO' },
+      { x: 184, y: 20, text: 'ARENA DA GUARDA DE ELITE' },
     ],
-    entrances: [],
+    entrances: [
+      { x: 140, y: 184, w: 76, h: 24, dir: 'down', targetMap: 'ep2_praca_central', targetX: 256, targetY: 132, targetFacing: 'left', label: 'Sair da Arena' },
+    ],
     interactables: [
-      { id: 'guerra_coreto', type: 'ativar_escudo', frame: 5, x: 184, y: 128, prompt: '[E] Instalar 3 Cristais & Ativar Escudo!' },
-      { id: 'civil_guerra_1', type: 'civil', x: 60, y: 48, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'civil_guerra_2', type: 'civil', x: 320, y: 48, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'civil_guerra_3', type: 'civil', x: 60, y: 164, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'civil_guerra_4', type: 'civil', x: 320, y: 164, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'civil_guerra_5', type: 'civil', x: 120, y: 104, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'civil_guerra_6', type: 'civil', x: 256, y: 104, prompt: '[E] Libertar Civil em Estase' },
-      { id: 'civil_guerra_7', type: 'civil', x: 184, y: 176, prompt: '[E] Libertar Civil em Estase' },
+      { id: 'arena_elite_bau', type: 'side5_arena_reward', frame: 3, x: 184, y: 128, prompt: '[E] Recompensa da Elite (Upgrade Jason & Andrey)' },
     ],
+  },
+
+  // ===== MISSÃO SECUNDÁRIA 6: DELEGACIA DE ACRELÂNDIA =====
+  ep2_delegacia: {
+    id: 'ep2_delegacia',
+    title: 'Missão Sec. 6 — Delegacia de Acrelândia',
+    tint: 0x9cb4d4,
+    grid: parseEp2([
+      '########################',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '#_________==___________#',
+      '#_________==___________#',
+      '#########EEEE###########',
+    ]),
+    signs: [{ x: 192, y: 24, text: 'ARSENAL DA DELEGACIA' }],
+    entrances: [
+      { x: 140, y: 120, w: 76, h: 24, dir: 'down', targetMap: 'ep2_bairro_norte', targetX: 290, targetY: 102, targetFacing: 'down', label: 'Sair para Bairro Norte' },
+    ],
+    interactables: [
+      { id: 'delegacia_arsenal', type: 'side6_delegacia_reward', frame: 3, x: 192, y: 52, prompt: '[E] Abrir Arsenal (+20 HP Máx. Todos + 2 Poções)' },
+    ],
+  },
+
+  // ===== MISSÃO SECUNDÁRIA 7: RODOVIÁRIA / ESTAÇÃO DE ÔNIBUS =====
+  ep2_estacao_onibus: {
+    id: 'ep2_estacao_onibus',
+    title: 'Missão Sec. 7 — Rodoviária de Acrelândia',
+    tint: 0xc2b8a8,
+    grid: parseEp2([
+      'WWWWWWWWWWWWWWWWWWWWWWWW',
+      'WssssssssssssssssssssssW',
+      'WssssssssssssssssssssssW',
+      'E=pppppppppppppppppppppW',
+      'E=pppppppppppppppppppppW',
+      'E=pppppppppppppppppppppW',
+      'WssssssssssssssssssssssW',
+      'WssssssssssssssssssssssW',
+      'WssssssssssssssssssssssW',
+      'WWWWWWWWWWWWWWWWWWWWWWWW',
+    ]),
+    signs: [{ x: 204, y: 22, text: 'PLATAFORMA DE REFUGIADOS' }],
+    entrances: [
+      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_hospital', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Voltar ao Hospital Regional' },
+    ],
+    interactables: [
+      { id: 'estacao_comboio', type: 'side7_estacao_reward', frame: 4, x: 292, y: 76, prompt: '[E] Suprimentos do Comboio (+VEL Todos +40% EN)' },
+    ],
+  },
+
+  // ===== MISSÃO SECUNDÁRIA 8: SUBESTAÇÃO ELÉTRICA =====
+  ep2_subestacao: {
+    id: 'ep2_subestacao',
+    title: 'Missão Sec. 8 — Subestação Elétrica',
+    tint: 0x8cc8e6,
+    grid: parseEp2([
+      'WWWWWWWWWWWWWWWWWWWWWWWW',
+      'W______________________W',
+      'W______________________W',
+      'E=_____________________W',
+      'E=_____________________W',
+      'E=_____________________W',
+      'W______________________W',
+      'W______________________W',
+      'W______________________W',
+      'WWWWWWWWWWWWWWWWWWWWWWWW',
+    ]),
+    signs: [{ x: 204, y: 22, text: 'REDE DE ALTA TENSÃO' }],
+    entrances: [
+      { x: 0, y: 46, w: 24, h: 56, dir: 'left', targetMap: 'ep2_avenida_sul', targetX: 332, targetY: 74, targetFacing: 'left', label: 'Voltar à Avenida Sul' },
+    ],
+    interactables: [
+      { id: 'subestacao_console', type: 'side8_subestacao_reward', frame: 8, x: 298, y: 74, prompt: '[E] Console da Subestação (+4 ATQ Mv & Marya)' },
+    ],
+  },
+
+  // ===== MISSÃO SECUNDÁRIA 9: ESCOLA ABANDONADA (ECOS DO SESC) =====
+  ep2_escola_velha: {
+    id: 'ep2_escola_velha',
+    title: 'Missão Sec. 9 — Escola Abandonada',
+    tint: 0xb6a8cc,
+    grid: parseEp2([
+      '########################',
+      '#______________________#',
+      '#______________________#',
+      '#____________________=E#',
+      '#____________________=E#',
+      '#____________________=E#',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '########################',
+    ]),
+    signs: [{ x: 164, y: 24, text: 'SALA 101 — ECOS DO SESC' }],
+    entrances: [
+      { x: 354, y: 46, w: 30, h: 56, dir: 'right', targetMap: 'ep2_avenida_sul', targetX: 44, targetY: 74, targetFacing: 'right', label: 'Voltar à Avenida Sul' },
+    ],
+    interactables: [
+      { id: 'escola_quadro', type: 'side9_escola_reward', frame: 7, x: 96, y: 58, prompt: '[E] Examinar Quadro Escolar (+3 ATQ Lima & Alves)' },
+    ],
+  },
+
+  // ===== MISSÃO SECUNDÁRIA 10: TÚNEIS DE CONTRABANDO / ESGOTO =====
+  ep2_esgoto_mercado: {
+    id: 'ep2_esgoto_mercado',
+    title: 'Missão Sec. 10 — Túneis de Contrabando',
+    tint: 0x76949e,
+    grid: parseEp2([
+      '#########EEEE###########',
+      '#________====__________#',
+      '#______________________#',
+      '#____VVVV____VVVV______#',
+      '#____VVVV____VVVV______#',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '#______________________#',
+      '########################',
+    ]),
+    signs: [{ x: 184, y: 128, text: 'ARMEIRO DA RESISTÊNCIA' }],
+    entrances: [
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_mercado', targetX: 184, targetY: 148, targetFacing: 'up', label: 'Subir ao Mercado Negro' },
+    ],
+    interactables: [
+      { id: 'esgoto_armeiro', type: 'side10_esgoto_reward', frame: 4, x: 184, y: 112, prompt: '[E] Armeiro da Resistência (+3 ATQ Todos + Poções)' },
+    ],
+  },
+
+  // ===== CAPÍTULO 3: ANTECÂMARA DA FORJA (GUARDIÃO SUPREMO ANTES DE MEDEIROS) =====
+  ep2_torre_forja: {
+    id: 'ep2_torre_forja',
+    title: 'Cap. 3 — Antecâmara da Forja',
+    tint: 0xc2809a,
+    grid: parseEp2([
+      '#########EEEE###########',
+      '#________====__________#',
+      '#________====__________#',
+      '#________====__________#',
+      '#________====__________#',
+      '#________====__________#',
+      '#________====__________#',
+      '#________====__________#',
+      '#________====__________#',
+      '#########EEEE###########',
+    ]),
+    signs: [{ x: 184, y: 22, text: '^ SALÃO DO TRONO (MEDEIROS)' }],
+    entrances: [
+      { x: 140, y: 0, w: 76, h: 24, dir: 'up', targetMap: 'ep2_prefeitura_sala', targetX: 184, targetY: 122, targetFacing: 'up', label: 'Salão do Trono — Medeiros' },
+      { x: 140, y: 136, w: 76, h: 24, dir: 'down', targetMap: 'ep2_prefeitura_saguao', targetX: 184, targetY: 42, targetFacing: 'down', label: 'Voltar ao Átrio do Templo' },
+    ],
+    interactables: [],
   },
 };

@@ -15,6 +15,8 @@ import { RANDOM_NPCS_BY_MAP } from '../data/randomNpcs.js';
 import { HUMOR_OBJECTS } from '../data/scriptCap1.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
+import { AUDIO_EVENTS } from '../systems/MultiverseAudioManager.js';
+import { resolveSescMapTrack } from '../systems/SescEpisode1AudioHooks.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { UIBuilder, centerX } from '../systems/UIBuilder.js';
 import { DialogSystem } from '../systems/DialogSystem.js';
@@ -25,6 +27,23 @@ import { Ep1SpriteGenerator } from '../systems/Ep1SpriteGenerator.js';
 import { VigiaSystem, TriggerVigiaTutorial } from '../systems/VigiaSystem.js';
 import { BaseCharacter } from '../entities/BaseCharacter.js';
 import { PlayerTopDown } from '../entities/PlayerTopDown.js';
+import {
+  DEPTH_LAYERS,
+  computeEntityDepth,
+  syncEntityDepth,
+  MultiverseCameraController,
+  CAMERA_MODES,
+  CAMERA_EVENTS,
+  WorldPhysicsManager,
+  WorldMapRenderer,
+} from '../rendering/index.js';
+
+const SESC_OVERHEAD_TILES = new Set([8, 9]); // Telhado topo (R) e Beiral (r) -> Camada 3
+const SESC_TREE_TILE_MAP = new Map([
+  [12, { trunkTile: 12, canopyTile: 13 }],  // Árvore verde: tronco Camada 1, copa Camada 3
+  [-39, { trunkTile: 12, canopyTile: 39 }], // Ipê amarelo: tronco Camada 1, copa amarela Camada 3
+]);
+const SESC_STAIR_TILES = new Set([42]); // Escadaria ('h') -> suporte a elevação
 
 export class SescExploreScene extends Phaser.Scene {
   constructor() {
@@ -60,7 +79,14 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.parallaxLayers = [];
     this.mapGroup = this.add.group();
-    this.wallBodies = this.physics.add.staticGroup();
+    this.multiverseCam = new MultiverseCameraController(this, {
+      reduceMotion: Boolean(this.saveState?.settings?.reduceMotion),
+      initialMode: CAMERA_MODES.OPEN_WORLD_FOLLOW,
+      initialCharacterId: this.heroData?.id || 'dz',
+    });
+    this.worldPhysics = new WorldPhysicsManager(this);
+    this.wallBodies = this.worldPhysics.groundWalls;
+    this.worldMap = new WorldMapRenderer(this, this.worldPhysics);
     this.npcs = [];
     this.interactables = [];
     this.entrances = [];
@@ -157,10 +183,10 @@ export class SescExploreScene extends Phaser.Scene {
     this.input.keyboard.on('keydown', onKeyDown);
     this.events.once('shutdown', () => {
       this.input?.keyboard?.off('keydown', onKeyDown);
-      AudioSystem.stopMusic();
+      this.game?.events?.emit(AUDIO_EVENTS.GAME_RESUMED);
     });
 
-    // Inicia Cena 1 (Abertura Cósmica de O Vigia) + Cena 2 (Dz no Banco + Tutorial de O Vigia)
+    // Inicia Cenas 01 & 02 (Dimensão do Vigia + Estacionamento) + Cena 03 (Hub 5 Nós)
     const fl = this.saveState.flags || {};
     if (!fl.prologueOpeningSeen && startMap === 'sesc_patio_central') {
       this.time.delayedCall(220, async () => {
@@ -171,31 +197,22 @@ export class SescExploreScene extends Phaser.Scene {
         AudioSystem.playMusic(this, 'calm');
         this.refreshHud();
 
-        // Tutorial inicial de O Vigia (Cena 2)
+        // Sussurro inicial de O Vigia (Cena 03 — camada HUD exclusiva do jogador)
         await TriggerVigiaTutorial(this, 'intro_exploracao');
         if (this.saveState.newGamePlus && SaveSystem.isVigiaUnlocked()) {
           this.time.delayedCall(600, () => TriggerVigiaTutorial(this, 'ng_plus_vigia'));
         }
       });
-    } else if (fl.prologueCompleted && !fl.cena6SkirmishDone && startMap === 'sesc_patio_central') {
-      SaveSystem.unlockEp1Character(1);
-      this.player.unlockCharacter(1);
+    } else if (fl.escadariaReunidaDone && !fl.fragmentoDefeated && startMap === 'sesc_patio_central') {
       this.time.delayedCall(220, () => {
         if (this.sys.isActive() && !this.inBattle) {
-          Cap1QuestController.startCena6Skirmish(this);
+          Cap1QuestController.startFragmentoBattle(this);
         }
       });
-    } else if (
-      startMap === 'sesc_patio_central' &&
-      !fl.prologueCompleted &&
-      fl.talkedMv &&
-      fl.talkedAlves &&
-      fl.talkedAndrey &&
-      fl.talkedQuadra
-    ) {
+    } else if (fl.corredorVigiaSeen && !fl.medeirosDefeated && startMap === 'sesc_patio_central') {
       this.time.delayedCall(220, () => {
         if (this.sys.isActive() && !this.inBattle) {
-          Cap1QuestController.checkMapEntryEvents(this, startMap);
+          Cap1QuestController.startMedeirosSequence(this);
         }
       });
     }
@@ -267,21 +284,24 @@ export class SescExploreScene extends Phaser.Scene {
       return this.activeEncounter.label;
     }
 
+    this.saveState = SaveSystem.getActiveState() || this.saveState;
     const f = this.saveState?.flags || {};
-    if (!f.prologueCompleted) {
-      if (!f.talkedMv) return 'Prólogo: Fale c/ Mv (Pátio Norte)';
-      if (!f.talkedAlves) return 'Prólogo: Fale c/ Alves (Jardim)';
-      if (!f.talkedAndrey) return 'Prólogo: Fale c/ Andrey (Área Cob.)';
-      if (!f.talkedQuadra) return 'Prólogo: Vá à Quadra (Acerola/Jason/Marya)';
-      return 'Volte ao Pátio Central!';
+    const hubDone = SaveSystem.getHubQuestsDone();
+    if (!f.escadariaReunidaDone) {
+      if (hubDone >= 5) return 'Cap. 1 (5/5): Reúna a turma na Praça Central!';
+      if (!f.questMvCatDone) return `Hub (${hubDone}/5): Figueira c/ Mv (Norte)`;
+      if (!f.questQuadraPenaltyDone) return `Hub (${hubDone}/5): Campo (Acerola/Jason)`;
+      if (!f.questClariceDone) return `Hub (${hubDone}/5): Biblioteca (Andrey)`;
+      if (!f.questAlvesDone) return `Hub (${hubDone}/5): Capela (Sem. Alves)`;
+      if (!f.questMaryaDone) return `Hub (${hubDone}/5): Banco Curvo (Marya)`;
+      return 'Cap. 1 (5/5): Reúna a turma na Praça Central!';
     }
-    if (!f.cena6SkirmishDone) return 'Ato I: Enfrente O Fragmento!';
-    if (!f.acerolaUnlocked) return 'Cena 7: Depósito (Bloco A Oeste)';
-    if (!f.jasonUnlocked) return 'Cena 8: Quadra Coberta (Leste)';
-    if (!f.maryaUnlocked) return 'Cena 9: Lab. Informática (Bloco A)';
-    if (!f.alvesUnlocked) return 'Cena 10: Capela (Norte do Jardim)';
-    if (!f.mvUnlocked) return 'Cena 11: Biblioteca (Bloco A Norte)';
-    if (!f.chapter1Complete) return 'Ato III/IV: Missões ou Chefe no Pátio!';
+    if (!f.fragmentoDefeated) return 'Enfrente O Fragmento na Praça Central!';
+    if (!f.subsoloReuniaoDone) return 'Vá ao Vestiário (pela Quadra)';
+    if (!f.armarioUpgradesDone) return 'Vá ao Depósito/Armário (Bloco A)';
+    if (!f.corredorVigiaSeen) return 'Saia p/ os Corredores do Bloco A';
+    if (!f.medeirosDefeated) return 'Volte à Praça Central (Medeiros)!';
+    if (!f.chapter1Complete) return 'Fuga do Sesc!';
     return 'Ep. 1 Concluído — Modo Livre!';
   }
 
@@ -318,34 +338,34 @@ export class SescExploreScene extends Phaser.Scene {
 
     const isInvaded = Boolean(flags.prologueCompleted && !flags.chapter1Complete);
 
-    // Camada 1: Céu / Nuvens Alaranjadas-Roxas / Fendas Dimensionais (scrollFactor lento)
+    // Camada de Parallax: Céu / Nuvens Alaranjadas-Roxas / Fendas Dimensionais (scrollFactor lento)
     const skyStrip = this.add
       .tileSprite(0, 24, GAME_WIDTH, 42, 'ep1_clouds_sunset')
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setAlpha(isInvaded ? 0.42 : 0.3)
       .setTint(isInvaded ? PALETTE.NEON_VIOLET : 0xffffff)
-      .setDepth(1);
+      .setDepth(DEPTH_LAYERS.GROUND_DETAIL);
     this.mapGroup.add(skyStrip);
     this.parallaxLayers.push({ sprite: skyStrip, factorX: 0.14, autoDrift: 3.5 });
 
     if (isInvaded) {
-      // Fendas verticais sutis no céu da Camada 1 durante a invasão
+      // Fendas verticais sutis no céu durante a invasão
       const skyRift = this.add
         .rectangle(centerX() + 78, 38, 3, 24, PALETTE.NEON_VIOLET, 0.5)
         .setScrollFactor(0)
-        .setDepth(1.2);
+        .setDepth(DEPTH_LAYERS.GROUND_DETAIL + 1);
       this.tweens.add({ targets: skyRift, alpha: 0.15, scaleX: 2.2, yoyo: true, repeat: -1, duration: 640 });
       this.mapGroup.add(skyRift);
     }
 
-    // Camada 2: Horizonte / Silhueta de Árvores do Sesc (scrollFactor intermediário)
+    // Horizonte / Silhueta de Árvores do Sesc (scrollFactor intermediário)
     const horizonStrip = this.add
       .tileSprite(0, 24, GAME_WIDTH, 26, 'ep1_horizon_trees')
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setAlpha(0.24)
-      .setDepth(1.4);
+      .setDepth(DEPTH_LAYERS.GROUND_DETAIL + 2);
     this.mapGroup.add(horizonStrip);
     this.parallaxLayers.push({ sprite: horizonStrip, factorX: 0.32, autoDrift: 0 });
   }
@@ -367,7 +387,8 @@ export class SescExploreScene extends Phaser.Scene {
     this.entrances = mapData.entrances || [];
 
     this.mapGroup.clear(true, true);
-    this.wallBodies.clear(true, true);
+    this.worldMap.clear();
+    this.worldPhysics.clearMapColliders();
     this.clearDynamicEntities();
     this.bridgeEntries = [];
     this.waterTiles = [];
@@ -393,6 +414,7 @@ export class SescExploreScene extends Phaser.Scene {
     const worldW = cols * TILE_SIZE;
     const worldH = rows * TILE_SIZE;
 
+    this.saveState = SaveSystem.getActiveState() || this.saveState;
     const flags = this.saveState.flags || {};
     const isInvaded = Boolean(flags.prologueCompleted && !flags.chapter1Complete);
 
@@ -400,9 +422,9 @@ export class SescExploreScene extends Phaser.Scene {
       mapData.isExterior ? (isInvaded ? PALETTE.DARK_PURPLE : PALETTE.SKY_TOP) : PALETTE.BLACK
     );
     this.physics.world.setBounds(0, 0, worldW, worldH);
-    this.cameras.main.setBounds(0, 0, worldW, worldH);
+    this.multiverseCam.setWorldBounds(0, 0, worldW, worldH);
 
-    // Camada 3: Arquitetura do Sesc (cenário dedicado ou tileset 16x16)
+    // Camada 0: Fundo dedicado (quando o mapa possui arte pré-renderizada) ou Tilemap multi-camada extrudado
     const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey));
     const isBlocoCGaleria = !hasCustomBg && mapData.id === 'bloco_c_galeria';
     const isCustomRoom = !hasCustomBg && SescRoomRenderer.isCustomRoom(mapData.id);
@@ -412,7 +434,7 @@ export class SescExploreScene extends Phaser.Scene {
         .image(0, 0, mapData.customBgKey)
         .setOrigin(0, 0)
         .setDisplaySize(worldW, worldH)
-        .setDepth(0);
+        .setDepth(DEPTH_LAYERS.GROUND);
       this.mapGroup.add(customBg);
     } else if (isCustomRoom) {
       const roomTexKey = SescRoomRenderer.ensureRoomTexture(this, mapData.id);
@@ -420,65 +442,56 @@ export class SescExploreScene extends Phaser.Scene {
         .image(0, 0, roomTexKey)
         .setOrigin(0, 0)
         .setDisplaySize(worldW, worldH)
-        .setDepth(0);
+        .setDepth(DEPTH_LAYERS.GROUND);
       this.mapGroup.add(roomBg);
     } else if (isBlocoCGaleria) {
       const galTexKey = SescRoomRenderer.ensureBlocoCGaleriaTexture(this, mapData);
-      const galBg = this.add.image(0, 0, galTexKey).setOrigin(0, 0).setDepth(0);
+      const galBg = this.add.image(0, 0, galTexKey).setOrigin(0, 0).setDepth(DEPTH_LAYERS.GROUND);
       this.mapGroup.add(galBg);
     }
 
-    // Camadas 1 & 2 de Parallax no topo das áreas externas
+    // Parallax no topo das áreas externas
     this.setupParallaxBackdrop(mapData, worldW, flags);
 
-    // Camada 4: Chão físico, colisões, pontes desenhadas e árvores
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        const rawTile = mapData.grid[r][c];
-        const px = c * TILE_SIZE + TILE_SIZE / 2;
-        const py = r * TILE_SIZE + TILE_SIZE / 2;
+    // Renderização multi-camada (Camada 0 Chão, Camada 1 Paredes/Objetos Baixos, Camada 3 Telhados/Copas/Pontes)
+    // + Física de cenário com suporte a elevação e zero tile bleeding
+    const renderTiles = !hasCustomBg && !isBlocoCGaleria && !isCustomRoom;
+    this.worldMap.buildFromGrid({
+      grid: mapData.grid,
+      tileSize: TILE_SIZE,
+      tilesetKey: 'sesc_topdown',
+      solidTiles: SOLID_TILES,
+      wallBaseTiles: SOLID_TILES,
+      overheadTiles: SESC_OVERHEAD_TILES,
+      treeTileMap: SESC_TREE_TILE_MAP,
+      defaultFloorTile: mapData.isExterior ? 0 : 20,
+      renderTiles,
+      overpassTiles: mapData.overpassTiles || null,
+      elevationZones: mapData.elevationZones || null,
+      stairTiles: mapData.elevationZones ? null : SESC_STAIR_TILES,
+      transformTile: (tileIdx, _raw, c, r) => {
         const isBridgePos = Boolean(mapData.bridgeTiles?.some((b) => b.rx === c && b.ry === r));
-
-        let tileIdx = rawTile === -39 ? 12 : rawTile;
-        if (tileIdx === 36 && (!flags.prologueCompleted || flags.ponteDesenhada || flags.chapter1Complete)) {
-          tileIdx = 34;
-        } else if (isBridgePos && flags.ponteDesenhada) {
-          tileIdx = 37;
+        if (tileIdx === 36 && (!flags.prologueCompleted || flags.ponteDesenhada || flags.lipeIntroDone || flags.chapter1Complete)) {
+          return 34;
         }
-
-        let tileSprite = null;
-        if (!hasCustomBg && !isBlocoCGaleria && !isCustomRoom) {
-          tileSprite = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
-          this.mapGroup.add(tileSprite);
-          if (rawTile === -39 || tileIdx === 12) {
-            const canopyFrame = rawTile === -39 ? 39 : 13;
-            const canopy = this.add.image(px, py - 16, 'sesc_topdown', canopyFrame).setDepth(py + 22);
-            this.mapGroup.add(canopy);
-          }
+        if (isBridgePos && flags.ponteDesenhada) {
+          return 37;
         }
-
+        return tileIdx;
+      },
+      onTileVisited: ({ col, row, tileIdx, px, py, wallZone }) => {
         if (mapData.id === 'piscina_sesc' && tileIdx === 24) {
           this.waterTiles.push({ x: px, y: py });
         }
-
-        if (SOLID_TILES.has(tileIdx)) {
-          const wallZone = this.add.zone(px, py, TILE_SIZE, TILE_SIZE);
-          this.wallBodies.add(wallZone);
-          if (wallZone.body) {
-            wallZone.body.setSize(TILE_SIZE, TILE_SIZE);
-            wallZone.body.updateFromGameObject();
-          }
-          if (isBridgePos) {
-            this.bridgeEntries.push({ zone: wallZone, tileSprite });
-          }
+        if (wallZone && mapData.bridgeTiles?.some((b) => b.rx === col && b.ry === row)) {
+          this.bridgeEntries.push({ zone: wallZone, col, row });
         }
-      }
-    }
-    this.wallBodies.refresh();
+      },
+    });
 
     // Fenda dimensional pulsante no centro do Pátio durante o Capítulo 1
     if (mapData.id === 'sesc_patio_central' && isInvaded) {
-      const aura = this.add.circle(272, 176, 26, PALETTE.NEON_VIOLET, 0.28).setDepth(2);
+      const aura = this.add.circle(272, 176, 26, PALETTE.NEON_VIOLET, 0.28).setDepth(DEPTH_LAYERS.GROUND_DETAIL);
       aura.setStrokeStyle(1.5, PALETTE.BRIGHT_PURPLE, 0.9);
       this.mapGroup.add(aura);
     }
@@ -490,17 +503,17 @@ export class SescExploreScene extends Phaser.Scene {
         .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, sunTint, isInvaded ? 0.1 : 0.05)
         .setOrigin(0, 0)
         .setScrollFactor(0)
-        .setDepth(9500);
+        .setDepth(DEPTH_LAYERS.ATMOSPHERE + 300);
       this.mapGroup.add(atmo);
     }
 
-    // Placas indicativas do campus
+    // Placas indicativas do campus (Camada 2 com Y-sorting)
     (mapData.signs || []).forEach((s) => {
-      const signSpr = this.add.sprite(s.x, s.y, 'props_objects', 4).setDepth(s.y);
+      const signSpr = this.add.sprite(s.x, s.y, 'props_objects', 4).setDepth(computeEntityDepth(s.y));
       const txt = UIBuilder.createText(this, s.x, s.y - 16, s.text, {
         color: PALETTE.CREAM,
         originX: 0.5,
-        depth: s.y + 5,
+        depth: computeEntityDepth(s.y, 0, 5),
         scrollFactor: 1,
       });
       this.mapGroup.add(signSpr);
@@ -526,17 +539,27 @@ export class SescExploreScene extends Phaser.Scene {
         combatUnlocked: Boolean(flags.prologueCompleted || this.saveState.newGamePlus),
         facing,
       });
-      this.playerCollider = this.physics.add.collider(this.player.sprite, this.wallBodies);
+      this.playerCollider = this.worldPhysics.registerEntity(this.player.sprite, 0);
     } else {
       this.player.isPerformingAction = false;
       this.player.sprite.setPosition(spawnX, spawnY);
       this.player.sprite.body.setVelocity(0, 0);
+      this.worldPhysics.setEntityElevation(this.player.sprite, 0);
       this.player.setDirection(facing);
       this.player.playAction('idle', true);
       this.player.combatUnlocked = Boolean(flags.prologueCompleted || this.saveState.newGamePlus);
     }
 
-    this.cameras.main.startFollow(this.player.sprite, true, 0.16, 0.16);
+    const isInteriorRoom = !mapData.isExterior || mapData.id === 'capela_patio';
+    this.multiverseCam.setTarget(this.player.sprite, this.player.getActiveDef().id, true);
+    this.multiverseCam.setMode(
+      isInteriorRoom ? CAMERA_MODES.ROOM_LOCKED : CAMERA_MODES.OPEN_WORLD_FOLLOW,
+      {
+        room: { x: 0, y: 0, width: worldW, height: worldH },
+        snap: isInitialLoad,
+      }
+    );
+    this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
     this.rebuildMapEntitiesOnly();
 
     this.saveState.areaId = mapData.id;
@@ -546,8 +569,9 @@ export class SescExploreScene extends Phaser.Scene {
       SaveSystem.persist(this.saveState);
     }
 
-    // Trilha Chiptune Dinâmica: Exploração Pacífica vs Tensão/Alerta
-    AudioSystem.playMusic(this, isInvaded ? 'corrupted' : 'calm');
+    // Trilha Sonora Dinâmica do Episódio 1 (19 mapas do Sesc: Praça, Interiores, Quadra, Capela, Sesc Corrompido)
+    const mapTrackKey = resolveSescMapTrack(mapData.id, flags);
+    AudioSystem.playMusic(this, mapTrackKey);
     this.refreshHud();
     this.updateBottomPrompt();
 
@@ -577,6 +601,7 @@ export class SescExploreScene extends Phaser.Scene {
     this.clearDynamicEntities();
 
     const mapData = this.currentMap;
+    this.saveState = SaveSystem.getActiveState() || this.saveState;
     const flags = this.saveState.flags || {};
 
     // 1. Props e itens interativos do mapa
@@ -587,109 +612,53 @@ export class SescExploreScene extends Phaser.Scene {
       } else if (item.requiresFlag && !flags[item.requiresFlag]) {
         return;
       }
-      if (item.id === 'ponte_rascunho' && (flags.ponteDesenhada || !flags.cena6SkirmishDone)) return;
+      if (item.id === 'ponte_rascunho' && (flags.ponteDesenhada || flags.lipeIntroDone || !flags.cena6SkirmishDone)) return;
       if ((item.type === 'potion' || item.type === 'salgado' || item.type === 'cafe') && flags.collectedItems?.includes(item.id)) return;
 
       this.spawnInteractableProp(item);
     });
 
-    // 2. Missões Secundárias do Ato III (após Cena 6)
-    if (flags.cena6SkirmishDone) {
-      // Missão Secundária 1: 3 Páginas Rasgadas do Caderno do Dz
-      if (mapData.id === 'sesc_norte_jardim' && !(flags.paginasCaderno || []).includes('patio_norte')) {
-        this.spawnInteractableProp({
-          id: 'pagina_patio_norte',
-          type: 'scratched_page',
-          pageId: 'patio_norte',
-          frame: 14,
-          x: 118,
-          y: 174,
-          prompt: '[E] Página Rasgada (1/3)',
-        });
-      }
-      if (mapData.id === 'cantina' && !(flags.paginasCaderno || []).includes('cantina')) {
-        this.spawnInteractableProp({
-          id: 'pagina_cantina',
-          type: 'scratched_page',
-          pageId: 'cantina',
-          frame: 14,
-          x: 144,
-          y: 166,
-          prompt: '[E] Página Rasgada (2/3)',
-        });
-      }
-      if (mapData.id === 'vestiario' && !(flags.paginasCaderno || []).includes('vestiario')) {
-        this.spawnInteractableProp({
-          id: 'pagina_vestiario',
-          type: 'scratched_page',
-          pageId: 'vestiario',
-          frame: 14,
-          x: 204,
-          y: 166,
-          prompt: '[E] Página Rasgada (3/3)',
-        });
-      }
+    // 3. NPCs da Trama Principal (Episódio 1 v2.4 — Hub 5 Nós + Cap. 2/3)
+    if (!flags.escadariaReunidaDone) {
+      const hubDone = SaveSystem.getHubQuestsDone();
+      if (mapData.id === 'sesc_patio_central') {
+        // Cena 08: Marya no Banco Curvo (Praça Central)
+        this.spawnStoryNpc('marya_banco', 'Marya (Banco Curvo)', 'hero_marya', 344, 248, !flags.questMaryaDone);
 
-      // Missão Secundária 3: 3 Orbes de Memória Instáveis (desafio de 45s!)
-      if (mapData.id === 'vestiario' && !(flags.orbesMemoria || []).includes('orbe_1')) {
-        this.spawnInteractableProp({
-          id: 'orbe_1',
-          type: 'memory_orb',
-          orbId: 'orbe_1',
-          frame: 6,
-          x: 84,
-          y: 166,
-          prompt: '[E] Orbe de Memória #1 (45s)',
-        });
-      }
-      if (mapData.id === 'sesc_norte_jardim' && !(flags.orbesMemoria || []).includes('orbe_2')) {
-        this.spawnInteractableProp({
-          id: 'orbe_2',
-          type: 'memory_orb',
-          orbId: 'orbe_2',
-          frame: 6,
-          x: 354,
-          y: 176,
-          prompt: '[E] Orbe de Memória #2 (45s)',
-        });
-      }
-      if (mapData.id === 'biblioteca' && flags.mvUnlocked && !(flags.orbesMemoria || []).includes('orbe_3')) {
-        this.spawnInteractableProp({
-          id: 'orbe_3',
-          type: 'memory_orb',
-          orbId: 'orbe_3',
-          frame: 6,
-          x: 68,
-          y: 206,
-          prompt: '[E] Orbe de Memória #3 (45s)',
-        });
-      }
-    }
-
-    // 3. NPCs da Trama Principal (Prólogo vs Capítulo 1)
-    if (!flags.prologueCompleted) {
-      if (mapData.id === 'sesc_norte_jardim') {
-        if (!flags.talkedMv) {
-          this.spawnStoryNpc('mv_norte', 'Mv', 'hero_mv', 106, 84, true);
+        // Ponto de Encontro na Praça Central — cones/barreira visível até hub_quests_done === 5
+        const plazaLabel = hubDone >= 5 ? 'Praça Central (5/5 — Livre!)' : `Praça Central (Bloqueada ${hubDone}/5)`;
+        this.spawnStoryNpc('grande_escadaria', plazaLabel, 'npc_boleto', 272, 188, hubDone >= 5);
+        if (hubDone < 5) {
+          // Cones e faixa de interdição visual no centro da praça
+          const coneGfx = this.add.graphics().setDepth(computeEntityDepth(198));
+          coneGfx.lineStyle(2, PALETTE.BRIGHT_GOLD, 0.9);
+          coneGfx.lineBetween(244, 198, 300, 198);
+          coneGfx.fillStyle(PALETTE.ORANGE, 1);
+          coneGfx.fillTriangle(244, 192, 239, 202, 249, 202);
+          coneGfx.fillTriangle(300, 192, 295, 202, 305, 202);
+          this.npcs.push({ id: 'deco_cones_praca', name: '', kind: 'deco', sprite: coneGfx });
         }
-        this.spawnStoryNpc('alves_jardim', 'Seminarista Alves', 'hero_alves', 222, 96, !flags.talkedAlves);
-      } else if (mapData.id === 'area_coberta') {
-        this.spawnStoryNpc('andrey_coberta', 'Andrey', 'hero_andrey', 206, 98, !flags.talkedAndrey);
+      } else if (mapData.id === 'sesc_norte_jardim') {
+        // Cena 04: Mv sob a Figueira (Pátio Norte)
+        this.spawnStoryNpc('mv_norte', 'Mv (Figueira)', 'hero_mv', 106, 84, !flags.questMvCatDone);
       } else if (mapData.id === 'quadra_sesc') {
-        this.spawnStoryNpc('quadra_amigos', 'Acerola, Jason e Marya', 'hero_acerola', 228, 128, !flags.talkedQuadra);
-        this.spawnDecorativeNpc('hero_jason', 254, 152);
-        this.spawnDecorativeNpc('hero_marya', 196, 84);
+        // Cena 05: Acerola & Jason Krueger no Campo Society
+        this.spawnStoryNpc('quadra_amigos', 'Acerola & Jason (Campo)', 'hero_acerola', 228, 128, !flags.questQuadraPenaltyDone);
+        this.spawnDecorativeNpc('hero_jason', 256, 148);
+      } else if (mapData.id === 'biblioteca') {
+        // Cena 06: Andrey & Dona Clarice na Biblioteca
+        this.spawnStoryNpc('andrey_biblioteca', 'Andrey & Dona Clarice', 'hero_andrey', 192, 134, !flags.questClariceDone);
+        this.spawnDecorativeNpc('npc_clarice', 192, 108);
+      } else if (mapData.id === 'capela_patio') {
+        // Cena 07: Seminarista Alves na Capela
+        this.spawnStoryNpc('alves_capela', 'Seminarista Alves', 'hero_alves', 160, 118, !flags.questAlvesDone);
       }
-    } else {
-      // Missão Secundária 2 na Quadra Coberta: Seminarista Alves & Jason Krueger
-      if (mapData.id === 'quadra_sesc' && flags.jasonUnlocked && flags.alvesUnlocked && !flags.chapter1Complete) {
-        this.spawnStoryNpc('missao2_resenha_npc', 'Alves & Jason (Treino Combo)', 'hero_alves', 184, 140, !flags.missao2ResenhaDone);
-        this.spawnDecorativeNpc('hero_jason', 214, 144);
-      }
-
-      // Gatilho do Confronto Final contra O Fragmento no Pátio Central (Cena 12)
-      if (mapData.id === 'sesc_patio_central' && flags.mvUnlocked && !flags.chapter1Complete) {
-        this.spawnStoryNpc('final_boss_trigger', 'O Fragmento (Batalha Final)', 'boss_fragmento', 272, 184, true);
+    } else if (!flags.chapter1Complete) {
+      // Gatilhos de chefe no Pátio Central (O Fragmento na Cena 11 / Medeiros na Cena 16-17)
+      if (mapData.id === 'sesc_patio_central' && !flags.fragmentoDefeated) {
+        this.spawnStoryNpc('final_boss_trigger', 'O Fragmento (Cena 11)', 'boss_fragmento', 272, 184, true);
+      } else if (mapData.id === 'sesc_patio_central' && flags.corredorVigiaSeen && !flags.medeirosDefeated) {
+        this.spawnStoryNpc('final_boss_trigger', 'Medeiros (Cena 16/17)', 'boss_medeiros', 272, 184, true);
       }
     }
 
@@ -710,14 +679,14 @@ export class SescExploreScene extends Phaser.Scene {
   spawnInteractableProp(item) {
     const frame = item.type === 'crystal' ? 5 : (item.frame ?? 0);
     const labelPrompt = item.id === 'nota_grimorio' ? '[E] Nota Rasgada' : item.prompt;
-    const sprite = this.add.sprite(item.x, item.y, 'props_objects', frame).setDepth(item.y);
+    const sprite = this.add.sprite(item.x, item.y, 'props_objects', frame).setDepth(computeEntityDepth(item.y));
     if (item.type === 'crystal') sprite.setTint(PALETTE.CYAN);
     else if (item.type === 'memory_orb') sprite.setTint(PALETTE.NEON_VIOLET);
 
     let glow = null;
     if (['crystal', 'memory_orb', 'scratched_page', 'bridge', 'note'].includes(item.type)) {
       const gColor = item.type === 'memory_orb' || item.type === 'note' ? PALETTE.NEON_VIOLET : PALETTE.CYAN;
-      glow = this.add.circle(item.x, item.y, 10, gColor, 0.24).setDepth(item.y - 1);
+      glow = this.add.circle(item.x, item.y, 10, gColor, 0.24).setDepth(computeEntityDepth(item.y, 0, -1));
       this.tweens.add({
         targets: [sprite, glow],
         y: '-=2',
@@ -763,7 +732,7 @@ export class SescExploreScene extends Phaser.Scene {
 
   spawnStoryNpc(id, name, spriteKey, x, y, showBadge = false) {
     const safe = this.findSafeWalkablePos(x, y);
-    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(safe.y);
+    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(safe.y));
     if (this.anims.exists(`${spriteKey}_down_idle`)) {
       sprite.play(`${spriteKey}_down_idle`);
     } else if (this.anims.exists(`${spriteKey}_idle`)) {
@@ -772,7 +741,7 @@ export class SescExploreScene extends Phaser.Scene {
 
     let badge = null;
     if (showBadge) {
-      badge = this.add.sprite(safe.x, safe.y - 36, 'props_objects', 7).setDepth(safe.y + 10);
+      badge = this.add.sprite(safe.x, safe.y - 36, 'props_objects', 7).setDepth(computeEntityDepth(safe.y, 0, 10));
       this.tweens.add({ targets: badge, y: badge.y - 3, yoyo: true, repeat: -1, duration: 480 });
     }
 
@@ -781,7 +750,7 @@ export class SescExploreScene extends Phaser.Scene {
 
   spawnDecorativeNpc(spriteKey, x, y) {
     const safe = this.findSafeWalkablePos(x, y);
-    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(safe.y);
+    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(safe.y));
     if (this.anims.exists(`${spriteKey}_down_idle`)) {
       sprite.play(`${spriteKey}_down_idle`);
     }
@@ -791,7 +760,7 @@ export class SescExploreScene extends Phaser.Scene {
   spawnRandomNpc(cfg) {
     const safe = this.findSafeWalkablePos(cfg.x, cfg.y);
     const startFrame = (cfg.variant || 0) * 4;
-    const sprite = this.add.sprite(safe.x, safe.y, 'npc_random', startFrame).setOrigin(0.5, 0.85).setDepth(safe.y);
+    const sprite = this.add.sprite(safe.x, safe.y, 'npc_random', startFrame).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(safe.y));
     const idleAnim = `npc_random_${cfg.variant || 0}_down`;
     if (this.anims.exists(idleAnim)) sprite.play(idleAnim);
 
@@ -814,7 +783,7 @@ export class SescExploreScene extends Phaser.Scene {
     const dt = delta / 1000;
     this.npcs.forEach((n) => {
       if (n.kind !== 'random' || !n.patrol || n.patrol.length < 2 || !n.sprite?.active) return;
-      n.sprite.setDepth(n.sprite.y);
+      syncEntityDepth(n.sprite);
       if (time < n.waitUntil) return;
 
       const target = n.patrol[n.patrolIdx];
@@ -954,9 +923,10 @@ export class SescExploreScene extends Phaser.Scene {
         this.player.reviveAllParty();
         this.saveCurrentProgress();
       } else if (item.type === 'bridge') {
-        this.bridgeEntries.forEach(({ zone, tileSprite }) => {
-          tileSprite?.setFrame?.(37);
-          this.wallBodies.remove(zone, true, true);
+        this.bridgeEntries.forEach(({ zone, col, row }) => {
+          this.worldMap.setTileAt('ground', col, row, 37);
+          this.worldMap.setTileAt('wallBase', col, row, -1);
+          this.worldPhysics.removeWall(zone);
         });
         this.bridgeEntries = [];
         flags.ponteDesenhada = true;
@@ -965,10 +935,6 @@ export class SescExploreScene extends Phaser.Scene {
         this.cameras.main.flash(200, 92, 225, 230);
         UIBuilder.showToast(this, 'Ponte de Grafite desenhada! Caminho livre!', PALETTE.CYAN, 48);
         this.rebuildMapEntitiesOnly();
-      } else if (item.type === 'scratched_page') {
-        await Cap1QuestController.collectScratchedPage(this, item.pageId, { x: item.x, y: item.y });
-      } else if (item.type === 'memory_orb') {
-        await Cap1QuestController.runMemoryOrbChallenge(this, item.orbId, { x: item.x, y: item.y });
       }
       this.refreshHud();
     } finally {
@@ -1032,7 +998,7 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.enemies.forEach((enemy) => {
       if (enemy?.sprite) {
-        this.physics.add.collider(enemy.sprite, this.wallBodies);
+        this.worldPhysics.registerEntity(enemy.sprite, 0);
       }
     });
 
@@ -1050,6 +1016,8 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.inBattle = true;
     this.player.combatUnlocked = true;
+    const isBossFight = this.enemies.some((e) => e.isFinalBoss || e.isMedeirosBoss);
+    this.events.emit(CAMERA_EVENTS.COMBAT_STARTED, { isBoss: isBossFight });
     this.refreshHud();
     this.updateBottomPrompt();
   }
@@ -1059,7 +1027,7 @@ export class SescExploreScene extends Phaser.Scene {
       .sprite(x, y, 'props_objects', 6)
       .setScale(0.95)
       .setTint(PALETTE.BRIGHT_RED)
-      .setDepth(8000);
+      .setDepth(computeEntityDepth(y, 0, 2));
 
     this.projectiles.push({
       active: true,
@@ -1090,6 +1058,7 @@ export class SescExploreScene extends Phaser.Scene {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.sprite.setPosition(p.x, p.y);
+      syncEntityDepth(p.sprite, 0, 2);
 
       if (p.x < 0 || p.y < 0 || p.x > worldBounds.width || p.y > worldBounds.height) {
         p.active = false;
@@ -1153,6 +1122,14 @@ export class SescExploreScene extends Phaser.Scene {
     Cap1QuestController.onBossUltimateSpeech(this);
   }
 
+  triggerMedeirosSynergyPrompt(boss, synNum) {
+    Cap1QuestController.triggerMedeirosSynergy(this, boss, synNum);
+  }
+
+  onMedeirosReadyForQte(boss) {
+    Cap1QuestController.onMedeirosReadyForQte(this, boss);
+  }
+
   async onEnemyDefeated(enemy) {
     if (enemy && enemy.damage > 0) {
       const reward = enemy.isFinalBoss ? 80 : 12;
@@ -1182,6 +1159,7 @@ export class SescExploreScene extends Phaser.Scene {
     const enc = this.activeEncounter;
     this.activeEncounter = null;
     this.inBattle = false;
+    this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
 
     this.enemies.forEach((e) => e.destroy?.());
     this.enemies = [];
@@ -1276,8 +1254,8 @@ export class SescExploreScene extends Phaser.Scene {
   showChapterCompleteOverlay() {
     if (this.endOverlayObjects.length > 0) return;
 
-    const f = this.saveState.flags || {};
-    const sideCount = [f.missao1CadernoDone, f.missao2ResenhaDone, f.missao3MemoriaDone].filter(Boolean).length;
+    const hubDone = SaveSystem.getHubQuestsDone();
+    const mvAmmo = SaveSystem.getMvAmmo();
     const vigiaReady = SaveSystem.isVigiaUnlocked();
 
     const backdrop = this.add
@@ -1297,7 +1275,7 @@ export class SescExploreScene extends Phaser.Scene {
       originX: 0.5,
       depth: 11503,
     });
-    const t2 = UIBuilder.createText(this, centerX(), 58, 'O Último Dia no Sesc — 7/7 Heróis Despertados', {
+    const t2 = UIBuilder.createText(this, centerX(), 58, 'O Último Dia no Sesc — 23 Cenas (Roteiro v2.4)', {
       color: PALETTE.CYAN,
       originX: 0.5,
       depth: 11503,
@@ -1306,9 +1284,9 @@ export class SescExploreScene extends Phaser.Scene {
       this,
       centerX(),
       74,
-      `Missões Secundárias: ${sideCount}/3 • ${vigiaReady ? 'O VIGIA LIBERADO NO NG+!' : 'Complete 3/3 p/ O Vigia NG+'}`,
+      `Hub: ${hubDone}/5 • Munição Mv: ${mvAmmo} • Ep. 2 Liberado!`,
       {
-        color: vigiaReady ? PALETTE.LIME : PALETTE.CREAM,
+        color: PALETTE.LIME,
         originX: 0.5,
         depth: 11503,
       }
@@ -1357,6 +1335,7 @@ export class SescExploreScene extends Phaser.Scene {
     if (this.inMinigame) return;
 
     this.updateParallax(delta);
+    this.multiverseCam?.update(time, delta);
 
     if (
       this.isPaused ||
@@ -1395,11 +1374,11 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.player.update(time, this.keys, this.enemies, this.projectiles, () => this.refreshHud());
 
-    // Física da água na Piscina do Sesc
-    if (this.waterTiles.length > 0 && this.player?.sprite?.body) {
+    // Física da água na Piscina do Sesc (estritamente dentro da lâmina d'água, nunca no deck de pedra!)
+    if (this.currentMapId === 'piscina_sesc' && this.player?.sprite?.body) {
       const px = this.player.sprite.x;
       const py = this.player.sprite.y;
-      const inWater = this.waterTiles.some((wt) => Math.abs(px - wt.x) < 10 && Math.abs(py - wt.y) < 10);
+      const inWater = px >= 142 && px <= 284 && py >= 118 && py <= 202;
       if (inWater) {
         const b = this.player.sprite.body;
         b.setVelocity(b.velocity.x * 0.62, b.velocity.y * 0.62);
@@ -1494,6 +1473,7 @@ export class SescExploreScene extends Phaser.Scene {
 
   openPauseMenu() {
     this.isPaused = true;
+    this.game?.events?.emit(AUDIO_EVENTS.GAME_PAUSED, { fator: 0.4 });
     if (this.player) this.player.isPerformingAction = false;
     AudioSystem.playConfirm(this);
 
@@ -1610,9 +1590,11 @@ export class SescExploreScene extends Phaser.Scene {
       squadObjs.push(sLbl, sHp);
     }
 
-    // Progresso das 3 Missões Secundárias do Ato III
-    const fl = this.saveState.flags || {};
-    const qStr = `MIS: Cad ${fl.paginasCaderno?.length || 0}/3 | Cmb ${fl.missao2ResenhaDone ? 'OK' : '0/1'} | Orb ${fl.orbesMemoria?.length || 0}/3`;
+    // Progresso oficial do Episódio 1 v2.4 (Hub, STATE_MV_AMMO e Integridade do Sesc)
+    const hubDone = SaveSystem.getHubQuestsDone();
+    const mvAmmo = SaveSystem.getMvAmmo();
+    const intBar = this.saveState?.sesc_integrity_bar ?? 100;
+    const qStr = `HUB: ${hubDone}/5 | MV AMMO: ${mvAmmo} | SESC: ${intBar}%`;
     const questProgTxt = UIBuilder.createText(this, topX + 8, topY + 105, qStr, {
       color: PALETTE.CYAN,
       depth: d + 3,
@@ -1656,15 +1638,16 @@ export class SescExploreScene extends Phaser.Scene {
 
     const eq = this.saveState.equipment || {};
     const eqBadges = [];
-    if (eq.dadoSorte) eqBadges.push('Dado+5%');
-    if (eq.lancaGrafite) eqBadges.push('Lança');
-    if (eq.resenhaAbencoada) eqBadges.push('Graça+20%');
-    if (eq.memoriaEstabilizada) eqBadges.push('Ult+25%');
+    if (eq.dadoSorte) eqBadges.push('Prorr+5%');
+    if (eq.jasonLeadGloves) eqBadges.push('Chumbo');
+    if (eq.acerolaArmorV2) eqBadges.push('Arm+40%');
+    if (eq.andreyJudgeGavel) eqBadges.push('Martelo');
+    if (eq.maryaHighVoltageWhip) eqBadges.push('Chicote');
     const eqTxt = UIBuilder.createText(
       this,
       midX + 8,
       topY + 105,
-      eqBadges.length ? `BÔNUS: ${eqBadges.join(' ')}` : 'BÔNUS: Nenhum',
+      eqBadges.length ? `UPG: ${eqBadges.slice(0, 3).join(' ')}` : 'UPG: Nenhum',
       { color: PALETTE.LIME, depth: d + 3 }
     );
 
@@ -1862,6 +1845,7 @@ export class SescExploreScene extends Phaser.Scene {
     this.pauseModalObjects.forEach((o) => o?.destroy?.());
     this.pauseModalObjects = [];
     this.isPaused = false;
+    this.game?.events?.emit(AUDIO_EVENTS.GAME_RESUMED);
     this.refreshHud();
   }
 

@@ -41,10 +41,22 @@ import {
   GeneralAurisdeteBoss,
 } from '../entities/Cap3Enemies.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
+import { AUDIO_EVENTS } from '../systems/MultiverseAudioManager.js';
 import { DialogSystem } from '../systems/DialogSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder, centerX } from '../systems/UIBuilder.js';
+import {
+  DEPTH_LAYERS,
+  computeEntityDepth,
+  MultiverseCameraController,
+  CAMERA_MODES,
+  CAMERA_EVENTS,
+  WorldPhysicsManager,
+  WorldMapRenderer,
+} from '../rendering/index.js';
+
+const C3_OVERHEAD_TILES = new Set([8, 9]); // Telhado e Beiral -> Camada 3
 
 export class Cap3FeScene extends Phaser.Scene {
   constructor() {
@@ -73,7 +85,14 @@ export class Cap3FeScene extends Phaser.Scene {
     this.inCutscene = false;
 
     this.mapGroup = this.add.group();
-    this.wallBodies = this.physics.add.staticGroup();
+    this.multiverseCam = new MultiverseCameraController(this, {
+      reduceMotion: Boolean(this.saveState?.settings?.reduceMotion),
+      initialMode: CAMERA_MODES.ROOM_LOCKED,
+      initialCharacterId: 'alves',
+    });
+    this.worldPhysics = new WorldPhysicsManager(this);
+    this.wallBodies = this.worldPhysics.groundWalls;
+    this.worldMap = new WorldMapRenderer(this, this.worldPhysics);
     this.interactables = [];
     this.enemies = [];
     this.projectiles = [];
@@ -104,10 +123,9 @@ export class Cap3FeScene extends Phaser.Scene {
       facing: startPart === 2 ? 'up' : 'right',
     });
 
-    this.physics.add.collider(this.player.sprite, this.wallBodies);
+    this.worldPhysics.registerEntity(this.player.sprite, 0);
     this.cameras.main.fadeIn(500, 0, 0, 0);
-    this.cameras.main.setRoundPixels(true);
-    this.cameras.main.startFollow(this.player.sprite, true, 0.16, 0.16);
+    this.multiverseCam.setTarget(this.player.sprite, this.player.getActiveHero().id, true);
 
     this.loadMap(startMap, spawnX, spawnY, startPart === 2 ? 'up' : 'right');
   }
@@ -192,7 +210,8 @@ export class Cap3FeScene extends Phaser.Scene {
     this.entrances = mapData.entrances || [];
 
     this.mapGroup.clear(true, true);
-    this.wallBodies.clear(true, true);
+    this.worldMap.clear();
+    this.worldPhysics.clearMapColliders();
     this.interactables.forEach((it) => { it.sprite?.destroy?.(); it.glow?.destroy?.(); });
     this.interactables = [];
     this.enemies.forEach((e) => e.destroy?.());
@@ -203,13 +222,15 @@ export class Cap3FeScene extends Phaser.Scene {
 
     const rows = mapData.grid.length;
     const cols = mapData.grid[0].length;
-    this.physics.world.setBounds(0, 0, cols * TILE_SIZE_C3, rows * TILE_SIZE_C3);
-    fitCamera(this.cameras.main, cols * TILE_SIZE_C3, rows * TILE_SIZE_C3);
+    const worldW = cols * TILE_SIZE_C3;
+    const worldH = rows * TILE_SIZE_C3;
+    this.physics.world.setBounds(0, 0, worldW, worldH);
+    this.multiverseCam.setWorldBounds(0, 0, worldW, worldH);
     if (mapId === 'corredor_vitrais') {
       const colors = [0x5ce1e6, 0xd080ff, 0xffd24d, 0xff6b7a];
       colors.forEach((color, i) => {
         const x = 56 + i * 82;
-        const beam = this.add.graphics().setDepth(2);
+        const beam = this.add.graphics().setDepth(DEPTH_LAYERS.GROUND_DETAIL);
         beam.fillStyle(color, 0.22);
         beam.fillPoints([{ x, y: 24 }, { x: x + 14, y: 24 }, { x: x + 46, y: 136 }, { x: x + 14, y: 136 }], true);
         this.mapGroup.add(beam);
@@ -218,28 +239,41 @@ export class Cap3FeScene extends Phaser.Scene {
     }
     this.cameras.main.setBackgroundColor(mapId === 'patio_incursao' ? PALETTE.DARK_RED : PALETTE.BLACK);
 
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        const tileIdx = mapData.grid[r][c];
-        const px = c * TILE_SIZE_C3 + 8;
-        const py = r * TILE_SIZE_C3 + 8;
-        const img = this.add.image(px, py, 'sesc_topdown', tileIdx).setDepth(0);
-        this.mapGroup.add(img);
-        if (C3_SOLID_TILES.has(tileIdx)) {
-          this.wallBodies.add(this.add.zone(px, py, 16, 16));
-        }
-      }
-    }
+    this.worldMap.buildFromGrid({
+      grid: mapData.grid,
+      tileSize: TILE_SIZE_C3,
+      tilesetKey: 'sesc_topdown',
+      solidTiles: C3_SOLID_TILES,
+      wallBaseTiles: C3_SOLID_TILES,
+      overheadTiles: C3_OVERHEAD_TILES,
+      defaultFloorTile: mapId === 'patio_incursao' ? 0 : 20,
+      renderTiles: true,
+      overpassTiles: mapData.overpassTiles || null,
+      elevationZones: mapData.elevationZones || null,
+    });
 
     (mapData.signs || []).forEach((s) => {
-      const t = UIBuilder.createText(this, s.x, s.y, s.text, { color: PALETTE.CREAM, originX: 0.5, depth: 50, scrollFactor: 1 });
+      const t = UIBuilder.createText(this, s.x, s.y, s.text, {
+        color: PALETTE.CREAM,
+        originX: 0.5,
+        depth: computeEntityDepth(s.y, 0, 5),
+        scrollFactor: 1,
+      });
       this.mapGroup.add(t.main);
       if (t.shadow) this.mapGroup.add(t.shadow);
     });
 
     this.player.sprite.setPosition(spawnX, spawnY);
     this.player.sprite.body.setVelocity(0, 0);
+    this.worldPhysics.setEntityElevation(this.player.sprite, 0);
     this.player.setDirection(facing);
+    const isInterior = mapId !== 'patio_incursao';
+    this.multiverseCam.setTarget(this.player.sprite, this.player.getActiveHero().id, true);
+    this.multiverseCam.setMode(
+      isInterior ? CAMERA_MODES.ROOM_LOCKED : CAMERA_MODES.OPEN_WORLD_FOLLOW,
+      { room: { x: 0, y: 0, width: worldW, height: worldH }, snap: true }
+    );
+    this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
 
     this.rebuildInteractables();
     this.refreshHud();
@@ -286,7 +320,7 @@ export class Cap3FeScene extends Phaser.Scene {
 
     items.forEach((ref) => {
       if (ref.type === 'potion' && this.c3.c3_collectedItems?.includes(ref.id)) return;
-      const spr = this.add.sprite(ref.x, ref.y, ref.spriteKey || 'props_objects', ref.frame ?? 0).setDepth(ref.y);
+      const spr = this.add.sprite(ref.x, ref.y, ref.spriteKey || 'props_objects', ref.frame ?? 0).setDepth(computeEntityDepth(ref.y));
       if (ref.type === 'rosario_conta') spr.setTint(PALETTE.BRIGHT_GOLD);
       this.interactables.push({ ...ref, sprite: spr });
     });
@@ -294,18 +328,18 @@ export class Cap3FeScene extends Phaser.Scene {
 
   async onMapEntered(mapId) {
     if (mapId === 'corredor_vitrais') {
-      AudioSystem.playMusic(this, 'cap2_dark');
+      AudioSystem.playMusic(this, 'chapel');
       return;
     }
 
     if (mapId === 'capela_sesc' && !this.c3.c3_demonioDefeated) {
-      AudioSystem.playMusic(this, 'calm');
+      AudioSystem.playMusic(this, 'chapel');
       this.inCutscene = true;
       await DialogSystem.show(this, C3P1_CAPELA_ORACAO);
       this.cameras.main.shake(260, 0.01);
       AudioSystem.playExplosion(this);
       this.demonioRef = new DemonioDuvidaBoss(this, 192, 108);
-      this.physics.add.collider(this.demonioRef.sprite, this.wallBodies);
+      this.worldPhysics.registerEntity(this.demonioRef.sprite, 0);
       await DialogSystem.show(this, C3P1_DEMONIO_SURGE);
       await DialogSystem.show(this, C3P1_DEMONIO_FASE1_BARK);
       this.inCutscene = false;
@@ -313,7 +347,8 @@ export class Cap3FeScene extends Phaser.Scene {
       this.player.combatUnlocked = true;
       this.enemies = [this.demonioRef];
       this.inBattle = true;
-      AudioSystem.playMusic(this, 'boss');
+      this.events.emit(CAMERA_EVENTS.COMBAT_STARTED, { isBoss: true });
+      AudioSystem.playMusic(this, 'duel');
       this.refreshHud();
       return;
     }
@@ -344,7 +379,7 @@ export class Cap3FeScene extends Phaser.Scene {
     ];
     spots.forEach((s) => {
       const il = new IlusaoAmigoEnemy(this, s.x, s.y, s.key, boss);
-      this.physics.add.collider(il.sprite, this.wallBodies);
+      this.worldPhysics.registerEntity(il.sprite, 0);
       this.enemies.push(il);
     });
   }
@@ -362,9 +397,10 @@ export class Cap3FeScene extends Phaser.Scene {
       new SoldadoSantinaEnemy(this, 310, 120),
       new SoldadoSantinaEnemy(this, 224, 108, { ranged: true }),
     ];
-    wave.forEach((e) => this.physics.add.collider(e.sprite, this.wallBodies));
+    wave.forEach((e) => this.worldPhysics.registerEntity(e.sprite, 0));
     this.enemies = wave;
     this.inBattle = true;
+    this.events.emit(CAMERA_EVENTS.COMBAT_STARTED, { intensity: 1.1 });
     this.refreshHud();
   }
 
@@ -395,9 +431,10 @@ export class Cap3FeScene extends Phaser.Scene {
       new SoldadoSantinaEnemy(this, 180, 108, { ranged: true }),
       new SoldadoSantinaEnemy(this, 268, 108, { ranged: true }),
     ];
-    wave.forEach((e) => this.physics.add.collider(e.sprite, this.wallBodies));
+    wave.forEach((e) => this.worldPhysics.registerEntity(e.sprite, 0));
     this.enemies = wave;
     this.inBattle = true;
+    this.events.emit(CAMERA_EVENTS.COMBAT_STARTED, { intensity: 1.1 });
     this.refreshHud();
   }
 
@@ -408,9 +445,10 @@ export class Cap3FeScene extends Phaser.Scene {
     this.inCutscene = false;
 
     this.aurisdeteRef = new GeneralAurisdeteBoss(this, 224, 128);
-    this.physics.add.collider(this.aurisdeteRef.sprite, this.wallBodies);
+    this.worldPhysics.registerEntity(this.aurisdeteRef.sprite, 0);
     this.enemies = [this.aurisdeteRef];
     this.inBattle = true;
+    this.events.emit(CAMERA_EVENTS.COMBAT_STARTED, { isBoss: true, intensity: 1.3 });
     this.refreshHud();
   }
 
@@ -450,6 +488,7 @@ export class Cap3FeScene extends Phaser.Scene {
     const alive = this.enemies.filter((e) => e.alive);
     if (alive.length > 0) return;
     this.inBattle = false;
+    this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
 
     if (this.player.part === 1 && !this.c3.c3_demonioDefeated) {
       this.c3.c3_demonioDefeated = true;
@@ -650,6 +689,7 @@ export class Cap3FeScene extends Phaser.Scene {
 
   openPauseMenu() {
     this.isPaused = true;
+    this.game?.events?.emit(AUDIO_EVENTS.GAME_PAUSED, { fator: 0.4 });
     const d = 11600;
     const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setInteractive();
     const ox = Math.round((GAME_WIDTH - 288) / 2) - 16;
@@ -705,9 +745,11 @@ export class Cap3FeScene extends Phaser.Scene {
     this.pauseObjects.forEach((o) => o?.destroy?.());
     this.pauseObjects = [];
     this.isPaused = false;
+    this.game?.events?.emit(AUDIO_EVENTS.GAME_RESUMED);
   }
 
-  update(time) {
+  update(time, delta) {
+    this.multiverseCam?.update(time, delta);
     if (this.isPaused || this.inCutscene || DialogSystem.isOpen || this.endOverlayObjects.length > 0) {
       if (this.player?.sprite?.body) this.player.sprite.body.setVelocity(0, 0);
       return;

@@ -20,6 +20,10 @@ import { AudioSystem } from '../systems/AudioSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { PartyManager } from '../systems/PartyManager.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+import { computeEntityDepth, syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
+import { CAMERA_EVENTS } from '../rendering/MultiverseCameraController.js';
 
 export class PlayerEp3 {
   constructor(scene, x, y, partyManager, opts = {}) {
@@ -57,13 +61,19 @@ export class PlayerEp3 {
     PartyManager.ensureSprites(scene);
     const active = this.party.getActiveMember();
     this.sprite = scene.physics.add.sprite(x, y, active.spriteKey, 0);
-    this.sprite.setOrigin(0.5, 0.85);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.body.setSize(10, 10);
-    this.sprite.body.setOffset(11, 18);
-    this.sprite.setDepth(100 + Math.round(y));
+    configureFootHitbox(this.sprite, {
+      frameWidth: 32,
+      frameHeight: 32,
+      widthRatio: 0.42,
+      heightRatio: 0.44,
+      maxWidth: 12,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
+    syncEntityDepth(this.sprite);
 
-    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.45).setDepth(10);
+    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.45).setDepth(computeEntityDepth(y, 0, -2));
     this.shieldGfx = scene.add.circle(x, y - 6, 18, PALETTE.CYAN, 0.25).setVisible(false).setDepth(8100);
     this.shieldGfx.setStrokeStyle(2, PALETTE.BRIGHT_GOLD, 0.95);
 
@@ -111,6 +121,10 @@ export class PlayerEp3 {
       this.sprite.clearTint();
       this.sprite.setAlpha(1);
       this.playAnim('idle');
+      this.scene.events?.emit?.(CAMERA_EVENTS.CHARACTER_SWITCHED, {
+        characterId: m.id,
+        sprite: this.sprite,
+      });
     }
     this.stunnedUntil = 0;
     this.invulnerableUntil = 0;
@@ -176,6 +190,10 @@ export class PlayerEp3 {
     const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 16, h.color, 0.45).setDepth(8350);
     this.scene.tweens.add({ targets: ring, scale: 1.8, alpha: 0, duration: 220, onComplete: () => ring.destroy() });
     AudioSystem.playCursor(this.scene);
+    this.scene.events?.emit?.(CAMERA_EVENTS.CHARACTER_SWITCHED, {
+      characterId: h.id,
+      sprite: this.sprite,
+    });
     this.scene.refreshHud?.();
     return true;
   }
@@ -197,6 +215,7 @@ export class PlayerEp3 {
     // Checa Parry perfeito [V] (especialmente Alves contra "Julgamento")
     if (now < this.parryWindowUntil) {
       AudioSystem.playParry(this.scene);
+      triggerCombatImpact(this.scene, 'parry');
       this.invulnerableUntil = now + 500;
       this.spawnFloatingText('PARRY PERFEITO!', PALETTE.BRIGHT_GOLD);
       if (sourceEnemy && typeof sourceEnemy.onParried === 'function') {
@@ -217,7 +236,10 @@ export class PlayerEp3 {
     if (hero.hp <= 0) hero.downedAt = Date.now();
     this.invulnerableUntil = now + 520;
     AudioSystem.playHit(this.scene);
-    this.scene.cameras.main.shake(110, 0.008);
+    triggerCombatImpact(this.scene, 'hurt', {
+      dirX: sourceEnemy?.sprite ? this.sprite.x - sourceEnemy.sprite.x : 0,
+      dirY: sourceEnemy?.sprite ? this.sprite.y - sourceEnemy.sprite.y : 0,
+    });
     this.sprite.setTint(PALETTE.BRIGHT_RED);
     this.scene.time.delayedCall(150, () => {
       if (this.sprite?.active && this.scene.time.now >= this.stunnedUntil) this.sprite.clearTint();
@@ -288,8 +310,9 @@ export class PlayerEp3 {
   update(time, keys, enemies, projectiles, shadowZones = []) {
     if (!this.sprite?.body || this.isGrappling) return;
 
-    this.sprite.setDepth(100 + Math.round(this.sprite.y));
-    this.groundShadow.setPosition(this.sprite.x, this.sprite.y + 1);
+    const elev = (time < this.isElevatedUntil || this.hangingBeamPos) ? 1 : (this.sprite.getData?.('elevation') || 0);
+    syncEntityDepth(this.sprite, elev);
+    this.groundShadow.setPosition(this.sprite.x, this.sprite.y + 1).setDepth(computeEntityDepth(this.sprite.y, elev, -2));
     this.shieldGfx.setPosition(this.sprite.x, this.sprite.y - 6);
     this.shieldGfx.setVisible(time < this.shieldActiveUntil || time < this.parryWindowUntil);
 
@@ -413,12 +436,16 @@ export class PlayerEp3 {
       this.hangingBeamPos = null;
     }
 
-    // Ações de Combate
+    // Ações de Combate (no Duelo contra Mv, [Espaço] também esquiva conforme o roteiro v2.7!)
     if (Phaser.Input.Keyboard.JustDown(keys.z) || GamepadSystem.justPressed('light')) {
       this.performBasicAttack(time, enemies, projectiles);
     } else if (Phaser.Input.Keyboard.JustDown(keys.x) || GamepadSystem.justPressed('heavy')) {
       this.performHeavyAttack(time, enemies, projectiles);
-    } else if (Phaser.Input.Keyboard.JustDown(keys.c) || GamepadSystem.justPressed('cancel')) {
+    } else if (
+      Phaser.Input.Keyboard.JustDown(keys.c) ||
+      (this.gauntletMode && keys.space && Phaser.Input.Keyboard.JustDown(keys.space)) ||
+      GamepadSystem.justPressed('cancel')
+    ) {
       this.performDodge(time);
     } else if (Phaser.Input.Keyboard.JustDown(keys.v) || GamepadSystem.justPressed('shield')) {
       this.performSpecial(time, enemies, projectiles);
@@ -454,10 +481,25 @@ export class PlayerEp3 {
     const hitX = this.sprite.x + vec.x * 20;
     const hitY = this.sprite.y - 6 + vec.y * 20;
 
-    const arc = this.scene.add.circle(hitX, hitY, range * 0.45, hero.color, 0.35).setDepth(8200);
+    const arcColor =
+      hero.id === 'jason' && this.party.jasonHologramPower
+        ? 0x38bdf8
+        : this.party.elementalForgeActive
+          ? (hero.id === 'acerola' || hero.id === 'alves' ? PALETTE.NEON_VIOLET : PALETTE.ORANGE)
+          : hero.color;
+    const arc = this.scene.add.circle(hitX, hitY, range * 0.45, arcColor, 0.42).setDepth(8200);
+    if (hero.id === 'jason' && this.party.jasonHologramPower) {
+      arc.setStrokeStyle(2, PALETTE.WHITE, 0.9);
+    }
     this.scene.tweens.add({ targets: arc, scale: 1.5, alpha: 0, duration: 140, onComplete: () => arc.destroy() });
 
-    const tag = this.isElevated(time) ? 'aerial_attack' : 'basic';
+    const tag = this.isElevated(time)
+      ? 'aerial_attack'
+      : hero.id === 'acerola' && this.party.elementalForgeActive
+        ? 'acerola_vortex_fire'
+        : hero.id === 'jason' && this.party.jasonHologramPower
+          ? 'jason_hologram'
+          : 'basic';
     enemies.forEach((e) => {
       if (!e.alive) return;
       if (Phaser.Math.Distance.Between(hitX, hitY, e.sprite.x, e.sprite.y - 6) <= range) {
@@ -478,14 +520,14 @@ export class PlayerEp3 {
     const vec = this.getFacingVector();
     const dmg = Math.round(hero.atk * 1.65);
 
-    // Dz dispara Tinta Carregada (derruba Dz-Aranha do teto!)
-    if (hero.id === 'lima' || hero.id === 'mv' || hero.id === 'andrey') {
+    // Dz dispara Tinta Carregada (derruba Dz-Aranha do teto!) / Lipe dispara Rajada de Fogo & Vortex!
+    if (hero.id === 'lima' || hero.id === 'mv' || hero.id === 'andrey' || hero.id === 'lipe') {
       this.spawnPlayerProjectile(
         projectiles,
         vec,
         dmg,
-        hero.id === 'lima' ? PALETTE.CYAN : hero.color,
-        hero.id === 'lima' ? 'charged_ink' : 'heavy_ranged'
+        hero.id === 'lima' ? PALETTE.CYAN : hero.id === 'lipe' ? PALETTE.ORANGE : hero.color,
+        hero.id === 'lima' ? 'charged_ink' : hero.id === 'lipe' ? 'lipe_fire_vortex' : 'heavy_ranged'
       );
       return;
     }
@@ -530,35 +572,98 @@ export class PlayerEp3 {
     const hero = this.getActiveHero();
     this.specialCooldownUntil = time + 950;
 
-    // Duelo 7 — Andrey: [V] "Argumentação Lógica" abre mini-game de 3 perguntas lógicas!
-    if (hero.id === 'andrey' && this.gauntletMode && this.scene.onAndreyLogicSpecial) {
-      this.scene.onAndreyLogicSpecial();
+    // Andrey: [V] Barreira Jurídica (bloqueia estilhaços orbitais na Cena 03 e reflete projéteis!)
+    if (hero.id === 'andrey') {
+      if (this.gauntletMode && this.scene.onAndreyLogicSpecial) {
+        this.scene.onAndreyLogicSpecial();
+        return;
+      }
+      this.parryWindowUntil = time + 650;
+      this.shieldActiveUntil = time + 1250;
+      AudioSystem.playParry(this.scene);
+      this.spawnFloatingText(
+        this.party.elementalForgeActive ? 'BARREIRA JURÍDICA FLAMEJANTE!' : 'BARREIRA JURÍDICA!',
+        PALETTE.SKY_HORIZON
+      );
       return;
     }
 
-    // Duelo 4 — Alves: [V] Escudo da Cruz Dourada (Parry perfeito!)
+    // Jason Renascido: [V] Construto Holográfico Azul (Escudo Sólido + Onda de Luz!)
+    if (hero.id === 'jason' && this.party.jasonHologramPower) {
+      this.parryWindowUntil = time + 600;
+      this.shieldActiveUntil = time + 1150;
+      AudioSystem.playParry(this.scene);
+      this.spawnFloatingText('CONSTRUTO HOLOGRÁFICO!', 0x38bdf8);
+      const holo = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 48, 0x38bdf8, 0.38).setDepth(8310);
+      holo.setStrokeStyle(2, PALETTE.WHITE, 0.95);
+      this.scene.tweens.add({ targets: holo, scale: 1.55, alpha: 0, duration: 260, onComplete: () => holo.destroy() });
+      enemies.forEach((e) => {
+        if (e.alive && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 68) {
+          e.takeDamage(Math.round(hero.atk * 1.45), 0, 0, 125, true, 'jason_hologram');
+        }
+      });
+      return;
+    }
+
+    // Alves / Lima / Boleto: [V] Escudo de Vortex / Parry perfeito!
     if (hero.id === 'alves' || hero.id === 'lima' || hero.id === 'boleto') {
       this.parryWindowUntil = time + 520;
       this.shieldActiveUntil = time + 560;
       AudioSystem.playParry(this.scene);
-      this.spawnFloatingText(hero.id === 'alves' ? 'ESCUDO DA CRUZ (PARRY)!' : 'DEFESA / PARRY!', PALETTE.BRIGHT_GOLD);
+      const shieldLbl =
+        hero.id === 'alves'
+          ? (this.party.elementalForgeActive ? 'ESCUDO DE VORTEX (PARRY)!' : 'ESCUDO DA CRUZ (PARRY)!')
+          : 'DEFESA / PARRY!';
+      this.spawnFloatingText(shieldLbl, this.party.elementalForgeActive ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_GOLD);
       if (hero.id === 'lima') {
-        // Dz também dispara um tiro de tinta de defesa
-        this.spawnPlayerProjectile(projectiles, this.getFacingVector(), 18, PALETTE.CYAN, 'charged_ink');
+        this.spawnPlayerProjectile(
+          projectiles,
+          this.getFacingVector(),
+          this.party.elementalForgeActive ? 24 : 18,
+          this.party.elementalForgeActive ? PALETTE.ORANGE : PALETTE.CYAN,
+          'charged_ink'
+        );
       }
       return;
     }
 
-    // Marya: Descarga Voltaica em área
+    // Marya: Descarga Voltaica / Fios de Fogo em área
     if (hero.id === 'marya') {
       AudioSystem.playExplosion(this.scene);
-      const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 48, 0x66f0ff, 0.35).setDepth(8300);
-      this.scene.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 240, onComplete: () => ring.destroy() });
+      const ringColor = this.party.elementalForgeActive ? PALETTE.ORANGE : 0x66f0ff;
+      const ring = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 52, ringColor, 0.38).setDepth(8300);
+      this.scene.tweens.add({ targets: ring, scale: 1.45, alpha: 0, duration: 240, onComplete: () => ring.destroy() });
       enemies.forEach((e) => {
-        if (e.alive && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 68) {
-          e.takeDamage(24, 0, 0, 40, false, 'electric');
+        if (e.alive && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 72) {
+          e.takeDamage(this.party.elementalForgeActive ? 32 : 24, 0, 0, 45, this.party.elementalForgeActive, 'electric');
         }
       });
+      return;
+    }
+
+    // Lipe, o Mago [7]: Passo Dimensional + Explosão de Fogo & Vortex!
+    if (hero.id === 'lipe') {
+      AudioSystem.playPact(this.scene);
+      const vec = this.getFacingVector();
+      const targetX = Phaser.Math.Clamp(this.sprite.x + vec.x * 58, 24, (this.scene.worldW || 384) - 24);
+      const targetY = Phaser.Math.Clamp(this.sprite.y + vec.y * 58, 28, (this.scene.worldH || 224) - 24);
+      const portalOut = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 20, PALETTE.NEON_VIOLET, 0.55).setDepth(8300);
+      this.scene.tweens.add({ targets: portalOut, scale: 1.5, alpha: 0, duration: 220, onComplete: () => portalOut.destroy() });
+      this.sprite.setPosition(targetX, targetY);
+      this.invulnerableUntil = Math.max(this.invulnerableUntil, time + 420);
+
+      const vortex = this.scene.add.circle(targetX, targetY - 6, 48, PALETTE.ORANGE, 0.42).setDepth(8310);
+      vortex.setStrokeStyle(2, PALETTE.NEON_VIOLET, 0.95);
+      this.scene.tweens.add({ targets: vortex, scale: 1.6, alpha: 0, duration: 280, onComplete: () => vortex.destroy() });
+      this.spawnFloatingText('FOGO & VORTEX!', PALETTE.NEON_VIOLET);
+
+      enemies.forEach((e) => {
+        if (e.alive && Phaser.Math.Distance.Between(targetX, targetY, e.sprite.x, e.sprite.y) <= 72) {
+          e.takeDamage(36, 0, 0, 90, true, 'lipe_vortex');
+          this.party.addEnergy(10);
+        }
+      });
+      this.scene.refreshHud?.();
       return;
     }
 
@@ -569,13 +674,18 @@ export class PlayerEp3 {
       return;
     }
 
-    // Acerola / Jason: Golpe Especial em área
+    // Acerola (Manopla Flamejante + Bastão de Vortex) / Jason pré-renascimento
     AudioSystem.playHeavy(this.scene);
-    const wave = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 42, hero.color, 0.4).setDepth(8300);
-    this.scene.tweens.add({ targets: wave, scale: 1.5, alpha: 0, duration: 220, onComplete: () => wave.destroy() });
+    const fxColor = this.party.elementalForgeActive ? PALETTE.ORANGE : hero.color;
+    const wave = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 46, fxColor, 0.44).setDepth(8300);
+    if (this.party.elementalForgeActive) wave.setStrokeStyle(2, PALETTE.NEON_VIOLET, 0.95);
+    this.scene.tweens.add({ targets: wave, scale: 1.55, alpha: 0, duration: 230, onComplete: () => wave.destroy() });
+    if (hero.id === 'acerola' && this.party.elementalForgeActive) {
+      this.spawnFloatingText('MANOPLA FOGO & VORTEX!', PALETTE.ORANGE);
+    }
     enemies.forEach((e) => {
-      if (e.alive && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 58) {
-        e.takeDamage(26, 0, 0, 90, true, 'heavy_break');
+      if (e.alive && Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, e.sprite.x, e.sprite.y) <= 64) {
+        e.takeDamage(this.party.elementalForgeActive ? 34 : 26, 0, 0, 95, true, 'acerola_vortex_fire');
       }
     });
   }

@@ -7,8 +7,10 @@
 import { InputDevice } from './InputDevice.js';
 import { PALETTE, GAME_WIDTH } from '../data/palette.js';
 import { AudioSystem } from './AudioSystem.js';
+import { AUDIO_EVENTS } from './MultiverseAudioManager.js';
 import { GamepadSystem } from './GamepadSystem.js';
 import { UIBuilder } from './UIBuilder.js';
+import { VigiaSystem } from './VigiaSystem.js';
 
 function wrapTextLines(rawText, maxChars = 39) {
   const paragraphs = String(rawText || '').split('\n');
@@ -61,7 +63,13 @@ class DialogSystemClass {
   }
 
   _showInternal(scene, pages) {
+    if (!scene?.sys?.isActive?.()) return Promise.resolve();
+    // Evita conflito de teclas [E]/[Enter] com banners flutuantes do Vigia
+    if (VigiaSystem.isActive && !VigiaSystem.isPausedModal) {
+      VigiaSystem.dismissActive();
+    }
     this.isOpen = true;
+    scene.game?.events?.emit(AUDIO_EVENTS.DIALOGUE_STARTED, { fator: 0.4 });
 
     return new Promise((resolve) => {
       let pageIdx = 0;
@@ -140,6 +148,11 @@ class DialogSystemClass {
         }
       };
 
+      const onShutdown = () => {
+        this._queue = Promise.resolve();
+        if (!finished) cleanup();
+      };
+
       const cleanup = () => {
         if (finished) return;
         finished = true;
@@ -147,6 +160,7 @@ class DialogSystemClass {
         arrowTween.stop();
         scene.input?.keyboard?.off('keydown', onKeyDown);
         scene.events?.off('update', onPadUpdate);
+        scene.events?.off('shutdown', onShutdown);
         clickZone.destroy();
         box.destroy();
         portFrame.destroy();
@@ -157,6 +171,7 @@ class DialogSystemClass {
         nextArrow.destroy();
         this.lastClosedAt = scene.time?.now || 0;
         this.isOpen = false;
+        scene.game?.events?.emit(AUDIO_EVENTS.DIALOGUE_ENDED);
         resolve();
       };
 
@@ -237,10 +252,7 @@ class DialogSystemClass {
       });
       scene.input.keyboard.on('keydown', onKeyDown);
       scene.events.on('update', onPadUpdate);
-      scene.events.once('shutdown', () => {
-        this._queue = Promise.resolve();
-        if (this.isOpen && !finished) cleanup();
-      });
+      scene.events.once('shutdown', onShutdown);
 
       renderPage();
     });
@@ -257,8 +269,13 @@ class DialogSystemClass {
   }
 
   _askChoiceInternal(scene, promptPage, choices) {
+    if (!scene?.sys?.isActive?.()) return Promise.resolve(choices?.[0]?.id ?? null);
+    if (VigiaSystem.isActive && !VigiaSystem.isPausedModal) {
+      VigiaSystem.dismissActive();
+    }
     this.isOpen = true;
     return new Promise((resolve) => {
+      let finished = false;
       const boxW = 360;
       const boxX = Math.round((GAME_WIDTH - boxW) / 2);
       const box = UIBuilder.drawPanel(scene, boxX, 166, boxW, 68, {
@@ -286,16 +303,41 @@ class DialogSystemClass {
         depth: 12003,
       });
 
+      const maxLabelLen = choices.reduce((m, c) => Math.max(m, String(c.label || '').length), 18);
       const menuH = 16 + choices.length * 18;
       const menuY = 158 - menuH;
-      const menuW = 190;
+      const menuW = Math.min(boxW, Math.max(190, maxLabelLen * 6 + 38));
       const menuX = boxX + boxW - menuW;
       const choicePanel = UIBuilder.drawPanel(scene, menuX, menuY, menuW, menuH, {
         borderColor: PALETTE.CYAN,
         depth: 12005,
       });
 
-      const menu = UIBuilder.createMenu(
+      let menu = null;
+      const finishChoice = (chosenId) => {
+        if (finished) return;
+        finished = true;
+        scene.events?.off('shutdown', onShutdown);
+        GamepadSystem.consumeAction('confirm');
+        menu?.destroy?.();
+        choicePanel?.destroy?.();
+        box?.destroy?.();
+        portFrame?.destroy?.();
+        portrait?.destroy?.();
+        speakerTxt?.destroy?.();
+        bodyTxt?.destroy?.();
+        this.lastClosedAt = scene.time?.now || 0;
+        this.isOpen = false;
+        resolve(chosenId);
+      };
+
+      const onShutdown = () => {
+        this._queue = Promise.resolve();
+        finishChoice(choices?.[0]?.id ?? null);
+      };
+      scene.events.once('shutdown', onShutdown);
+
+      menu = UIBuilder.createMenu(
         scene,
         choices.map((c) => ({ id: c.id, label: c.label, enabled: true })),
         {
@@ -304,19 +346,7 @@ class DialogSystemClass {
           spacingY: 18,
           hitWidth: menuW - 28,
           depth: 12008,
-          onSelect: (chosen) => {
-            GamepadSystem.consumeAction('confirm');
-            menu.destroy();
-            choicePanel.destroy();
-            box.destroy();
-            portFrame.destroy();
-            portrait.destroy();
-            speakerTxt.destroy();
-            bodyTxt.destroy();
-            this.lastClosedAt = scene.time?.now || 0;
-            this.isOpen = false;
-            resolve(chosen.id);
-          },
+          onSelect: (chosen) => finishChoice(chosen.id),
         }
       );
     });

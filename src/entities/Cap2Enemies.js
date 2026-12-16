@@ -7,6 +7,9 @@ import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+import { syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
 
 function getAgroTarget(player) {
   if (player?.illusionClone?.active && player.scene.time.now < player.illusionClone.until) {
@@ -34,10 +37,17 @@ class Cap2BaseEnemy {
     this.facingDir = { x: 0, y: 1 };
 
     const sz = opts.size || 32;
-    this.sprite = scene.physics.add.sprite(x, y, sheetKey, 0).setOrigin(0.5, 0.85);
+    this.sprite = scene.physics.add.sprite(x, y, sheetKey, 0);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.body.setSize(Math.round(sz * 0.52), Math.round(sz * 0.40));
-    this.sprite.body.setOffset(Math.round(sz * 0.24), Math.round(sz * 0.50));
+    configureFootHitbox(this.sprite, {
+      frameWidth: sz,
+      frameHeight: sz,
+      widthRatio: 0.48,
+      heightRatio: 0.44,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
+    syncEntityDepth(this.sprite);
     if (opts.tint) this.sprite.setTint(opts.tint);
     if (opts.scale) this.sprite.setScale(opts.scale);
     if (scene.anims.exists(`${animPrefix}_idle`)) {
@@ -89,6 +99,10 @@ class Cap2BaseEnemy {
 
     this.hp = Math.max(0, this.hp - amount);
     AudioSystem.playHit(this.scene);
+    triggerCombatImpact(this.scene, isCrit ? 'crit' : _isHeavy ? 'heavy' : 'light', {
+      dirX: dirX || 0,
+      dirY: dirY || 0,
+    });
     this.telegraphGfx.setVisible(false);
     this.spawnPopup(isCrit ? `${amount}!` : `${amount}`, isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE);
 
@@ -197,7 +211,7 @@ export class SussurroTintaEnemy extends Cap2BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
 
     const tgt = getAgroTarget(player);
@@ -314,7 +328,7 @@ export class EspectroDuvidaEnemy extends Cap2BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
 
     const tgt = getAgroTarget(player);
@@ -375,7 +389,7 @@ export class SentinelaPapelEnemy extends Cap2BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
 
     if (this.state === 'hurt') {
@@ -437,7 +451,7 @@ export class ReflexoSombrioBoss extends Cap2BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
 
     if (this.state === 'hurt') {
@@ -535,7 +549,7 @@ export class GuardiaoGrimorioBoss extends Cap2BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
     if (this.realShadow) {
       this.realShadow.setPosition(this.sprite.x, this.sprite.y + 2);
