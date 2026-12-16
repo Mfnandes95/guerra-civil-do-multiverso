@@ -8,6 +8,9 @@ import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+import { syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
 
 class Cap3BaseEnemy {
   constructor(scene, x, y, sheetKey, animPrefix, opts = {}) {
@@ -26,10 +29,16 @@ class Cap3BaseEnemy {
 
     const size = opts.size || 32;
     this.sprite = scene.physics.add.sprite(x, y, sheetKey, 0);
-    this.sprite.setOrigin(0.5, 0.85);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.body.setSize(Math.round(size * 0.52), Math.round(size * 0.4));
-    this.sprite.body.setOffset(Math.round(size * 0.24), Math.round(size * 0.5));
+    configureFootHitbox(this.sprite, {
+      frameWidth: size,
+      frameHeight: size,
+      widthRatio: 0.48,
+      heightRatio: 0.44,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
+    syncEntityDepth(this.sprite);
     if (opts.tint) this.sprite.setTint(opts.tint);
     if (opts.scale) this.sprite.setScale(opts.scale);
     if (scene.anims.exists(`${animPrefix}_idle`)) {
@@ -75,6 +84,7 @@ class Cap3BaseEnemy {
     const dmg = Math.max(1, Math.round(amount));
     this.hp = Math.max(0, this.hp - dmg);
     AudioSystem.playHit(this.scene);
+    triggerCombatImpact(this.scene, isCrit ? 'crit' : 'light', { dirX: dirX || 0, dirY: dirY || 0 });
     this.spawnPopup(isCrit ? `${dmg}!` : `${dmg}`, isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE);
 
     if (this.hp <= 0) {
@@ -149,7 +159,7 @@ export class IlusaoAmigoEnemy extends Cap3BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
     if (this.state === 'hurt') {
       if (time >= this.stateUntil) this.state = 'chase';
@@ -191,7 +201,7 @@ export class DemonioDuvidaBoss extends Cap3BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
 
     if (this.phase === 1 && this.hp <= this.maxHp * 0.66) {
@@ -256,7 +266,7 @@ export class SoldadoSantinaEnemy extends Cap3BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
     if (this.state === 'hurt') {
       if (time >= this.stateUntil) this.state = 'chase';
@@ -327,7 +337,7 @@ export class GeneralAurisdeteBoss extends Cap3BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshBar();
 
     if (this.phase === 1 && this.hp <= this.maxHp * 0.65) {

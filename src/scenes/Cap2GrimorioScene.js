@@ -14,12 +14,24 @@ import {
 } from '../data/maps/cap2Maps.js';
 import { PlayerVitor } from '../entities/PlayerVitor.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
+import { AUDIO_EVENTS } from '../systems/MultiverseAudioManager.js';
 import { Cap2CutsceneSystem } from '../systems/Cap2CutsceneSystem.js';
 import { Cap2QuestController } from '../systems/Cap2QuestController.js';
 import { DialogSystem } from '../systems/DialogSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder, centerX } from '../systems/UIBuilder.js';
+import {
+  DEPTH_LAYERS,
+  computeEntityDepth,
+  MultiverseCameraController,
+  CAMERA_MODES,
+  CAMERA_EVENTS,
+  WorldPhysicsManager,
+  WorldMapRenderer,
+} from '../rendering/index.js';
+
+const C2_WALL_BASE_TILES = new Set([...C2_SOLID_TILES, ...C2_ETHEREAL_GAPS]);
 
 export class Cap2GrimorioScene extends Phaser.Scene {
   constructor() {
@@ -57,8 +69,15 @@ export class Cap2GrimorioScene extends Phaser.Scene {
     this.nextAcidTickAt = 0;
 
     this.mapGroup = this.add.group();
-    this.wallBodies = this.physics.add.staticGroup();
-    this.beamGfx = this.add.graphics().setDepth(900);
+    this.multiverseCam = new MultiverseCameraController(this, {
+      reduceMotion: Boolean(this.saveState?.settings?.reduceMotion),
+      initialMode: CAMERA_MODES.ROOM_LOCKED,
+      initialCharacterId: 'mv',
+    });
+    this.worldPhysics = new WorldPhysicsManager(this);
+    this.wallBodies = this.worldPhysics.groundWalls;
+    this.worldMap = new WorldMapRenderer(this, this.worldPhysics);
+    this.beamGfx = this.add.graphics().setDepth(DEPTH_LAYERS.COMBAT_FX);
     this.darknessOverlay = this.add
       .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0)
       .setOrigin(0, 0)
@@ -88,10 +107,9 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
       facing: this.saveState.facing || 'right',
     });
 
-    this.physics.add.collider(this.player.sprite, this.wallBodies);
+    this.worldPhysics.registerEntity(this.player.sprite, 0);
 
-    this.cameras.main.setRoundPixels(true);
-    this.cameras.main.startFollow(this.player.sprite, true, 0.16, 0.16);
+    this.multiverseCam.setTarget(this.player.sprite, 'mv', true);
     this.cameras.main.fadeIn(500, 0, 0, 0);
 
     this.setupKeys();
@@ -264,7 +282,8 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
     this.entrances = mapData.entrances || [];
 
     this.mapGroup.clear(true, true);
-    this.wallBodies.clear(true, true);
+    this.worldMap.clear();
+    this.worldPhysics.clearMapColliders();
     this.clearInteractables();
     this.enemies.forEach((e) => e.destroy?.());
     this.enemies = [];
@@ -282,40 +301,42 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
     const worldH = rows * TILE_SIZE_C2;
 
     this.physics.world.setBounds(0, 0, worldW, worldH);
-    this.cameras.main.setBounds(0, 0, worldW, worldH);
+    this.multiverseCam.setWorldBounds(0, 0, worldW, worldH);
     this.buildParallaxBackground(mapData.hasParallaxWindow);
 
     const c2 = this.saveState.cap2;
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        let tileIdx = mapData.grid[r][c];
+    this.worldMap.buildFromGrid({
+      grid: mapData.grid,
+      tileSize: TILE_SIZE_C2,
+      tilesetKey: 'sesc_cap2_tiles',
+      solidTiles: C2_SOLID_TILES,
+      wallBaseTiles: C2_WALL_BASE_TILES,
+      overheadTiles: new Set(),
+      defaultFloorTile: 0,
+      renderTiles: true,
+      overpassTiles: mapData.overpassTiles || null,
+      elevationZones: mapData.elevationZones || null,
+      transformTile: (tileIdx, _raw, c, r) => {
         // Destranca visualmente a porta da Sala 04 se aberta
         if (mapId === 'bloco_b_corredor' && tileIdx === 6 && r === 1 && c === 12 && c2.c2_doorUnlocked) {
-          tileIdx = 7;
+          return 7;
         }
-        const px = c * TILE_SIZE_C2 + TILE_SIZE_C2 / 2;
-        const py = r * TILE_SIZE_C2 + TILE_SIZE_C2 / 2;
-
-        const tileSpr = this.add.image(px, py, 'sesc_cap2_tiles', tileIdx).setDepth(0);
-        this.mapGroup.add(tileSpr);
-        this.floorTileSprites.set(`${c},${r}`, tileSpr);
-
+        return tileIdx;
+      },
+      isSolidCheck: (tileIdx) =>
+        C2_SOLID_TILES.has(tileIdx) || (C2_ETHEREAL_GAPS.has(tileIdx) && !this.player.etherealUnlocked),
+      onTileVisited: ({ tileIdx, px, py }) => {
         if (tileIdx === 14) {
           this.acidTiles.push({ x: px, y: py });
         }
-
-        if (C2_SOLID_TILES.has(tileIdx) || (C2_ETHEREAL_GAPS.has(tileIdx) && !this.player.etherealUnlocked)) {
-          const wallZone = this.add.zone(px, py, TILE_SIZE_C2, TILE_SIZE_C2);
-          this.wallBodies.add(wallZone);
-        }
-      }
-    }
+      },
+    });
 
     (mapData.signs || []).forEach((s) => {
       const txt = UIBuilder.createText(this, s.x, s.y, s.text, {
         color: PALETTE.CREAM,
         originX: 0.5,
-        depth: s.y + 5,
+        depth: computeEntityDepth(s.y, 0, 5),
         scrollFactor: 1,
       });
       this.mapGroup.add(txt.main);
@@ -327,13 +348,18 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
 
     this.player.sprite.setPosition(spawnX, spawnY);
     this.player.sprite.body.setVelocity(0, 0);
+    this.worldPhysics.setEntityElevation(this.player.sprite, 0);
     this.player.setDirection(facing);
     this.player.playAction('idle', true);
     this.player.destroyIllusionClone();
 
-    if (isInitialLoad) {
-      this.cameras.main.centerOn(spawnX, spawnY);
-    }
+    const isExterior = mapId === 'terraco_bloco_b';
+    this.multiverseCam.setTarget(this.player.sprite, 'mv', isInitialLoad);
+    this.multiverseCam.setMode(
+      isExterior ? CAMERA_MODES.OPEN_WORLD_FOLLOW : CAMERA_MODES.ROOM_LOCKED,
+      { room: { x: 0, y: 0, width: worldW, height: worldH }, snap: isInitialLoad }
+    );
+    this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
 
     this.refreshHud();
     this.updateBottomPrompt();
@@ -371,7 +397,7 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
         tint = c2.c2_vaultOpened ? PALETTE.BRIGHT_GOLD : null;
       }
 
-      const sprite = this.add.sprite(ref.x, ref.y, 'cap2_props', frame).setDepth(ref.y);
+      const sprite = this.add.sprite(ref.x, ref.y, 'cap2_props', frame).setDepth(computeEntityDepth(ref.y));
       if (tint) sprite.setTint(tint);
 
       let glow = null;
@@ -385,7 +411,7 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
             : ref.memoryId === 'memoria_2'
             ? PALETTE.SKY_HORIZON
             : PALETTE.NEON_VIOLET;
-        glow = this.add.circle(ref.x, ref.y, 13, gColor, 0.25).setDepth(ref.y - 1);
+        glow = this.add.circle(ref.x, ref.y, 13, gColor, 0.25).setDepth(computeEntityDepth(ref.y, 0, -1));
       }
 
       this.interactables.push({ ref, sprite, glow });
@@ -433,13 +459,13 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
   collapseAuditorioFloor() {
     const spots = this.currentMap?.phase3CollapseTiles || [];
     spots.forEach(({ rx, ry }) => {
-      const spr = this.floorTileSprites.get(`${rx},${ry}`);
-      if (spr) spr.setFrame(20);
+      this.worldMap.setTileAt('ground', rx, ry, 20);
+      this.worldMap.setTileAt('wallBase', rx, ry, -1);
       const px = rx * TILE_SIZE_C2 + TILE_SIZE_C2 / 2;
       const py = ry * TILE_SIZE_C2 + TILE_SIZE_C2 / 2;
-      const zone = this.add.zone(px, py, TILE_SIZE_C2, TILE_SIZE_C2);
-      this.wallBodies.add(zone);
+      this.worldPhysics.addWallRect(px, py, TILE_SIZE_C2, TILE_SIZE_C2, 0);
     });
+    this.worldPhysics.refreshAll();
   }
 
   transitionToMap(targetMapId, targetX, targetY, targetFacing = 'right') {
@@ -480,17 +506,21 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
   // ===========================================================================
   spawnCap2EnemyWave(enemyList) {
     enemyList.forEach((enemy) => {
-      this.physics.add.collider(enemy.sprite, this.wallBodies);
+      this.worldPhysics.registerEntity(enemy.sprite, 0);
       this.enemies.push(enemy);
     });
     this.inBattle = this.enemies.some((e) => e.alive);
+    if (this.inBattle) {
+      const isBoss = this.enemies.some((e) => e.isGuardiaoBoss);
+      this.events.emit(CAMERA_EVENTS.COMBAT_STARTED, { isBoss });
+    }
     this.refreshHud();
     this.updateBottomPrompt();
   }
 
   addExtraEnemies(enemyList) {
     enemyList.forEach((enemy) => {
-      this.physics.add.collider(enemy.sprite, this.wallBodies);
+      this.worldPhysics.registerEntity(enemy.sprite, 0);
       this.enemies.push(enemy);
     });
     this.inBattle = true;
@@ -513,6 +543,7 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
     }
     if (enemy?.isGuardiaoBoss) {
       this.inBattle = false;
+      this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
       this.questCtrl.onGuardiaoDefeated(enemy);
       return;
     }
@@ -520,6 +551,7 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
     const remaining = this.enemies.filter((e) => e.alive && !e.isIllusionCopy);
     if (remaining.length === 0) {
       this.inBattle = false;
+      this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
       this.questCtrl.onWaveCleared(this.currentMap?.id);
     }
     this.refreshHud();
@@ -567,6 +599,7 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
   // ===========================================================================
   openPauseMenu() {
     this.isPaused = true;
+    this.game?.events?.emit(AUDIO_EVENTS.GAME_PAUSED, { fator: 0.4 });
     AudioSystem.playConfirm(this);
     const d = 11600;
     const backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, PALETTE.BLACK, 0.74).setOrigin(0, 0).setScrollFactor(0).setDepth(d).setInteractive();
@@ -644,6 +677,7 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
     this.pauseObjects.forEach((o) => o?.destroy?.());
     this.pauseObjects = [];
     this.isPaused = false;
+    this.game?.events?.emit(AUDIO_EVENTS.GAME_RESUMED);
   }
 
   showGameOverOverlay() {
@@ -727,7 +761,8 @@ combatUnlocked: Boolean(c2.c2_pactAwakened),
   // ===========================================================================
   // LOOP PRINCIPAL (60 FPS)
   // ===========================================================================
-  update(time) {
+  update(time, delta) {
+    this.multiverseCam?.update(time, delta);
     if (this.isPaused || this.isTransitioning || this.inModal || DialogSystem.isOpen || Cap2CutsceneSystem.isPlaying || this.endOverlayObjects.length > 0) {
       if (this.player?.sprite?.body) this.player.sprite.body.setVelocity(0, 0);
       if (GamepadSystem.justPressed('start') && !DialogSystem.isOpen && !Cap2CutsceneSystem.isPlaying && this.isPaused) {

@@ -15,6 +15,8 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.mp3': 'audio/mpeg',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
 };
@@ -59,9 +61,26 @@ const server = http.createServer((req, res) => {
   }
 
   const ext = path.extname(targetPath).toLowerCase();
+  const finalStat = fs.statSync(targetPath);
+  const etag = `"${finalStat.size.toString(16)}-${Math.floor(finalStat.mtimeMs).toString(16)}"`;
+  const isHeavyStatic =
+    ['.wav', '.ogg', '.mp3', '.png', '.jpg', '.jpeg', '.svg', '.ico', '.xml'].includes(ext) ||
+    urlPath.includes('phaser.min.js');
+  const cacheControl = isHeavyStatic ? 'public, max-age=86400' : 'no-cache';
+
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, {
+      ETag: etag,
+      'Cache-Control': cacheControl,
+    });
+    return res.end();
+  }
+
   res.writeHead(200, {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    'Cache-Control': 'no-cache',
+    'Content-Length': finalStat.size,
+    ETag: etag,
+    'Cache-Control': cacheControl,
   });
 
   const stream = fs.createReadStream(targetPath);

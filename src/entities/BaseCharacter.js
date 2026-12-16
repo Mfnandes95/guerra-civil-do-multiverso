@@ -3,6 +3,9 @@
  * para heróis, NPCs aliados, inimigos e efeitos de combate.
  */
 
+import { computeEntityDepth, syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+
 export class BaseCharacter {
   constructor(scene, x, y, characterData) {
     this.scene = scene;
@@ -13,14 +16,23 @@ export class BaseCharacter {
 
     this.sprite = scene.physics.add.sprite(x, y, this.spriteKey, 0);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.setOrigin(0.5, 0.85);
 
-    // Hitbox compacta nos pés para exploração suave em 3/4 (estilo Zelda: Minish Cap / GBA)
-    this.sprite.body.setSize(10, 10);
-    this.sprite.body.setOffset(11, 18);
+    // Hitbox estilo A Link to the Past cobrindo ~44% inferiores nos pés (permite sobrepor base de paredes)
+    configureFootHitbox(this.sprite, {
+      frameWidth: 32,
+      frameHeight: 32,
+      widthRatio: 0.42,
+      heightRatio: 0.44,
+      maxWidth: 12,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
+    syncEntityDepth(this.sprite);
 
     // Sombra elíptica suave nos pés (acabamento 16-bit GBA)
-    this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.42).setDepth(1);
+    this.groundShadow = scene.add
+      .ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.42)
+      .setDepth(computeEntityDepth(y, 0, -2));
     this._nextDustAt = 0;
 
     scene.events.on('update', this._syncGbaVisuals, this);
@@ -37,13 +49,19 @@ export class BaseCharacter {
       if (this.groundShadow?.active) this.groundShadow.setVisible(false);
       return;
     }
+    const elev = this.sprite.getData?.('elevation') || 0;
     if (this.groundShadow?.active) {
-      this.groundShadow.setPosition(this.sprite.x, this.sprite.y + 1).setDepth(this.sprite.y - 2).setVisible(this.sprite.visible);
+      this.groundShadow
+        .setPosition(this.sprite.x, this.sprite.y + 1)
+        .setDepth(computeEntityDepth(this.sprite.y, elev, -2))
+        .setVisible(this.sprite.visible);
     }
     const body = this.sprite.body;
     if (body && Math.hypot(body.velocity.x, body.velocity.y) > 115 && time >= this._nextDustAt) {
       this._nextDustAt = time + 160;
-      const dust = this.scene.add.circle(this.sprite.x, this.sprite.y, 2, 0xfff3c4, 0.55).setDepth(this.sprite.y - 1);
+      const dust = this.scene.add
+        .circle(this.sprite.x, this.sprite.y, 2, 0xfff3c4, 0.55)
+        .setDepth(computeEntityDepth(this.sprite.y, elev, -1));
       this.scene.tweens.add({
         targets: dust,
         y: dust.y - 4,

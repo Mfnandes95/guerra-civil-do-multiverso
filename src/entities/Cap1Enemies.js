@@ -13,6 +13,9 @@ import { PALETTE } from '../data/palette.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
+import { syncEntityDepth } from '../rendering/RenderLayers.js';
+import { configureFootHitbox } from '../rendering/WorldPhysicsManager.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
 
 export const ENEMY_STATES = {
   IDLE: 'IDLE',
@@ -55,10 +58,16 @@ export class BaseEnemy {
 
     const frameSize = opts.size || 32;
     this.sprite = scene.physics.add.sprite(x, y, sheetKey, 0);
-    this.sprite.setOrigin(0.5, 0.85);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.body.setSize(Math.round(frameSize * 0.52), Math.round(frameSize * 0.4));
-    this.sprite.body.setOffset(Math.round(frameSize * 0.24), Math.round(frameSize * 0.5));
+    configureFootHitbox(this.sprite, {
+      frameWidth: frameSize,
+      frameHeight: frameSize,
+      widthRatio: 0.48,
+      heightRatio: 0.44,
+      bottomPadding: 2,
+      originY: 0.85,
+    });
+    syncEntityDepth(this.sprite);
     if (this.baseTint) this.sprite.setTint(this.baseTint);
     if (opts.scale) this.sprite.setScale(opts.scale);
     if (scene.anims.exists(`${animPrefix}_idle`)) {
@@ -205,7 +214,7 @@ export class BaseEnemy {
       finalDmg = Math.round(finalDmg * 1.35);
     }
 
-    // Na Fase 3 final de O Fragmento, segura em 5% HP para ser finalizado pela Ultimate [R] Dragaozinho!
+    // Na Fase 3 final de O Fragmento, segura em 5% HP para a Sinergia Obrigatória (Andrey -> Alves -> Mv)!
     if (this.isFinalBoss && this.mode === 'final' && this.phase === 3 && !isUltimate && this.hp - finalDmg <= 0) {
       this.hp = Math.max(1, Math.round(this.maxHp * 0.04));
       if (!this.awaitingUltimateFinish) {
@@ -213,12 +222,29 @@ export class BaseEnemy {
         this.scene.onBossReadyForUltimate?.(this);
       }
       AudioSystem.playParry(this.scene);
-      this.spawnPopup('FINALIZE COM [R]!', PALETTE.BRIGHT_GOLD);
+      this.spawnPopup('SINERGIA [R]!', PALETTE.BRIGHT_GOLD);
+      return;
+    }
+
+    // Medeiros segura em 4% HP até o QTE final de Lima (rasgar a 7ª ponta)
+    if (this.isMedeirosBoss && !isUltimate && this.hp - finalDmg <= 0) {
+      this.hp = Math.max(1, Math.round(this.maxHp * 0.04));
+      if (!this.awaitingCrownQte) {
+        this.awaitingCrownQte = true;
+        this.scene.onMedeirosReadyForQte?.(this);
+      }
+      AudioSystem.playParry(this.scene);
+      this.spawnPopup('QTE FINAL!', PALETTE.CYAN);
       return;
     }
 
     this.hp = Math.max(0, this.hp - finalDmg);
     AudioSystem.playHit(this.scene);
+    triggerCombatImpact(
+      this.scene,
+      isUltimate ? 'ultimate' : isCrit ? 'crit' : isHeavy ? 'heavy' : 'light',
+      { dirX: safeNum(dirX), dirY: safeNum(dirY) }
+    );
     this.spawnPopup(isCrit ? `${finalDmg}!` : `${finalDmg}`, isCrit ? PALETTE.BRIGHT_GOLD : PALETTE.WHITE);
 
     if (this.hp <= 0) {
@@ -330,7 +356,7 @@ export class EcoTintaEnemy extends BaseEnemy {
 
   update(time, player, enemies) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshHudOverlay();
 
     if (this.isDisabledByStatus(time)) return;
@@ -414,7 +440,7 @@ export class RascunhoInstavelEnemy extends BaseEnemy {
 
   update(time, player, enemies) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshHudOverlay();
 
     if (this.state === 'primed') {
@@ -506,7 +532,7 @@ export class SentinelaEstaticaEnemy extends BaseEnemy {
 
   update(time, player) {
     if (!this.alive || !player?.sprite?.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshHudOverlay();
 
     if (this.isDisabledByStatus(time)) return;
@@ -561,19 +587,19 @@ export class FragmentoBoss extends BaseEnemy {
   constructor(scene, x, y, mode = 'skirmish') {
     const isFinal = mode === 'final';
     super(scene, x, y, 'boss_fragmento', 'boss_fragmento', {
-      maxHp: isFinal ? 680 : 200,
-      damage: isFinal ? 19 : 13,
-      speed: isFinal ? 56 : 44,
+      maxHp: isFinal ? 1380 : 280,
+      damage: isFinal ? 26 : 16,
+      speed: isFinal ? 72 : 52,
       isFinalBoss: true,
       weaknessHint: isFinal ? 'Fase 1: O Colosso' : 'O Fragmento',
       size: 48,
     });
     this.mode = mode;
-    this.phase = 1; // 1: 100%-65% | 2: 65%-30% (3 Cópias Ágeis) | 3: 30%-0% (Forma Gigante)
+    this.phase = 1; // 1: 100%-70% | 2: 70%-30% (Voz da Fenda + Reforços) | 3: 30%-0% (Vórtice + Meteoros)
     this.skirmishTriggered = false;
     this.awaitingUltimateFinish = false;
-    this.nextActionAt = scene.time.now + 1300;
-    this.nextMeteorAt = scene.time.now + 1400;
+    this.nextActionAt = scene.time.now + 1000;
+    this.nextMeteorAt = scene.time.now + 1800;
   }
 
   update(time, player, enemies) {
@@ -583,7 +609,7 @@ export class FragmentoBoss extends BaseEnemy {
       return;
     }
 
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
     this.refreshHudOverlay();
 
     // Cena 6 (Combate Inicial): ao reduzir 20% da vida (80% HP restante), recua pro telhado!
@@ -593,11 +619,19 @@ export class FragmentoBoss extends BaseEnemy {
       return;
     }
 
-    // Cena 12 (Chefe Final): Transição da Fase 1 (100%-65%) para Fase 2 (65%-30% — 3 Cópias Ágeis)
-    if (this.mode === 'final' && this.phase === 1 && this.hp <= this.maxHp * 0.65) {
+    // Cena 11 (O Fragmento v2.4): Transição Fase 1 (100%-70%) -> Fase 2 (70%-30% — Transe de Marya & Provocação de Jason)
+    if (this.mode === 'final' && this.phase === 1 && this.hp <= this.maxHp * 0.70) {
       this.phase = 2;
-      this.hp = Math.ceil(this.maxHp * 0.30);
+      this.weaknessHint = 'Fase 2: Voz da Fenda';
       this.scene.triggerBossPhase2?.(this);
+      return;
+    }
+
+    // Cena 11 (O Fragmento v2.4): Transição Fase 2 (70%-30%) -> Fase 3 (30%-0% — Carga de Purga AoE & Sinergia Obrigatória)
+    if (this.mode === 'final' && this.phase === 2 && this.hp <= this.maxHp * 0.30) {
+      this.phase = 3;
+      this.weaknessHint = 'Fase 3: Purga AoE [R]';
+      this.scene.triggerBossPhase3?.(this);
       return;
     }
 
@@ -616,24 +650,32 @@ export class FragmentoBoss extends BaseEnemy {
     const dy = target.y - this.sprite.y;
     const dist = Math.hypot(dx, dy);
 
-    // FASE 3 (30% - 0% HP): Forma Gigante! Vórtice central + Meteoros de Estática!
+    // FASE 3 (30% - 0% HP): Forma Gigante! Vórtice central forte + Chuva de Meteoros + Rajadas 7-vias!
     if (this.mode === 'final' && this.phase === 3) {
-      this.weaknessHint = this.awaitingUltimateFinish ? 'PRESSIONE [R] DRAGAOZINHO!' : 'Fase 3: Devorador de Futuros';
+      this.weaknessHint = this.awaitingUltimateFinish ? 'PRESSIONE [R] SINERGIA!' : 'Fase 3: Purga AoE (Leve a 12%)';
       this.sprite.body.setVelocity(0, 0);
 
-      // Atrai o jogador para o centro com um vórtice gravitacional
+      // Atrai o jogador para o centro com um vórtice gravitacional mais forte
       if (!target.isClone && dist > 26 && time > player.dodgeActiveUntil) {
-        player.sprite.x -= (dx / dist) * 0.52;
-        player.sprite.y -= (dy / dist) * 0.52;
+        player.sprite.x -= (dx / dist) * 0.78;
+        player.sprite.y -= (dy / dist) * 0.78;
       }
 
       if (time >= this.nextMeteorAt) {
-        this.nextMeteorAt = time + 980;
+        this.nextMeteorAt = time + 720;
         this.spawnMeteorAt(player.sprite.x, player.sprite.y, player, enemies);
+        if (Math.random() < 0.55) {
+          this.spawnMeteorAt(
+            player.sprite.x + Phaser.Math.Between(-42, 42),
+            player.sprite.y + Phaser.Math.Between(-34, 34),
+            player,
+            enemies
+          );
+        }
       }
       if (time >= this.nextActionAt) {
-        this.nextActionAt = time + 1450;
-        this.fireRadialShards(target);
+        this.nextActionAt = time + 1120;
+        this.fireRadialShards(target, 7);
       }
 
       // Dispara aviso de Ultimate quando chega <= 12% HP
@@ -644,78 +686,90 @@ export class FragmentoBoss extends BaseEnemy {
       return;
     }
 
-    // FASE 1 (100% - 65% HP): Ataques lentos com garras e ondas de choque terrestres
+    // FASE 1 (100% - 70%) e FASE 2 (70% - 30%): Pressão constante + Meteoros na Fase 2!
+    if (this.mode === 'final' && this.phase === 2 && time >= this.nextMeteorAt) {
+      this.nextMeteorAt = time + 2300;
+      this.spawnMeteorAt(player.sprite.x, player.sprite.y, player, enemies);
+    }
+
     if (time >= this.nextActionAt) {
-      this.nextActionAt = time + (this.mode === 'final' ? 1550 : 1950);
+      this.nextActionAt = time + (this.mode === 'final' ? (this.phase === 2 ? 960 : 1150) : 1650);
       this.sprite.play('boss_fragmento_attack', true);
 
-      if (dist < 76) {
-        // Garras + Onda de choque terrestre
+      if (dist < 82) {
+        // Garras + Onda de choque terrestre rápida
         const ring = this.scene.add
-          .circle(this.sprite.x, this.sprite.y - 8, 14, PALETTE.NEON_VIOLET, 0.42)
-          .setStrokeStyle(1.5, PALETTE.BRIGHT_GOLD, 0.9)
+          .circle(this.sprite.x, this.sprite.y - 8, 14, PALETTE.NEON_VIOLET, 0.48)
+          .setStrokeStyle(1.5, PALETTE.BRIGHT_GOLD, 0.95)
           .setDepth(3);
         this.scene.tweens.add({
           targets: ring,
-          scale: 4.4,
+          scale: 4.8,
           alpha: 0,
-          duration: 420,
+          duration: 360,
           onComplete: () => {
             ring.destroy();
             if (!this.alive || !player?.sprite?.active) return;
             const dNow = Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y);
-            if (dNow <= 66) {
+            if (dNow <= 72) {
               AudioSystem.playHeavy(this.scene);
               player.takeDamage(this.damage, false, this, enemies);
             }
           },
         });
       } else {
-        this.fireRadialShards(target);
+        this.fireRadialShards(target, this.phase === 2 ? 5 : 4);
       }
 
-      this.scene.time.delayedCall(400, () => {
+      this.scene.time.delayedCall(340, () => {
         if (this.alive) this.sprite.play('boss_fragmento_idle', true);
       });
     }
 
+    const curSpeed = this.phase === 2 ? this.speed + 12 : this.speed;
     if (dist > 26) {
-      this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+      this.sprite.body.setVelocity((dx / dist) * curSpeed, (dy / dist) * curSpeed);
     } else {
       this.sprite.body.setVelocity(0, 0);
     }
   }
 
-  fireRadialShards(target) {
+  fireRadialShards(target, count = 5) {
     const baseAng = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 12, target.x, target.y - 6);
-    [-0.28, 0, 0.28].forEach((offset) => {
+    const offsets =
+      count >= 7
+        ? [-0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72]
+        : count >= 5
+          ? [-0.52, -0.26, 0, 0.26, 0.52]
+          : [-0.36, -0.12, 0.12, 0.36];
+    offsets.forEach((offset) => {
       const ang = baseAng + offset;
       this.scene.spawnEnemyProjectile(
         this.sprite.x,
         this.sprite.y - 12,
-        Math.cos(ang) * 115,
-        Math.sin(ang) * 115,
-        13,
+        Math.cos(ang) * 148,
+        Math.sin(ang) * 148,
+        18,
         this
       );
     });
   }
 
   spawnMeteorAt(tx, ty, player, enemies) {
-    const warn = this.scene.add.circle(tx, ty, 19, PALETTE.BRIGHT_RED, 0.28).setDepth(3);
-    warn.setStrokeStyle(1, PALETTE.BRIGHT_RED, 0.92);
+    const warn = this.scene.add.circle(tx, ty, 22, PALETTE.BRIGHT_RED, 0.30).setDepth(3);
+    warn.setStrokeStyle(1.5, PALETTE.BRIGHT_RED, 0.95);
     this.scene.tweens.add({
       targets: warn,
       scale: 0.65,
-      duration: 800,
+      duration: 680,
       onComplete: () => {
         warn.destroy();
         if (!this.alive) return;
         AudioSystem.playExplosion(this.scene);
-        const hit = this.scene.add.circle(tx, ty, 22, PALETTE.NEON_VIOLET, 0.65).setDepth(8000);
+        const hit = this.scene.add.circle(tx, ty, 25, PALETTE.NEON_VIOLET, 0.72).setDepth(8000);
         this.scene.tweens.add({ targets: hit, alpha: 0, duration: 220, onComplete: () => hit.destroy() });
-        if (player?.sprite?.active && Phaser.Math.Distance.Between(tx, ty, player.sprite.x, player.sprite.y) <= 25) {
-          player.takeDamage(16, false, null, enemies);
+        if (player?.sprite?.active && Phaser.Math.Distance.Between(tx, ty, player.sprite.x, player.sprite.y) <= 28) {
+          player.takeDamage(23, false, null, enemies);
         }
       },
     });
@@ -745,7 +799,7 @@ export class AlliedFighter {
 
   update(time, delta, enemies) {
     if (!this.sprite.active) return;
-    this.sprite.setDepth(this.sprite.y);
+    syncEntityDepth(this.sprite);
 
     // Oculta visualmente o aliado IA se o jogador trocou para o mesmo personagem
     const activeHeroId = this.scene.player?.getActiveDef?.()?.id;
@@ -800,5 +854,197 @@ export class AlliedFighter {
 
   destroy() {
     this.sprite?.destroy();
+  }
+}
+
+// =============================================================================
+// 6. SOLDADO DO VAZIO (Cena 17 — Escolta de Medeiros com Rifle Gravitacional)
+// =============================================================================
+export class SoldadoVazioEnemy extends BaseEnemy {
+  constructor(scene, x, y, opts = {}) {
+    super(scene, x, y, 'enemy_soldado_vazio', 'enemy_soldado_vazio_down', {
+      maxHp: opts.maxHp ?? 58,
+      damage: opts.damage ?? 13,
+      speed: opts.speed ?? 58,
+      guarded: Boolean(opts.guarded),
+      weaknessHint: 'Soldado do Vazio',
+      size: 32,
+    });
+    this.nextShotAt = scene.time.now + 1350;
+  }
+
+  update(time, player, enemies) {
+    if (!this.alive || !player?.sprite?.active) return;
+    syncEntityDepth(this.sprite);
+    this.refreshHudOverlay();
+    if (this.isDisabledByStatus(time)) return;
+
+    const target = this.getTargetPoint(player);
+    const dx = target.x - this.sprite.x;
+    const dy = target.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (this.state === ENEMY_STATES.HURT) {
+      if (time >= this.stateUntil) this.state = ENEMY_STATES.WALK;
+      return;
+    }
+
+    if (dist > 98) {
+      this.sprite.body.setVelocity((dx / dist) * this.speed, (dy / dist) * this.speed);
+    } else if (dist < 48) {
+      this.sprite.body.setVelocity(-(dx / dist) * this.speed * 0.65, -(dy / dist) * this.speed * 0.65);
+    } else {
+      this.sprite.body.setVelocity(0, 0);
+    }
+
+    if (time >= this.nextShotAt) {
+      this.nextShotAt = time + 1900;
+      const ang = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 8, target.x, target.y - 6);
+      this.scene.spawnEnemyProjectile(
+        this.sprite.x,
+        this.sprite.y - 8,
+        Math.cos(ang) * 126,
+        Math.sin(ang) * 126,
+        this.damage,
+        this
+      );
+      AudioSystem.playShadowSlash(this.scene);
+    }
+  }
+}
+
+// =============================================================================
+// 7. CHEFE MEDEIROS (Cena 17 — 3 Segmentos de HP + Coroa Neon de 6 Pontas)
+// =============================================================================
+export class MedeirosBoss extends BaseEnemy {
+  constructor(scene, x, y) {
+    super(scene, x, y, 'boss_medeiros', 'boss_medeiros_down', {
+      maxHp: 1750,
+      damage: 28,
+      speed: 76,
+      isFinalBoss: true,
+      weaknessHint: 'Medeiros — Seg. 1/3',
+      size: 32,
+      scale: 1.25,
+    });
+    this.isMedeirosBoss = true;
+    this.segment = 1; // 1 (100-72%) -> 2 (72-42%) -> 3 (42-0%) -> QTE Final Lima
+    this.synergyUsed = { 1: false, 2: false, 3: false };
+    this.awaitingCrownQte = false;
+    this.nextActionAt = scene.time.now + 1150;
+
+    // Coroa de Neon flutuante (6 pontas acesas + vão vazio na direita)
+    this.crownGfx = scene.add.graphics().setDepth(8020);
+  }
+
+  drawFloatingCrown() {
+    if (!this.crownGfx?.active || !this.sprite?.active || !this.alive) return;
+    this.crownGfx.clear();
+    const cx = this.sprite.x;
+    const cy = this.sprite.y - 36 + Math.sin(this.scene.time.now / 220) * 2;
+    this.crownGfx.lineStyle(1.5, PALETTE.CYAN, 0.95);
+    this.crownGfx.lineBetween(cx - 10, cy, cx + 6, cy);
+    for (let i = 0; i < 6; i += 1) {
+      const px = cx - 10 + i * 3;
+      this.crownGfx.lineStyle(1.5, i % 2 === 0 ? PALETTE.CYAN : PALETTE.NEON_VIOLET, 1);
+      this.crownGfx.lineBetween(px, cy, px, cy - 5);
+    }
+  }
+
+  update(time, player, enemies) {
+    if (!this.alive || !player?.sprite?.active) return;
+    syncEntityDepth(this.sprite);
+    this.refreshHudOverlay();
+    this.drawFloatingCrown();
+
+    // Gatilhos dos 3 Segmentos de Batalha Tática por Duplas (Cena 17)
+    if (this.segment === 1 && !this.synergyUsed[1] && this.hp <= this.maxHp * 0.72) {
+      this.synergyUsed[1] = true;
+      this.segment = 2;
+      this.weaknessHint = 'Medeiros — Seg. 2/3';
+      this.scene.triggerMedeirosSynergyPrompt?.(this, 1);
+      return;
+    }
+    if (this.segment === 2 && !this.synergyUsed[2] && this.hp <= this.maxHp * 0.42) {
+      this.synergyUsed[2] = true;
+      this.segment = 3;
+      this.weaknessHint = 'Medeiros — Seg. 3/3';
+      this.scene.triggerMedeirosSynergyPrompt?.(this, 2);
+      return;
+    }
+    if (this.segment === 3 && !this.synergyUsed[3] && this.hp <= this.maxHp * 0.16) {
+      this.synergyUsed[3] = true;
+      this.weaknessHint = 'Bastão Quebrado!';
+      this.scene.triggerMedeirosSynergyPrompt?.(this, 3);
+      return;
+    }
+
+    if (this.isDisabledByStatus(time)) return;
+    if (this.state === ENEMY_STATES.HURT) {
+      if (time >= this.stateUntil) this.state = ENEMY_STATES.WALK;
+      return;
+    }
+
+    const target = this.getTargetPoint(player);
+    const dx = target.x - this.sprite.x;
+    const dy = target.y - this.sprite.y;
+    const dist = Math.hypot(dx, dy);
+
+    const curSpd = this.speed + (this.segment - 1) * 9;
+    if (dist > 34) {
+      this.sprite.body.setVelocity((dx / dist) * curSpd, (dy / dist) * curSpd);
+    } else {
+      this.sprite.body.setVelocity(0, 0);
+    }
+
+    if (time >= this.nextActionAt) {
+      this.nextActionAt = time + Math.max(920, 1380 - (this.segment - 1) * 210);
+      const baseAng = Phaser.Math.Angle.Between(this.sprite.x, this.sprite.y - 10, target.x, target.y - 6);
+      const spread =
+        this.segment >= 3
+          ? [-0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54]
+          : this.segment === 2
+            ? [-0.38, -0.19, 0, 0.19, 0.38]
+            : [-0.24, 0, 0.24];
+      spread.forEach((off) => {
+        const ang = baseAng + off;
+        this.scene.spawnEnemyProjectile(
+          this.sprite.x,
+          this.sprite.y - 10,
+          Math.cos(ang) * 158,
+          Math.sin(ang) * 158,
+          this.damage - 5,
+          this
+        );
+      });
+      if (this.segment >= 2 && dist < 74) {
+        const shock = this.scene.add.circle(this.sprite.x, this.sprite.y - 6, 14, PALETTE.CYAN, 0.38).setDepth(8010);
+        shock.setStrokeStyle(2, PALETTE.NEON_VIOLET, 0.95);
+        this.scene.tweens.add({
+          targets: shock,
+          scale: 4.2,
+          alpha: 0,
+          duration: 320,
+          onComplete: () => {
+            shock.destroy();
+            if (!this.alive || !player?.sprite?.active) return;
+            if (Phaser.Math.Distance.Between(this.sprite.x, this.sprite.y, player.sprite.x, player.sprite.y) <= 66) {
+              player.takeDamage(this.damage, false, this, enemies);
+            }
+          },
+        });
+      }
+      AudioSystem.playSlash(this.scene);
+    }
+  }
+
+  die(golden = false) {
+    this.crownGfx?.destroy();
+    super.die(golden);
+  }
+
+  destroy() {
+    this.crownGfx?.destroy();
+    super.destroy();
   }
 }

@@ -28,7 +28,125 @@ function buildGrid(cols, rows, fn) {
 
 export const EP3_MAPS = {
   // =========================================================================
-  // CAPÍTULO 1 — BECO DE NÉON (Infiltração inicial + Tutorial de Furtividade)
+  // EPISÓDIO 3 (v2.7 — A FROTA DO ARQUITETO): 4 MAPAS CANÔNICOS
+  // =========================================================================
+  ep3_fronteira_estrada: {
+    id: 'ep3_fronteira_estrada',
+    name: 'Estrada de Fronteira de Acrelândia',
+    chapterLabel: 'Abertura — O Céu se Abre',
+    music: 'ep3_fronteira',
+    cols: 26,
+    rows: 15,
+    grid: buildGrid(26, 15, (_c, r) => (r <= 3 || r >= 11 ? 1 : 0)),
+    shadows: [],
+    grappleBeams: [],
+    patrols: [],
+    interactables: [
+      {
+        id: 'fronteira_marco',
+        type: 'lore',
+        x: 220,
+        y: 92,
+        prompt: '[E] Olhar Acrelândia ao longe',
+        text: 'Colunas de fumaça preta sobem da cidade devastada sob a sombra colossal da Nave-Mãe.',
+      },
+    ],
+    entrances: [
+      {
+        x: 376,
+        y: 66,
+        w: 36,
+        h: 108,
+        targetMap: 'ep3_perimetro_bombardeio',
+        targetX: 44,
+        targetY: 120,
+        targetFacing: 'right',
+        label: 'PERÍMETRO EXTERNO — BOMBARDEIO',
+      },
+    ],
+  },
+
+  ep3_perimetro_bombardeio: {
+    id: 'ep3_perimetro_bombardeio',
+    name: 'Perímetro Externo — Entroncamento',
+    chapterLabel: 'Cap. 1 — Sobrevivência Sob Fogo (45s)',
+    music: 'ep3_bombardeio',
+    cols: 28,
+    rows: 16,
+    grid: buildGrid(28, 16, (c, r) => {
+      if ((c === 9 || c === 18) && (r === 4 || r === 11)) return 1;
+      return 0;
+    }),
+    shadows: [],
+    grappleBeams: [],
+    patrols: [],
+    interactables: [],
+    entrances: [
+      {
+        x: 408,
+        y: 64,
+        w: 36,
+        h: 112,
+        targetMap: 'ep3_porto_dimensional',
+        targetX: 52,
+        targetY: 120,
+        targetFacing: 'right',
+        label: 'AVENIDA EM COLAPSO -> PORTO DIMENSIONAL',
+      },
+    ],
+  },
+
+  ep3_porto_dimensional: {
+    id: 'ep3_porto_dimensional',
+    name: 'Porto Dimensional — Plataforma do Portal',
+    chapterLabel: 'Cap. 2 & 3 — A Forja, A Traição e O Renascimento',
+    music: 'ep3_porto_forja',
+    cols: 28,
+    rows: 16,
+    grid: buildGrid(28, 16, (c, r) => {
+      // Pilares laterais da plataforma antiga
+      if ((c === 7 || c === 20) && (r === 3 || r === 12)) return 1;
+      return 0;
+    }),
+    shadows: [],
+    grappleBeams: [],
+    patrols: [],
+    interactables: [
+      {
+        id: 'porto_lipe_forja',
+        type: 'lipe_forja',
+        x: 248,
+        y: 116,
+        prompt: '[E] Falar com Lipe, o Mago (Forja Elemental)',
+      },
+      {
+        id: 'porto_portal_arco',
+        type: 'portal_canion',
+        x: 376,
+        y: 120,
+        prompt: '[E] Portal para o Cânion das Teias',
+      },
+    ],
+    entrances: [],
+  },
+
+  ep3_canion_teias: {
+    id: 'ep3_canion_teias',
+    name: 'Cânion das Teias — Desfiladeiro Urbano',
+    chapterLabel: 'Conclusão — Chegada ao Cânion das Teias',
+    music: 'ep3_canion',
+    cols: 26,
+    rows: 15,
+    grid: buildGrid(26, 15, () => 0),
+    shadows: [],
+    grappleBeams: [],
+    patrols: [],
+    interactables: [],
+    entrances: [],
+  },
+
+  // =========================================================================
+  // MAPAS LEGADOS PRESERVADOS POR COMPATIBILIDADE
   // =========================================================================
   ep3_beco_neon: {
     id: 'ep3_beco_neon',

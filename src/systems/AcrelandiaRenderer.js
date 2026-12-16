@@ -26,9 +26,10 @@ export const AcrelandiaRenderer = {
     } else if (mapId === 'ep2_praca_guerra') {
       this.drawPracaCentral(scene, addGfx, objs, worldW, worldH);
       this.drawWarZoneOverlay(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_mercado') {
+      this.drawMercadoSubterraneo(scene, addGfx, objs, worldW, worldH);
     } else if (
       mapId === 'ep2_bairro_norte' ||
-      mapId === 'ep2_mercado' ||
       mapId === 'ep2_hospital' ||
       mapId === 'ep2_avenida_sul'
     ) {
@@ -47,7 +48,22 @@ export const AcrelandiaRenderer = {
       this.drawPrefeituraGaleria(scene, addGfx, objs, worldW, worldH);
     } else if (mapId === 'ep2_prefeitura_sala') {
       this.drawPrefeituraSala(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_delegacia') {
+      this.drawDelegacia(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_estacao_onibus') {
+      this.drawEstacaoOnibus(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_subestacao') {
+      this.drawSubestacao(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_escola_velha') {
+      this.drawEscolaVelha(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_esgoto_mercado') {
+      this.drawEsgotoMercado(scene, addGfx, objs, worldW, worldH);
+    } else if (mapId === 'ep2_torre_forja') {
+      this.drawTorreForja(scene, addGfx, objs, worldW, worldH);
     }
+
+    // Camada unificadora de direção de imagem (vinheta/gradeamento de cinzas, forja ou subterrâneo)
+    this.drawAtmosphereGrading(scene, addGfx, objs, mapId, worldW, worldH);
 
     return objs;
   },
@@ -56,18 +72,18 @@ export const AcrelandiaRenderer = {
     // 1. CHÃO BASE: Grama, calçadas, asfalto e praça de pedra (depth 1)
     const g = addGfx(1);
 
-    // Base terrosa/calçada
-    g.fillStyle(0xb5a48e, 1);
+    // Base terrosa/calçada empoeirada (paleta Cinzas e Estática)
+    g.fillStyle(0xa89b88, 1);
     g.fillRect(0, 0, W, H);
 
-    // Gramados nos 4 cantos (estilo praça)
-    g.fillStyle(0x4e7b3f, 1);
+    // Gramados ressecados nos 4 cantos (estilo praça sob cinzas)
+    g.fillStyle(0x556842, 1);
     g.fillRect(14, 14, 108, 46);   // Noroeste
     g.fillRect(246, 14, 72, 46);   // Nordeste
     g.fillRect(14, 144, 102, 48);  // Sudoeste
     g.fillRect(248, 144, 120, 50); // Sudeste (Igreja Velha)
-    // Detalhes de grama mais clara
-    g.fillStyle(0x63944b, 1);
+    // Detalhes de grama seca / poeira
+    g.fillStyle(0x6b7c50, 1);
     [
       [22, 22, 34, 14], [74, 34, 30, 14],
       [256, 22, 42, 16], [26, 152, 46, 16],
@@ -180,75 +196,112 @@ export const AcrelandiaRenderer = {
     wires.lineBetween(262, 62, 312, 54);
     wires.lineBetween(126, 166, 242, 166);
 
-    // Pequenas fogueiras animadas (fumaça/chama)
+    // Poço dos Desejos (boca de pedra + brilho antigo azulado em 104, 148)
+    b.fillStyle(0x4a5058, 1);
+    b.fillCircle(104, 148, 10);
+    b.fillStyle(0x162436, 1);
+    b.fillCircle(104, 148, 7);
+    const wellGlow = scene.add.circle(104, 148, 5, 0x48bfe3, 0.45).setDepth(3);
+    scene.tweens.add({ targets: wellGlow, alpha: 0.16, scale: 1.2, duration: 1100, yoyo: true, repeat: -1 });
+    objs.push(wellGlow);
+
+    // Telão Holográfico de Medeiros em (184, 128) com estática/interferência
+    b.fillStyle(0x282c34, 1);
+    b.fillRect(172, 122, 24, 10);
+    b.lineStyle(1, 0x5ce1e6, 0.85);
+    b.strokeRect(172, 122, 24, 10);
+    const holoScreen = scene.add.rectangle(184, 116, 26, 12, 0x38bdf8, 0.24).setDepth(510);
+    holoScreen.setStrokeStyle(1, 0xf43f5e, 0.65);
+    scene.tweens.add({
+      targets: holoScreen,
+      alpha: 0.48,
+      yoyo: true,
+      repeat: -1,
+      duration: 240,
+    });
+    objs.push(holoScreen);
+
+    // Pequenas fogueiras animadas com halo quente de iluminação
     [
       [142, 42], [108, 124], [126, 144],
     ].forEach(([fx, fy]) => {
-      const fire = scene.add.circle(fx, fy, 4, 0xff8c24, 0.85).setDepth(500);
+      const halo = scene.add.circle(fx, fy, 16, 0xff7b24, 0.16).setDepth(490);
+      const fire = scene.add.circle(fx, fy, 4, 0xff9a36, 0.88).setDepth(500);
       scene.tweens.add({
-        targets: fire,
-        scale: 1.45,
-        alpha: 0.45,
+        targets: [fire, halo],
+        scale: 1.35,
+        alpha: 0.42,
         yoyo: true,
         repeat: -1,
         duration: 320 + ((fx * 7) % 180),
       });
-      objs.push(fire);
+      objs.push(halo, fire);
     });
   },
 
   drawPrefeitura(g, x, y) {
-    // Corpo principal neoclássico
-    g.fillStyle(0xd9ceb8, 1);
+    // Corpo principal neoclássico parcialmente engolido pelo Templo-Pirâmide da Forja
+    g.fillStyle(0xc8bea8, 1);
     g.fillRect(x, y + 10, 76, 32);
-    // Telhado triangular + danos escuros
-    g.fillStyle(0x7c4632, 1);
+    // Placas metálicas escuras da Forja avançando sobre as laterais
+    g.fillStyle(0x2d2438, 0.92);
+    g.fillRect(x - 2, y + 10, 14, 32);
+    g.fillRect(x + 64, y + 10, 14, 32);
+    // Telhado triangular + estrutura metálica piramidal
+    g.fillStyle(0x6e3f2f, 1);
     g.fillRect(x - 4, y + 2, 84, 10);
-    g.fillStyle(0x2b2320, 1);
-    g.fillRect(x + 52, y + 3, 14, 7);
-    // Frontão central
-    g.fillStyle(0xe5dbc6, 1);
+    g.fillStyle(0x231b2c, 1);
+    g.fillRect(x + 48, y + 2, 24, 9);
+    // Frontão central com condutos da Forja
+    g.fillStyle(0xd8ceba, 1);
     g.fillTriangle(x + 14, y + 12, x + 38, y, x + 62, y + 12);
+    g.lineStyle(1, 0xf97316, 0.85);
+    g.lineBetween(x + 2, y + 12, x + 2, y + 40);
+    g.lineBetween(x + 74, y + 12, x + 74, y + 40);
     // Colunas
-    g.fillStyle(0xf0e8d8, 1);
+    g.fillStyle(0xe2dac8, 1);
     for (let i = 0; i < 4; i += 1) {
       g.fillRect(x + 12 + i * 16, y + 14, 5, 22);
     }
-    // Porta central escura
-    g.fillStyle(0x2a2422, 1);
+    // Porta central escura com brilho de fornalha
+    g.fillStyle(0x201826, 1);
     g.fillRect(x + 32, y + 24, 12, 16);
+    g.fillStyle(0xc084fc, 0.45);
+    g.fillRect(x + 34, y + 26, 8, 12);
     // Escadaria
-    g.fillStyle(0xb5aa96, 1);
+    g.fillStyle(0x9e9482, 1);
     g.fillRect(x + 24, y + 40, 28, 6);
-    // Bandeira do Brasil ao lado
+    // Bandeira do Brasil desgastada ao lado
     g.fillStyle(0x6e7378, 1);
     g.fillRect(x + 82, y + 8, 2, 32);
-    g.fillStyle(0x279b48, 1);
+    g.fillStyle(0x2d7f46, 1);
     g.fillRect(x + 84, y + 9, 14, 9);
-    g.fillStyle(0xf7d117, 1);
+    g.fillStyle(0xdfb92a, 1);
     g.fillTriangle(x + 85, y + 13.5, x + 91, y + 10, x + 97, y + 13.5);
     g.fillTriangle(x + 85, y + 13.5, x + 91, y + 17, x + 97, y + 13.5);
-    g.fillStyle(0x1f4e99, 1);
+    g.fillStyle(0x234a84, 1);
     g.fillCircle(x + 91, y + 13.5, 2.2);
   },
 
   drawCentralFountain(g, cx, cy) {
     // Sombra externa
-    g.fillStyle(0x3a3d42, 0.4);
+    g.fillStyle(0x282a30, 0.48);
     g.fillEllipse(cx, cy + 4, 48, 34);
-    // Borda de pedra
-    g.fillStyle(0x9ca3ab, 1);
+    // Borda de pedra rachada por cinzas
+    g.fillStyle(0x888d94, 1);
     g.fillEllipse(cx, cy, 44, 30);
-    // Água azul
-    g.fillStyle(0x4aa3d6, 1);
+    // Água turva cinza-azulada pós-incursão
+    g.fillStyle(0x3a647a, 1);
     g.fillEllipse(cx, cy, 34, 22);
-    g.fillStyle(0x88d4f7, 0.7);
+    g.fillStyle(0x6c9eb5, 0.45);
     g.fillEllipse(cx - 4, cy - 2, 14, 7);
-    // Pedestal + estátua central
-    g.fillStyle(0xbec4cc, 1);
-    g.fillRect(cx - 5, cy - 14, 10, 14);
-    g.fillStyle(0xd8dde3, 1);
-    g.fillCircle(cx, cy - 17, 4);
+    // Pedestal + Estátua imponente de Medeiros com emblema da Forja
+    g.fillStyle(0x464a56, 1);
+    g.fillRect(cx - 6, cy - 15, 12, 15);
+    g.fillStyle(0xd946ef, 0.75);
+    g.fillRect(cx - 3, cy - 10, 6, 3);
+    g.fillStyle(0x9ca3af, 1);
+    g.fillCircle(cx, cy - 18, 4.5);
   },
 
   drawMarketStall(g, x, y, c1, c2) {
@@ -588,36 +641,115 @@ export const AcrelandiaRenderer = {
     g.fillEllipse(x + 5, y - 8, 8, 3);
   },
 
-  drawUrbanDistrictOverlay(scene, addGfx, _objs, mapId, W, H) {
+  // =========================================================================
+  // CAPÍTULO 2 — MERCADO NEGRO SUBTERRÂNEO (CELA, ALCOVA DO GRIMÓRIO & TELHADO)
+  // =========================================================================
+  drawMercadoSubterraneo(scene, addGfx, objs, W, H) {
     const g = addGfx(1);
-    // Asfalto central + calçadas laterais para manter coerência visual em toda Acrelândia
-    g.fillStyle(0x4e5258, 0.45);
+    // Concreto úmido subterrâneo
+    g.fillStyle(0x1d202b, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    g.lineStyle(1, 0x2c3244, 0.75);
+    for (let x = 32; x < W - 16; x += 24) g.lineBetween(x, 16, x, H - 16);
+    for (let y = 32; y < H - 16; y += 24) g.lineBetween(16, y, W - 16, y);
+
+    // Corredor de drenagem central e cabos improvisados
+    g.fillStyle(0x141720, 0.85);
+    g.fillRect(164, 22, 40, H - 44);
+    g.lineStyle(1.5, 0xf59e0b, 0.35);
+    g.lineBetween(40, 96, 340, 96);
+
+    // --- NOROESTE: CELA DA RESISTÊNCIA (BOLETO em 84, 64 + TRANCA MAGNÉTICA em 138, 64) ---
+    g.fillStyle(0x141926, 1);
+    g.fillRect(54, 44, 84, 44);
+    g.lineStyle(2, 0x5ce1e6, 0.75);
+    g.strokeRect(54, 44, 84, 44);
+    g.lineStyle(1.5, 0x64748b, 0.85);
+    for (let bx = 66; bx <= 126; bx += 12) g.lineBetween(bx, 44, bx, 88);
+    const lockGlow = scene.add.circle(138, 64, 12, 0x38bdf8, 0.24).setDepth(2);
+    scene.tweens.add({ targets: lockGlow, alpha: 0.45, scale: 1.2, duration: 680, yoyo: true, repeat: -1 });
+    objs.push(lockGlow);
+
+    // --- BARRACAS IMPROVISADAS DE CONTRABANDO (luz âmbar de gambiarra) ---
+    this.drawMarketStall(g, 196, 78, 0x7c3a2d, 0x4b5563);
+    this.drawMarketStall(g, 294, 108, 0x365947, 0x4b5563);
+    const marketLight = scene.add.circle(210, 94, 34, 0xf59e0b, 0.14).setDepth(2);
+    objs.push(marketLight);
+
+    // --- SUDOESTE: ALCOVA DO GRIMÓRIO (frio e fumaça roxa em 74, 152) ---
+    g.fillStyle(0x130b1f, 1);
+    g.fillRoundedRect(34, 124, 88, 52, 6);
+    g.lineStyle(1.5, 0x9333ea, 0.7);
+    g.strokeRoundedRect(34, 124, 88, 52, 6);
+    g.lineStyle(1, 0xc084fc, 0.55);
+    g.strokeCircle(74, 152, 18);
+    const grimAura = scene.add.circle(74, 152, 24, 0x9333ea, 0.28).setDepth(2);
+    scene.tweens.add({
+      targets: grimAura,
+      scale: 1.32,
+      alpha: 0.12,
+      duration: 920,
+      yoyo: true,
+      repeat: -1,
+    });
+    objs.push(grimAura);
+
+    // --- NORDESTE: ACESSO AO TELHADO (escada metálica + luz quente da cidade em chamas em 268, 54) ---
+    g.fillStyle(0x374151, 1);
+    g.fillRect(256, 38, 24, 30);
+    g.lineStyle(2, 0x9ca3af, 0.9);
+    g.lineBetween(260, 40, 260, 66);
+    g.lineBetween(276, 40, 276, 66);
+    for (let ry = 44; ry <= 62; ry += 6) g.lineBetween(260, ry, 276, ry);
+    const roofShaft = scene.add.ellipse(268, 52, 34, 22, 0xff9248, 0.22).setDepth(2);
+    objs.push(roofShaft);
+  },
+
+  drawUrbanDistrictOverlay(scene, addGfx, objs, mapId, W, H) {
+    const g = addGfx(1);
+    // Asfalto central + calçadas laterais desgastadas por cinzas
+    g.fillStyle(0x464950, 0.52);
     g.fillRect(24, 64, W - 48, 72);
-    g.fillStyle(0xd8d8d0, 0.5);
+    g.fillStyle(0xc8c4b8, 0.42);
     for (let x = 40; x < W - 40; x += 28) {
       g.fillRect(x, 98, 14, 3);
     }
-    // Detalhes temáticos por bairro (com os novos modelos de veículos!)
-    if (mapId === 'ep2_mercado') {
-      this.drawMarketStall(g, 56, 48, 0xc93b2b, 0xf2c94c);
-      this.drawMarketStall(g, 112, 48, 0xd96b27, 0xf5e6c8);
-      this.drawMarketStall(g, 240, 48, 0x3b8c5c, 0xf2c94c);
-      this.drawVehicle(g, 168, 118, 'picape_trabalho');
-      this.drawVehicle(g, 276, 112, 'caminhao_bau');
-    } else if (mapId === 'ep2_hospital') {
+    // Manchas de fuligem e rachaduras urbanas
+    g.fillStyle(0x262120, 0.35);
+    g.fillEllipse(112, 84, 26, 12);
+    g.fillEllipse(264, 118, 22, 10);
+
+    // Detalhes temáticos por bairro
+    if (mapId === 'ep2_hospital') {
       this.drawVehicle(g, 72, 60, 'samu');
       this.drawVehicle(g, 146, 116, 'jipe_tatico');
       this.drawSandbags(g, 244, 72, 24);
+      // Luz clínica fria piscando perto da farmácia/capacitor
+      const medGlow = scene.add.circle(184, 64, 22, 0x38bdf8, 0.16).setDepth(2);
+      scene.tweens.add({ targets: medGlow, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
+      objs.push(medGlow);
     } else if (mapId === 'ep2_avenida_sul') {
       this.drawVehicle(g, 74, 72, 'micro_onibus');
       this.drawVehicle(g, 248, 114, 'capotado');
       this.drawVehicle(g, 164, 116, 'fortificado');
       this.drawRoadBarrier(g, 168, 74);
+      // Cabos de transmissão da torre de Medeiros
+      g.lineStyle(1.5, 0xf43f5e, 0.45);
+      g.lineBetween(184, 126, 84, 52);
+      g.lineBetween(184, 126, 286, 52);
     } else if (mapId === 'ep2_bairro_norte') {
       this.drawPalmTree(g, 64, 58);
       this.drawPalmTree(g, 312, 58);
       this.drawVehicle(g, 256, 122, 'picape_militar');
       this.drawVehicle(g, 92, 124, 'popular');
+      // A rachadura icônica no muro da Casa da Variante do Lima
+      g.lineStyle(2, 0x1e1b24, 0.9);
+      g.beginPath();
+      g.moveTo(46, 60);
+      g.lineTo(54, 68);
+      g.lineTo(50, 76);
+      g.lineTo(58, 82);
+      g.strokePath();
     }
   },
 
@@ -740,160 +872,449 @@ export const AcrelandiaRenderer = {
     g.fillRect(112, 54, 160, 62);
     g.lineStyle(2, 0xd4a373, 0.9);
     g.strokeRect(114, 56, 156, 58);
-    // Escrivaninha de desenho ao norte (com o Diário da Variante)
-    g.fillStyle(0x7f5539, 1);
+    // Escrivaninha de desenho ao norte (com o Caderno cinzento e rasgado da Variante)
+    g.fillStyle(0x704c34, 1);
     g.fillRect(156, 36, 72, 18);
-    g.fillStyle(0xedf2f4, 1);
-    g.fillRect(184, 39, 16, 10); // Caderno/Diário
+    g.fillStyle(0xadb5bd, 1);
+    g.fillRect(184, 39, 16, 10); // Caderno cinzento
+    g.lineStyle(1, 0x343a40, 0.9);
+    g.lineBetween(186, 40, 198, 48); // Rasgo na capa
     // Cama à esquerda e estante à direita
-    g.fillStyle(0x3a5a98, 1);
+    g.fillStyle(0x3a527c, 1);
     g.fillRect(42, 36, 38, 46);
-    g.fillStyle(0xe5e5e5, 1);
+    g.fillStyle(0xd5d8dc, 1);
     g.fillRect(45, 39, 32, 12);
-    g.fillStyle(0x6b4423, 1);
+    g.fillStyle(0x5c3c22, 1);
     g.fillRect(306, 36, 38, 22);
+    // Eco sombrio da fenda no canto do quarto
+    g.fillStyle(0x240046, 0.32);
+    g.fillEllipse(318, 94, 42, 24);
     // Feixes de luz poeirenta da janela
-    g.fillStyle(0xa8c6ff, 0.14);
+    g.fillStyle(0xc4d4ec, 0.14);
     g.fillRect(120, 22, 26, 74);
     g.fillRect(240, 22, 26, 74);
   },
 
   // =========================================================================
-  // IGREJA VELHA — ABRIGO DOS SOBREVIVENTES
+  // CAPELA EM RUÍNAS — ALVES VS. DEMÔNIO DA DÚVIDA (CENA 04)
   // =========================================================================
-  drawIgrejaAbrigo(_scene, addGfx, _objs, W, H) {
+  drawIgrejaAbrigo(scene, addGfx, objs, W, H) {
     const g = addGfx(1);
-    g.fillStyle(0x161218, 1);
+    g.fillStyle(0x141016, 1);
     g.fillRect(0, 0, W, H);
-    // Piso de pedra clara da capela
-    g.fillStyle(0x8d867c, 1);
+    // Piso de pedra rachada da capela em ruínas
+    g.fillStyle(0x7c756c, 1);
     g.fillRect(24, 22, W - 48, H - 44);
-    // Tapete vermelho central até o altar
-    g.fillStyle(0x9e2a2b, 1);
+    // Rachaduras estruturais no chão
+    g.lineStyle(1.5, 0x2a2320, 0.8);
+    g.lineBetween(40, 42, 92, 68);
+    g.lineBetween(92, 68, 128, 110);
+    g.lineBetween(272, 36, 328, 78);
+    g.lineBetween(250, 118, 314, 134);
+    // Tapete vermelho desgastado até o altar
+    g.fillStyle(0x882428, 1);
     g.fillRect(172, 34, 40, H - 60);
-    g.lineStyle(1, 0xf2cc8f, 0.9);
+    g.lineStyle(1, 0xd8b47c, 0.75);
     g.strokeRect(174, 36, 36, H - 64);
-    // Bancos de madeira
-    g.fillStyle(0x6f4518, 1);
-    [[54, 66], [54, 98], [266, 66], [266, 98]].forEach(([bx, by]) => {
-      g.fillRect(bx, by, 68, 14);
+    // Bancos de madeira (alguns tombados/quebrados pelo desabamento)
+    g.fillStyle(0x5e3b18, 1);
+    g.fillRect(54, 66, 68, 13);
+    g.fillRect(266, 98, 68, 13);
+    // Bancos quebrados/inclinados
+    g.fillRect(52, 100, 36, 11);
+    g.fillRect(96, 106, 26, 10);
+    g.fillRect(268, 62, 42, 11);
+    // Escombros de tijolos e cacos de vitral colorido perto das paredes
+    g.fillStyle(0x4b443e, 1);
+    [[38, 34, 14, 10], [326, 34, 16, 12], [44, 126, 16, 9], [318, 122, 14, 10]].forEach(([rx, ry, rw, rh]) => {
+      g.fillRect(rx, ry, rw, rh);
     });
-    // Altar dourado e luz quente de velas
-    g.fillStyle(0xf4e4ba, 1);
+    [[34, 78, 0x38bdf8], [38, 86, 0xfbbf24], [340, 74, 0xf43f5e], [336, 84, 0xa855f7]].forEach(([vx, vy, vc]) => {
+      g.fillStyle(vc, 0.7);
+      g.fillRect(vx, vy, 4, 4);
+    });
+    // Altar dourado com luz quente de velas resistindo à sombra
+    g.fillStyle(0xe8d6aa, 1);
     g.fillRect(156, 30, 72, 16);
-    g.fillStyle(0xffd166, 0.25);
-    g.fillCircle(192, 46, 46);
+    const altarLight = scene.add.circle(192, 46, 48, 0xffd166, 0.22).setDepth(2);
+    scene.tweens.add({ targets: altarLight, alpha: 0.34, scale: 1.08, duration: 1200, yoyo: true, repeat: -1 });
+    objs.push(altarLight);
+    // Feixes diagonais de luz poeirenta entrando pelo teto partido
+    const shaft = addGfx(3);
+    shaft.fillStyle(0xf5e2b8, 0.11);
+    shaft.fillTriangle(122, 22, 158, 22, 112, 116);
+    shaft.fillTriangle(226, 22, 264, 22, 286, 122);
   },
 
   // =========================================================================
-  // PREFEITURA — SAGUÃO PRINCIPAL
+  // TEMPLO-PIRÂMIDE — ÁTRIO (ANTIGA PREFEITURA ENGOLIDA PELA FORJA)
   // =========================================================================
-  drawPrefeituraSaguao(_scene, addGfx, _objs, W, H) {
+  drawPrefeituraSaguao(scene, addGfx, objs, W, H) {
     const g = addGfx(1);
-    // Mármore xadrez 16-bit
+    // Base: mármore antigo da prefeitura parcialmente substituído por ferro escuro da Forja
     for (let x = 16; x < W - 16; x += 16) {
       for (let y = 16; y < H - 16; y += 16) {
+        const isMetalEdge = x < 96 || x > W - 112 || y < 48;
         const alt = ((x + y) / 16) % 2 === 0;
-        g.fillStyle(alt ? 0xc8cedb : 0xaeb6c7, 1);
+        if (isMetalEdge) {
+          g.fillStyle(alt ? 0x262234 : 0x1e1a29, 1);
+        } else {
+          g.fillStyle(alt ? 0x7e7a88 : 0x696574, 1);
+        }
         g.fillRect(x, y, 16, 16);
       }
     }
-    // Tapete solene vermelho em cruz
-    g.fillStyle(0x8c1d2c, 0.92);
+    // Tapete imperial escuro em cruz com moldura metálica
+    g.fillStyle(0x631728, 0.92);
     g.fillRect(152, 16, 64, H - 32);
     g.fillRect(16, 66, W - 32, 28);
-    g.lineStyle(1.5, 0xe9c46a, 0.9);
+    g.lineStyle(1.5, 0xd4a346, 0.8);
     g.strokeRect(154, 18, 60, H - 36);
-    // Cabos roxos de corrupção do Arquiteto serpenteando pelo piso
-    g.lineStyle(2, 0xb5179e, 0.78);
-    g.lineBetween(184, 16, 184, 80);
-    g.lineBetween(184, 80, W - 20, 80);
-    g.lineBetween(184, 80, 20, 80);
+    // Condutos duplos (laranja-forja + roxo-Arquiteto) ligando Gerador Oeste, Gerador Leste e Antecâmara
+    g.lineStyle(3, 0xf97316, 0.72);
+    g.lineBetween(184, 16, 184, 76);
+    g.lineBetween(184, 76, W - 20, 76);
+    g.lineBetween(184, 76, 20, 76);
+    g.lineStyle(1.5, 0xc084fc, 0.9);
+    g.lineBetween(184, 16, 184, 82);
+    g.lineBetween(184, 82, W - 20, 82);
+    g.lineBetween(184, 82, 20, 82);
+    // Braseiros laterais na entrada norte
+    [[132, 34], [236, 34]].forEach(([bx, by]) => {
+      const brazier = scene.add.circle(bx, by, 14, 0xff6b24, 0.25).setDepth(2);
+      scene.tweens.add({ targets: brazier, alpha: 0.42, scale: 1.2, duration: 560, yoyo: true, repeat: -1 });
+      objs.push(brazier);
+    });
   },
 
   // =========================================================================
-  // PREFEITURA — SUBSOLO / CELA ENERGÉTICA DE BOLETO
+  // TEMPLO-PIRÂMIDE — ALA LESTE (GERADOR DA FORJA LESTE)
   // =========================================================================
   drawPrefeituraPorao(scene, addGfx, objs, W, H) {
     const g = addGfx(1);
-    g.fillStyle(0x1f2433, 1);
+    // Piso industrial de ferro escuro
+    g.fillStyle(0x1b1926, 1);
     g.fillRect(16, 16, W - 32, H - 32);
-    g.lineStyle(1, 0x333c54, 0.8);
+    g.lineStyle(1, 0x332d46, 0.8);
     for (let x = 16; x < W - 16; x += 24) g.lineBetween(x, 16, x, H - 16);
     for (let y = 16; y < H - 16; y += 24) g.lineBetween(16, y, W - 16, y);
 
-    // Área da cela energética ao redor de Boleto
-    g.fillStyle(0x121724, 1);
-    g.fillRect(198, 42, 76, 64);
-    g.lineStyle(2, 0x5ce1e6, 0.85);
-    g.strokeRect(198, 42, 76, 64);
-    // Barras de laser ciano
-    for (let ly = 48; ly <= 100; ly += 10) {
-      g.lineStyle(1.5, 0x66f0ff, 0.7);
-      g.lineBetween(198, ly, 274, ly);
+    // Canaletas de escória/plasma incandescente nas bordas norte e sul
+    g.fillStyle(0x7f1d1d, 0.85);
+    g.fillRect(48, 22, W - 96, 12);
+    g.fillRect(48, H - 34, W - 96, 12);
+    g.fillStyle(0xf97316, 0.72);
+    g.fillRect(54, 25, W - 108, 6);
+    g.fillRect(54, H - 31, W - 108, 6);
+
+    // Cabos grossos convergindo para o Gerador da Forja Leste em (296, 74)
+    g.lineStyle(3, 0xf97316, 0.85);
+    g.lineBetween(24, 70, 296, 70);
+    g.lineStyle(2, 0xd946ef, 0.85);
+    g.lineBetween(24, 78, 296, 78);
+
+    // Plataforma do Gerador Leste
+    g.fillStyle(0x2c243b, 1);
+    g.fillCircle(296, 74, 26);
+    g.lineStyle(2, 0xf97316, 0.9);
+    g.strokeCircle(296, 74, 26);
+    const coreGlow = scene.add.circle(296, 74, 22, 0xff6b24, 0.30).setDepth(2);
+    scene.tweens.add({ targets: coreGlow, alpha: 0.14, scale: 1.32, duration: 540, yoyo: true, repeat: -1 });
+    objs.push(coreGlow);
+  },
+
+  // =========================================================================
+  // TEMPLO-PIRÂMIDE — ALA OESTE (GERADOR DA FORJA OESTE)
+  // =========================================================================
+  drawPrefeituraGaleria(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    // Piso piramidal escuro de aço e pedra
+    g.fillStyle(0x1f192b, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    g.lineStyle(1, 0x3a2f4d, 0.75);
+    for (let x = 16; x < W - 16; x += 24) g.lineBetween(x, 16, x, H - 16);
+    for (let y = 16; y < H - 16; y += 24) g.lineBetween(16, y, W - 16, y);
+
+    // Resquícios de antigos quadros/molduras douradas quebrados no canto (memória da prefeitura)
+    g.fillStyle(0x6b5228, 0.7);
+    g.fillRect(210, 22, 26, 12);
+    g.fillRect(270, 24, 22, 10);
+
+    // Canaletas de energia roxa/laranja convergindo para o Gerador Oeste em (76, 74)
+    g.lineStyle(3, 0xa855f7, 0.85);
+    g.lineBetween(76, 70, W - 24, 70);
+    g.lineStyle(2, 0xf97316, 0.85);
+    g.lineBetween(76, 78, W - 24, 78);
+
+    // Plataforma do Gerador Oeste
+    g.fillStyle(0x2a1f3d, 1);
+    g.fillCircle(76, 74, 26);
+    g.lineStyle(2, 0xc084fc, 0.92);
+    g.strokeCircle(76, 74, 26);
+    const coreGlow = scene.add.circle(76, 74, 22, 0xc084fc, 0.30).setDepth(2);
+    scene.tweens.add({ targets: coreGlow, alpha: 0.14, scale: 1.32, duration: 580, yoyo: true, repeat: -1 });
+    objs.push(coreGlow);
+  },
+
+  // =========================================================================
+  // TEMPLO-PIRÂMIDE — SALÃO DO TRONO DE MEDEIROS & FENDA DO SESC
+  // =========================================================================
+  drawPrefeituraSala(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    // Arena colossal de obsidiana e ferro da Forja
+    g.fillStyle(0x1a1322, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+
+    // Grades de fornalha laterais com magma/plasma pulsando por baixo
+    g.fillStyle(0x7f1d1d, 0.9);
+    g.fillRect(26, 28, 30, H - 56);
+    g.fillRect(W - 56, 28, 30, H - 56);
+    g.fillStyle(0xf97316, 0.72);
+    g.fillRect(32, 32, 18, H - 64);
+    g.fillRect(W - 50, 32, 18, H - 64);
+    g.lineStyle(2, 0x261d2e, 0.9);
+    for (let gy = 36; gy < H - 32; gy += 12) {
+      g.lineBetween(26, gy, 56, gy);
+      g.lineBetween(W - 56, gy, W - 26, gy);
     }
-    // Cabos ligando os puzzles de Andrey (topo) e Marya (baixo) à cela
-    g.lineStyle(2, 0x4cc9f0, 0.9);
-    g.lineBetween(176, 46, 198, 58);
-    g.lineStyle(2, 0xf72585, 0.9);
-    g.lineBetween(176, 106, 198, 92);
 
-    const pulse = scene.add.rectangle(236, 74, 72, 60, 0x5ce1e6, 0.14).setDepth(2);
-    scene.tweens.add({ targets: pulse, alpha: 0.28, duration: 750, yoyo: true, repeat: -1 });
-    objs.push(pulse);
-  },
-
-  // =========================================================================
-  // PREFEITURA — GALERIA OESTE (QUADROS HISTÓRICOS & SÍMBOLO OCULTO)
-  // =========================================================================
-  drawPrefeituraGaleria(_scene, addGfx, _objs, W, H) {
-    const g = addGfx(1);
-    g.fillStyle(0x4a3428, 1);
-    g.fillRect(16, 16, W - 32, H - 32);
-    // Tapete roxo-dourado de galeria
-    g.fillStyle(0x4a1c5c, 0.92);
-    g.fillRect(36, 48, W - 72, 48);
-    g.lineStyle(2, 0xf2cc8f, 0.9);
-    g.strokeRect(38, 50, W - 76, 44);
-    // Quadros históricos emoldurados em ouro na parede norte
-    [68, 148, 228].forEach((qx) => {
-      g.fillStyle(0xd4a33b, 1);
-      g.fillRect(qx - 16, 18, 32, 18);
-      g.fillStyle(0x283654, 1);
-      g.fillRect(qx - 13, 21, 26, 12);
-    });
-    // Símbolo geométrico oculto brilhando à esquerda
-    g.lineStyle(2, 0xd080ff, 0.95);
-    g.strokeCircle(64, 74, 14);
-    g.lineBetween(54, 74, 74, 74);
-    g.lineBetween(64, 64, 64, 84);
-  },
-
-  // =========================================================================
-  // PREFEITURA — SALA DO PREFEITO (ARENA DO MINI-CHEFE + COFRE 13-7-1)
-  // =========================================================================
-  drawPrefeituraSala(_scene, addGfx, _objs, W, H) {
-    const g = addGfx(1);
-    g.fillStyle(0x3a2a3f, 1);
-    g.fillRect(16, 16, W - 32, H - 32);
-    // Tapete presidencial no centro
-    g.fillStyle(0x6b1d3a, 0.9);
+    // Tapete imperial escuro com geometria da Forja no centro
+    g.fillStyle(0x4a162d, 0.92);
     g.fillRect(96, 44, 192, 92);
-    g.lineStyle(2, 0xe9c46a, 0.9);
+    g.lineStyle(2, 0xe9a94a, 0.85);
     g.strokeRect(98, 46, 188, 88);
-    // Mesa do Prefeito e Cofre ao norte
-    g.fillStyle(0x5c3721, 1);
-    g.fillRect(148, 28, 72, 18);
-    g.fillStyle(0x6c757d, 1);
-    g.fillRect(174, 24, 20, 14);
-    g.lineStyle(1, 0xffd166, 1);
-    g.strokeRect(174, 24, 20, 14);
-    // Pedestais dos 3 cristais de controle na parede norte
-    [58, 184, 310].forEach((cx) => {
-      g.fillStyle(0x240046, 1);
-      g.fillCircle(cx, 32, 11);
-      g.lineStyle(1.5, 0xc77dff, 0.85);
-      g.strokeCircle(cx, 32, 11);
+    g.lineStyle(1, 0xc084fc, 0.45);
+    g.strokeCircle(192, 90, 34);
+
+    // Trono industrial de Medeiros ao norte
+    g.fillStyle(0x2d2438, 1);
+    g.fillRect(148, 22, 88, 22);
+    g.lineStyle(2, 0xf97316, 0.85);
+    g.strokeRect(148, 22, 88, 22);
+    g.fillStyle(0x4a3b5c, 1);
+    g.fillRect(178, 18, 28, 20);
+
+    // A Fenda do Sesc (vazio violeta pulsando logo atrás do trono)
+    const rift = scene.add.ellipse(192, 22, 48, 12, 0x9333ea, 0.55).setDepth(2);
+    rift.setStrokeStyle(1.5, 0xe8a8ff, 0.85);
+    scene.tweens.add({ targets: rift, scaleX: 1.18, alpha: 0.85, duration: 760, yoyo: true, repeat: -1 });
+    objs.push(rift);
+
+    // Braseiros de plasma ladeando o trono
+    [[118, 34], [266, 34]].forEach(([bx, by]) => {
+      const glow = scene.add.circle(bx, by, 18, 0xff6b24, 0.30).setDepth(2);
+      scene.tweens.add({ targets: glow, scale: 1.32, alpha: 0.14, duration: 480, yoyo: true, repeat: -1 });
+      objs.push(glow);
     });
+  },
+
+  // =========================================================================
+  // DELEGACIA DE ACRELÂNDIA — RECEPÇÃO & ARSENAL TÁTICO
+  // =========================================================================
+  drawDelegacia(_scene, addGfx, _objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x2b3648, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    // Piso cerâmico azul-acinzentado
+    for (let x = 20; x < W - 20; x += 16) {
+      for (let y = 20; y < H - 20; y += 16) {
+        const alt = ((x + y) / 16) % 2 === 0;
+        g.fillStyle(alt ? 0x3b4a62 : 0x313e52, 1);
+        g.fillRect(x, y, 15, 15);
+      }
+    }
+    // Balcão de atendimento e armários de coletes no norte
+    g.fillStyle(0x5c422c, 1);
+    g.fillRect(132, 34, 120, 16);
+    g.fillStyle(0x1f2937, 1);
+    g.fillRect(34, 24, 68, 22);
+    g.fillRect(W - 102, 24, 68, 22);
+    // Grades de cela nas laterais
+    g.lineStyle(2, 0x94a3b8, 0.85);
+    for (let gx = 42; gx <= 94; gx += 10) g.lineBetween(gx, 24, gx, 46);
+    for (let gx = W - 94; gx <= W - 42; gx += 10) g.lineBetween(gx, 24, gx, 46);
+  },
+
+  // =========================================================================
+  // RODOVIÁRIA / ESTAÇÃO DE ÔNIBUS — PLATAFORMA DE REFUGIADOS
+  // =========================================================================
+  drawEstacaoOnibus(_scene, addGfx, _objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x464a52, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    // Plataforma central elevada de embarque
+    g.fillStyle(0x9a9488, 1);
+    g.fillRect(16, 46, W - 32, 56);
+    // Faixas amarelas de segurança
+    g.fillStyle(0xf5c842, 0.9);
+    g.fillRect(16, 46, W - 32, 4);
+    g.fillRect(16, 98, W - 32, 4);
+    // Micro-ônibus da resistência estacionado
+    this.drawVehicle(g, 256, 26, 'micro_onibus');
+    this.drawVehicle(g, 112, 124, 'abandonado');
+    // Bancos de espera
+    this.drawBench(g, 92, 68);
+    this.drawBench(g, 184, 68);
+  },
+
+  // =========================================================================
+  // SUBESTAÇÃO ELÉTRICA — TRANSFORMADORES DE ALTA TENSÃO
+  // =========================================================================
+  drawSubestacao(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x28303b, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    // Grade metálica industrial
+    g.lineStyle(1, 0x475569, 0.7);
+    for (let x = 24; x < W - 16; x += 20) g.lineBetween(x, 16, x, H - 16);
+    for (let y = 24; y < H - 16; y += 20) g.lineBetween(16, y, W - 16, y);
+    // Cabos de alta tensão brilhando em ciano
+    g.lineStyle(2, 0x38bdf8, 0.75);
+    g.lineBetween(78, 44, 298, 74);
+    g.lineBetween(78, 112, 298, 74);
+    g.lineBetween(214, 44, 298, 74);
+    g.lineBetween(214, 112, 298, 74);
+    // Transformadores pulsantes
+    [[78, 44], [78, 112], [214, 44], [214, 112]].forEach(([tx, ty]) => {
+      const spark = scene.add.circle(tx, ty, 8, 0x38bdf8, 0.28).setDepth(2);
+      scene.tweens.add({ targets: spark, scale: 1.4, alpha: 0.08, duration: 500, yoyo: true, repeat: -1 });
+      objs.push(spark);
+    });
+  },
+
+  // =========================================================================
+  // ESCOLA ABANDONADA DE ACRELÂNDIA — ECOS DO SESC
+  // =========================================================================
+  drawEscolaVelha(_scene, addGfx, _objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0xc8bfa8, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    for (let x = 16; x < W - 16; x += 16) {
+      for (let y = 16; y < H - 16; y += 16) {
+        const alt = ((x + y) / 16) % 2 === 0;
+        g.fillStyle(alt ? 0xd2cab6 : 0xbcb39d, 1);
+        g.fillRect(x, y, 16, 16);
+      }
+    }
+    // Lousa verde escolar na parede oeste/norte
+    g.fillStyle(0x1f5c3a, 1);
+    g.fillRect(58, 20, 84, 16);
+    g.lineStyle(2, 0x7c4a26, 1);
+    g.strokeRect(58, 20, 84, 16);
+    // Carteiras escolares alinhadas (algumas tortas pelo abandono)
+    g.fillStyle(0x825834, 1);
+    [[96, 86], [158, 84], [214, 88], [94, 116], [156, 112], [220, 115]].forEach(([dx, dy]) => {
+      g.fillRect(dx, dy, 24, 12);
+    });
+    // Feixes de poeira nostálgica e aura suave de memória no centro
+    g.fillStyle(0xe8dcf8, 0.10);
+    g.fillRect(112, 20, 28, 96);
+    g.fillRect(228, 20, 24, 88);
+    g.fillStyle(0xa855f7, 0.14);
+    g.fillCircle(176, 84, 48);
+  },
+
+  // =========================================================================
+  // TÚNEIS DE CONTRABANDO / ESGOTO DO MERCADO NEGRO
+  // =========================================================================
+  drawEsgotoMercado(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x232c33, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    // Canais de água escura verde-azulada
+    g.fillStyle(0x164e63, 0.92);
+    g.fillRect(62, 46, 68, 34);
+    g.fillRect(190, 46, 68, 34);
+    g.lineStyle(1.5, 0x38bdf8, 0.45);
+    g.strokeRect(62, 46, 68, 34);
+    g.strokeRect(190, 46, 68, 34);
+    // Acampamento do Armeiro ao sul com lanterna quente
+    g.fillStyle(0x5c3c24, 1);
+    g.fillRect(148, 102, 72, 22);
+    const lantern = scene.add.circle(184, 112, 28, 0xfbbf24, 0.18).setDepth(2);
+    scene.tweens.add({ targets: lantern, alpha: 0.30, duration: 640, yoyo: true, repeat: -1 });
+    objs.push(lantern);
+  },
+
+  // =========================================================================
+  // ANTECÂMARA DA FORJA — CORREDOR VULCÂNICO ANTES DO TRONO DE MEDEIROS
+  // =========================================================================
+  drawTorreForja(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    g.fillStyle(0x1c1221, 1);
+    g.fillRect(16, 16, W - 32, H - 32);
+    // Trilhos de magma/plasma lateral
+    g.fillStyle(0x991b1b, 0.85);
+    g.fillRect(28, 22, 24, H - 44);
+    g.fillRect(W - 52, 22, 24, H - 44);
+    g.fillStyle(0xf97316, 0.72);
+    g.fillRect(34, 24, 12, H - 48);
+    g.fillRect(W - 46, 24, 12, H - 48);
+    // Passarela central blindada até o Trono
+    g.fillStyle(0x3b2c44, 1);
+    g.fillRect(140, 16, 104, H - 32);
+    g.lineStyle(2, 0xc084fc, 0.85);
+    g.strokeRect(140, 16, 104, H - 32);
+    // Fornalhas pulsantes
+    [[40, 52], [40, 110], [W - 40, 52], [W - 40, 110]].forEach(([fx, fy]) => {
+      const glow = scene.add.circle(fx, fy, 16, 0xff6b24, 0.30).setDepth(2);
+      scene.tweens.add({ targets: glow, scale: 1.35, alpha: 0.12, duration: 520, yoyo: true, repeat: -1 });
+      objs.push(glow);
+    });
+  },
+
+  // =========================================================================
+  // DIREÇÃO DE IMAGEM UNIFICADA — GRADEAMENTO, VINHETA E ESTÁTICA POR SETOR
+  // =========================================================================
+  drawAtmosphereGrading(_scene, addGfx, _objs, mapId, W, H) {
+    const g = addGfx(4200);
+    const isForge = [
+      'ep2_prefeitura_saguao',
+      'ep2_prefeitura_porao',
+      'ep2_prefeitura_galeria',
+      'ep2_torre_forja',
+      'ep2_prefeitura_sala',
+    ].includes(mapId);
+    const isUnderground = [
+      'ep2_mercado',
+      'ep2_esgoto_mercado',
+      'ep2_poco_caverna',
+    ].includes(mapId);
+    const isUrban = [
+      'ep2_praca_central',
+      'ep2_bairro_norte',
+      'ep2_avenida_sul',
+      'ep2_estacao_onibus',
+    ].includes(mapId);
+
+    // Véu tonal sutil para coesão cromática sem prejudicar a legibilidade
+    if (isUrban) {
+      // Calor seco + cinza quente de Acrelândia
+      g.fillStyle(0x4a3828, 0.11);
+      g.fillRect(0, 0, W, H);
+    } else if (isForge) {
+      // Calor de fornalha + opressão industrial do Templo-Pirâmide
+      g.fillStyle(0x2c0e1c, 0.14);
+      g.fillRect(0, 0, W, H);
+    } else if (isUnderground) {
+      // Sombra fria de subsolo
+      g.fillStyle(0x0b101d, 0.16);
+      g.fillRect(0, 0, W, H);
+    }
+
+    // Vinheta de borda sutil (moldura cinematográfica 16-bit)
+    g.fillStyle(0x09080e, 0.16);
+    g.fillRect(0, 0, W, 12);
+    g.fillRect(0, H - 12, W, 12);
+    g.fillRect(0, 12, 10, H - 24);
+    g.fillRect(W - 10, 12, 10, H - 24);
+
+    // Linhas sutis de estática nas áreas sob domínio direto do sinal de Medeiros
+    if (mapId === 'ep2_praca_central' || mapId === 'ep2_avenida_sul' || mapId === 'ep2_praca_guerra') {
+      g.fillStyle(0xc8e4ff, 0.04);
+      for (let sy = 16; sy < H - 16; sy += 20) {
+        g.fillRect(10, sy, W - 20, 1);
+      }
+    }
   },
 };

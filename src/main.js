@@ -16,6 +16,7 @@ import { Cap2GrimorioScene } from './scenes/Cap2GrimorioScene.js';
 import { Cap3FeScene } from './scenes/Cap3FeScene.js';
 import { Ep2AcrelandiaScene } from './scenes/Ep2AcrelandiaScene.js';
 import { Ep3AranhaversoScene } from './scenes/Ep3AranhaversoScene.js';
+import { Ep3CanionTeiasScene } from './scenes/Ep3CanionTeiasScene.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -25,10 +26,12 @@ const config = {
   backgroundColor: PALETTE.BLACK,
   pixelArt: true,
   antialias: false,
+  antialiasGL: false,
   roundPixels: true,
   render: {
     pixelArt: true,
     antialias: false,
+    antialiasGL: false,
     roundPixels: true,
     powerPreference: 'high-performance',
     failIfMajorPerformanceCaveat: false,
@@ -43,11 +46,14 @@ const config = {
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    autoRound: true,
   },
   physics: {
     default: 'arcade',
     arcade: {
-      gravity: { y: 0 },
+      gravity: { x: 0, y: 0 },
       debug: false,
     },
   },
@@ -61,6 +67,7 @@ const config = {
     Cap3FeScene,
     Ep2AcrelandiaScene,
     Ep3AranhaversoScene,
+    Ep3CanionTeiasScene,
   ],
 };
 

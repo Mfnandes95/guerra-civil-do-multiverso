@@ -14,6 +14,9 @@ import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { UIBuilder } from '../systems/UIBuilder.js';
 import { BaseCharacter } from './BaseCharacter.js';
 import { Ep1SpriteGenerator } from '../systems/Ep1SpriteGenerator.js';
+import { computeEntityDepth, syncEntityDepth } from '../rendering/RenderLayers.js';
+import { triggerCombatImpact } from '../rendering/CameraEffectsController.js';
+import { CAMERA_EVENTS } from '../rendering/MultiverseCameraController.js';
 
 export const PLAYER_STATES = {
   IDLE: 'IDLE',
@@ -238,6 +241,10 @@ export class PlayerTopDown extends BaseCharacter {
     this.isPerformingAction = false;
     this.setDirection(this.facing);
     this.playAction('idle', true);
+    this.scene.events?.emit?.(CAMERA_EVENTS.CHARACTER_SWITCHED, {
+      characterId: def.id,
+      sprite: this.sprite,
+    });
 
     if (showFeedback) {
       AudioSystem.playConfirm(this.scene);
@@ -325,8 +332,11 @@ export class PlayerTopDown extends BaseCharacter {
     if (def.numId === 6) {
       return now < this.andreyReloadUntil ? 'RECARGA...' : `BALAS:${this.andreyAmmo}/8`;
     }
-    if (def.numId === 7 && this.hp > this.maxHp * 0.8) return '+20% NARC.';
-    if (def.numId === 2) return '15% CRIT 3X';
+    if (def.numId === 7) {
+      const ammo = this.scene?.saveState?.STATE_MV_AMMO ?? 1;
+      return `SUCATA:${ammo}`;
+    }
+    if (def.numId === 2) return this.equipment?.acerolaArmorV2 ? 'ARM+40%' : 'TI SUPORTE';
     return '';
   }
 
@@ -337,7 +347,8 @@ export class PlayerTopDown extends BaseCharacter {
       return;
     }
 
-    this.sprite.setDepth(this.sprite.y);
+    const elev = this.sprite.getData?.('elevation') || 0;
+    syncEntityDepth(this.sprite, elev);
     const def = this.getActiveDef();
     const slot = this.getActiveSlot();
 
@@ -357,7 +368,10 @@ export class PlayerTopDown extends BaseCharacter {
 
     // Campo Estático contínuo de Marya [V]
     if (time < this.maryaStaticUntil) {
-      this.staticFieldGfx.setVisible(true).setPosition(this.sprite.x, this.sprite.y - 4).setDepth(this.sprite.y - 1);
+      this.staticFieldGfx
+        .setVisible(true)
+        .setPosition(this.sprite.x, this.sprite.y - 4)
+        .setDepth(computeEntityDepth(this.sprite.y, elev, -1));
       if (time >= this.nextStaticTickAt) {
         this.nextStaticTickAt = time + 450;
         enemies.forEach((enemy) => {
@@ -384,7 +398,7 @@ export class PlayerTopDown extends BaseCharacter {
         .setVisible(true)
         .setTint(shieldColor)
         .setPosition(this.sprite.x, this.sprite.y - 6)
-        .setDepth(this.sprite.y + 2);
+        .setDepth(computeEntityDepth(this.sprite.y, elev, 2));
     } else {
       this.shieldVisual.setVisible(false);
     }
@@ -507,10 +521,15 @@ export class PlayerTopDown extends BaseCharacter {
     let isCrit = false;
     let critTag = null;
 
-    // Passiva Mv: Narcisismo Supremo (+20% dano quando HP > 80%)
+    // Passiva Mv: Olho Fotográfico (+20% precisão/dano quando HP > 80%)
     if (def.numId === 7 && this.hp > this.maxHp * 0.8) {
       atk *= 1.2;
     }
+
+    // Upgrades oficiais da Cena 14 (Armário / Almoxarifado)
+    if (def.numId === 3 && this.equipment?.jasonLeadGloves) atk *= 1.2;
+    if (def.numId === 6 && this.equipment?.andreyJudgeGavel) atk *= 1.18;
+    if (def.numId === 4 && this.equipment?.maryaHighVoltageWhip) atk *= 1.18;
 
     // Passiva Jason: Buff Aleatório de Dano (+30%)
     if (def.numId === 3 && this.jasonBuff?.type === 'atk' && now < this.jasonBuff.until) {
@@ -1340,6 +1359,7 @@ export class PlayerTopDown extends BaseCharacter {
 
     // Parry perfeito de Dz / O Vigia (0.2s antes do impacto!)
     if (this.isParryWindow(now)) {
+      triggerCombatImpact(this.scene, 'parry');
       this.triggerParryFeedback(enemies, isProjectile ? null : attacker);
       this.scene.refreshHud?.();
       return;
@@ -1368,7 +1388,8 @@ export class PlayerTopDown extends BaseCharacter {
     }
 
     const defStat = this.getActiveDef().stats.def || 10;
-    const mitigated = Math.max(1, Math.round(finalDmg * (1 - Math.min(0.45, defStat * 0.015))));
+    const armorBonus = this.activeCharNum === 2 && this.equipment?.acerolaArmorV2 ? 0.6 : 1.0;
+    const mitigated = Math.max(1, Math.round(finalDmg * armorBonus * (1 - Math.min(0.45, defStat * 0.015))));
     this.hp = Math.max(0, this.hp - mitigated);
     this.invulnerableUntil = now + 520;
 
@@ -1377,7 +1398,10 @@ export class PlayerTopDown extends BaseCharacter {
       if (this.sprite?.active) this.sprite.clearTint();
     });
 
-    this.scene.cameras.main.shake(90, 0.006);
+    triggerCombatImpact(this.scene, 'hurt', {
+      dirX: attacker?.sprite ? this.sprite.x - attacker.sprite.x : 0,
+      dirY: attacker?.sprite ? this.sprite.y - attacker.sprite.y : 0,
+    });
     GamepadSystem.rumble(0.4, 90);
     this.showFloatingTag(`-${mitigated}`, PALETTE.BRIGHT_RED);
     this.scene.refreshHud?.();

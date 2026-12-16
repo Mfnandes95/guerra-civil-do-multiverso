@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gcm-v17';
+const CACHE_NAME = 'gcm-v21';
 const CORE_ASSETS = [
   './',
   './index.html',

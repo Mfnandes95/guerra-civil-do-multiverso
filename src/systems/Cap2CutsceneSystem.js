@@ -5,7 +5,7 @@
  * e Cena 5 (Sala 04 -> Reencontro no Pátio Central).
  */
 
-import { wrapCutscenes } from './Cinema.js';
+import { letterbox, wrapCutscenes } from './Cinema.js';
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
 import {
   CENA1_CORREDOR_VO,
@@ -33,38 +33,11 @@ class Cap2CutsceneSystemClass {
   }
 
   createLetterbox(scene) {
-    scene.setHudVisible?.(false);
-
-    const topBar = scene.add
-      .rectangle(0, -24, GAME_WIDTH, 24, PALETTE.BLACK, 1)
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(11000);
-    const botBar = scene.add
-      .rectangle(0, GAME_HEIGHT, GAME_WIDTH, 24, PALETTE.BLACK, 1)
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setDepth(11000);
-
-    scene.tweens.add({ targets: topBar, y: 0, duration: 250, ease: 'Sine.easeOut' });
-    scene.tweens.add({ targets: botBar, y: GAME_HEIGHT - 24, duration: 250, ease: 'Sine.easeOut' });
-
+    const off = letterbox(scene, 11000);
     return {
-      close: () =>
-        new Promise((resolve) => {
-          scene.tweens.add({ targets: topBar, y: -24, duration: 220 });
-          scene.tweens.add({
-            targets: botBar,
-            y: GAME_HEIGHT,
-            duration: 220,
-            onComplete: () => {
-              topBar.destroy();
-              botBar.destroy();
-              scene.setHudVisible?.(true);
-              resolve();
-            },
-          });
-        }),
+      close: async () => {
+        await off();
+      },
     };
   }
 

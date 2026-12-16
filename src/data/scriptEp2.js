@@ -1,235 +1,859 @@
 /**
- * Roteiro Completo e Expandido do EPISÓDIO 2 — ACRELÂNDIA: CINZAS E ESTÁTICA.
- * Mantém todas as falas oficiais do roteiro com ritmo narrativo cinematográfico 16-bit SNES.
- * Elenco de 8 heróis jogáveis:
- *   [1] Dz | [2] Acerola | [3] Jason Krueger | [4] Marya
- *   [5] Seminarista Alves | [6] Andrey | [7] Mv | [8] Boleto (Cap. 2)
+ * Roteiro Oficial Completo — EPISÓDIO 2: ACRELÂNDIA EM CAOS (Versão 2.4 Revisada — 17 Cenas)
+ *
+ * Regras de direção aplicadas:
+ * - O Vigia fala apenas com o jogador (camada HUD/narrador externo). Nenhum personagem o vê ou ouve.
+ * - Acerola quebra a 4ª parede falando direto com o jogador/tela, mas não ouve O Vigia.
+ * - Mv inicia com 2 cargas restantes do Canhão de Sucata, adquire o Grimório e o Pacto Demoníaco na Cena 07
+ *   (mv_corruption_seed: 0 -> 1 -> 2) e dispara na Fase 2 de Medeiros (STATE_MV_AMMO: 2 -> 1).
+ * - Lipe, o Mago (35 anos, não jogável): ponta rápida na Cena 05 (sem quebrar 4ª parede) e Pós-Créditos 2 (Cena 16).
+ * - Diálogos curtos (≤ 135 caracteres), sem rubricas (*) e sem comandos/variáveis internas na tela.
  */
 
-// ===== PRÓLOGO — O COLAPSO DO SANTUÁRIO (3 ATOS CINEMATOGRÁFICOS) =====
-export const EP2_PROLOGO_COLAPSO_INICIO = [
-  { speaker: 'O Vigia', text: 'EPISÓDIO 2 — ACRELÂNDIA: CINZAS E ESTÁTICA. Minutos após a queda do Fragmento, o céu sobre o Colégio Sesc se parte em cicatrizes roxas.' },
-  { speaker: 'O Vigia', text: 'Cinzas luminosas caem sobre o pátio vazio. O chão treme sem parar, como se o próprio universo estivesse sendo puxado de baixo dos pés deles.' },
-  { speaker: 'DZ', text: 'O chão tá rachando inteiro! Todo mundo pro centro do pátio, não se separem!' },
-  { speaker: 'JASON', text: 'Rapaziada, o piso da cantina acabou de subir pro céu! Isso não tava no edital da matrícula não!' },
-  { speaker: 'ACEROLA', text: 'Deixa cair! Se o mundo acabar hoje, eu não preciso entregar o trabalho de segunda-feira!' },
-  { speaker: 'MARYA', text: 'Ótima notícia, Acerola. Pena que a gente também vira poeira cósmica junto.' },
+// =============================================================================
+// ABERTURA — CENA 01: ACRELÂNDIA — PRAÇA DO CAOS
+// =============================================================================
+export const EP2_CENA01_PRACA_CAOS = [
+  {
+    speaker: 'O Vigia',
+    text: 'A segunda onda da fenda tragou o chão sob seus pés e os jogou no coração de Acrelândia — agora presa numa dobra em ruínas.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Medeiros chegou antes da poeira baixar... e impôs a própria ordem sobre o caos.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Isso não é mais a cidade que a gente conhecia. É um barril de pólvora aceso.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Eu gosto. Pelo menos aqui ninguém finge que tá tudo normal.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Claro que você gosta. Sem regra, sem teto, sem ninguém cobrando nada.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, se o mapa já começa pegando fogo e com robô patrulhando, a dificuldade subiu sem aviso.',
+  },
 ];
 
-export const EP2_PROLOGO_ABRIR_FENDA = [
-  { speaker: 'ANDREY', text: 'Pessoal! As runas do livro tão reagindo a uma única frequência estável! Tem uma fenda aberta ali perto do portão norte — ela leva pra um universo vizinho chamado Acrelândia!' },
-  { speaker: 'MV', text: 'Então abre logo essa porcaria, Andrey! Eu não vou morrer nesse buraco medíocre antes de ter o que é meu!' },
-  { speaker: 'ANDREY', text: 'Eu preciso de uma descarga de energia escura pra ancorar a borda! Mv, dispara no ponto onde as minhas runas convergem — agora!' },
-  { speaker: 'MV', text: 'Tenta não errar a conta, gênio. Disparo em três... dois...!' },
-  { speaker: 'O Vigia', text: 'Andrey ergue o Livro de Magias enquanto Mv concentra o feixe laser sombrio. Um vórtice azul-escuro rasga o ar diante do portão norte.' },
-  { speaker: 'ALVES', text: 'Todo mundo atrás do escudo! Andrey, faz tua mágica! Dz, segura a retaguarda!' },
-  { speaker: 'JASON', text: 'Bora, Acerola! Quem chegar por último paga o salgado no outro universo!' },
-  { speaker: 'ACEROLA', text: 'GERÔNIMOOOOO!' },
+// =============================================================================
+// CAPÍTULO 1 — O LUTO E O CAOS (CENAS 02 A 05)
+// =============================================================================
+export const EP2_CENA02_BECO_LUTO = [
+  {
+    speaker: 'Jason Krueger',
+    text: 'A gente não tem mais Sesc. Nem sala, nem quadra, nem volta.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'A gente tem uns aos outros. É o que sobrou de pé.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Não é o bastante. Mas é o que temos.',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Que Deus nos dê fôlego. Porque o chão debaixo da gente acabou de sumir.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Eu queria desenhar um futuro melhor. Não um cemitério de concreto.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Isso não faz sentido! A gente lutou! Quebrou a coroa dele! E mesmo assim o lugar inteiro veio abaixo!',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Mv, calma...',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Não encosta! Você não entende o que é não ter lugar pra voltar! Eu não tenho casa, Lima! Eu só tinha esse lugar — e agora nem pro gato tem canto seguro!',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Você tem a gente aqui. Idiota.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Desculpa. Eu não sei o que fazer quando tudo sai do controle.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Ninguém sabe. A gente vai improvisando. Juntos.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Cada um carrega a perda à sua maneira. Mas no Mv, a ferida abre mais fundo... e o que tenta preencher esse vazio nem sempre ajuda.',
+  },
 ];
 
-export const EP2_PROLOGO_SALTO_LIMA = [
-  { speaker: 'O Vigia', text: 'Um a um, os seis amigos cruzam o vórtice azul-escuro enquanto as paredes do Sesc se desfazem em luz roxa atrás deles.' },
-  { speaker: 'ALVES', text: 'VEM, DZ! A fenda tá fechando! Não olha pra trás!' },
-  { speaker: 'DZ', text: 'O nosso pátio... a nossa escola... tudo o que a gente conhece...' },
-  { speaker: 'DZ', text: 'A gente vai voltar um dia... eu juro. Pula!' },
+// CENA 03 — PRAÇA DO CAOS: TELÃO DE MEDEIROS & FURTIVIDADE URBANA
+export const EP2_CENA03_TELAO_MEDEIROS = [
+  {
+    speaker: 'Medeiros (Holograma)',
+    text: 'Acrelândia agora responde a uma única assinatura! A ordem foi redefinida — e quem resistir será reciclado na forja!',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, esse discurso de tirano de cinema B já deu, mas o efeito de interferência no telão ficou decente.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Medeiros. Ele não veio só atrás do Sesc. Ele já conhecia o jogo do Arquiteto antes mesmo daquela fenda.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Você conhece ele?',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Conheço o tipo. Gente obcecada em deixar marca a qualquer custo. A diferença é que ele virou capacho pra ter poder.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'E você? Vai virar o quê?',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Ainda tô decidindo.',
+  },
 ];
 
-// ===== CAPÍTULO 1 — BEM-VINDOS AO CAOS =====
-export const EP2_CAP1_PRACA_INTRO = [
-  { speaker: 'O Vigia', text: 'CAPÍTULO 1 — BEM-VINDOS AO CAOS. Do outro lado da fenda, o silêncio é absoluto. Cinzas frias descem sobre a Praça Central de Acrelândia.' },
-  { speaker: 'O Vigia', text: 'Carros abandonados bloqueiam as ruas, o coreto está partido ao meio e dezenas de moradores permanecem imóveis, envoltos em uma película azul-estática.' },
-  { speaker: 'ACEROLA', text: 'Aí! Quem foi o motorista dessa fenda?! Foi pior que eu fazendo baliza!' },
-  { speaker: 'JASON', text: 'Meu estômago ainda tá lá na quadra do Sesc... onde é que a gente caiu?' },
-  { speaker: 'ANDREY', text: 'Interessante... a gravidade local sofreu uma ruptura de 42%. Espera... o Sesc explodiu mesmo?' },
-  { speaker: 'MARYA', text: 'Bom dia, Bela Adormecida. Sim, a gente tá sem casa.' },
-  { speaker: 'DZ', text: 'Esperem... olhem ao redor. Por que ninguém na praça tá se mexendo? Eles parecem estátuas...' },
-  { speaker: 'ALVES', text: 'Gente, olhem pra cá... esse cara tá mexendo os olhos! Eles não morreram, tão presos dentro do próprio corpo!' },
-  { speaker: 'ALVES', text: 'Que Deus tenha misericórdia... imagina ficar consciente, preso sem conseguir pedir socorro.' },
-  { speaker: 'MV', text: 'Deixem as estátuas pra depois. Temos companhia.' },
-  { speaker: 'Bot de Medeiros', text: 'INTRUSOS NÃO CATALOGADOS DETECTADOS NO SETOR 01. PROTOCOLO DE EXTERMÍNIO ATIVADO.' },
-  { speaker: 'DZ', text: 'Eles não vão deixar a gente respirar! Formação de combate!' },
+// CENA 04 — CAPELA EM RUÍNAS: ALVES E O DEMÔNIO DA DÚVIDA
+export const EP2_CENA04_CAPELA_INTRO = [
+  {
+    speaker: 'Demônio da Dúvida',
+    text: 'Olha para o seu Deus agora, seminarista. O prédio caiu, o mundo rachou e ele não moveu um dedo.',
+  },
+  {
+    speaker: 'Demônio da Dúvida',
+    text: 'Fé é só desculpa de quem tem medo do escuro.',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Fé não é desculpa. É o que me impede de desistir quando tudo desaba.',
+  },
+  {
+    speaker: 'Demônio da Dúvida',
+    text: 'Então sustenta isso sem milagre nenhum.',
+  },
 ];
 
-export const EP2_CAP1_SEU_JOAQUIM = [
-  { speaker: 'Seu Joaquim', text: 'Aargh... meu peito! Eu consigo respirar de novo! Eu achei que ia virar estátua de praça pra sempre!' },
-  { speaker: 'Seu Joaquim', text: 'O céu ficou roxo de repente, aquelas máquinas desceram e travaram todo mundo no lugar! Quem são vocês, meninos?' },
-  { speaker: 'DZ', text: 'Somos amigos, Seu Joaquim. Viemos de outro mundo atravessando aquela fenda ali no norte — e não vamos deixar esses robôs destruírem a cidade de vocês.' },
-  { speaker: 'ALVES', text: 'Calma, Seu Joaquim! O senhor tá seguro agora. Leve os outros moradores libertados pro abrigo da Igreja Velha ali no canto sudeste.' },
-  { speaker: 'ANDREY', text: 'Pelas leituras do meu livro, existem 25 civis presos em estase por Acrelândia, 3 Cristais do Escudo e 4 Documentos do Arquiteto.' },
-  { speaker: 'MARYA', text: 'Traduzindo: a gente limpa os setores, coleta as Cargas de Estática, salva todo mundo e descobre o que esse tal de Medeiros quer aqui.' },
-  { speaker: 'DZ', text: 'Vamos explorar o Poço dos Desejos, o Mercado Municipal, o Bairro Norte, o Hospital Regional, a Avenida Sul e a Prefeitura!' },
+export const EP2_CENA04_CAPELA_VITORIA = [
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Eu não preciso provar nada pra você. Só preciso continuar acreditando.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Alves não venceu com poder. Venceu recusando-se a largar o que o mantém inteiro.',
+  },
 ];
 
-export const EP2_IGREJA_ABRIGO = [
-  { speaker: 'Seu Joaquim', text: 'Deus abençoe vocês, meninos! Aqui na Igreja Velha conseguimos manter as velas acesas e o pessoal seguro. Descansem sempre que precisarem.' },
-  { speaker: 'ALVES', text: 'Obrigado, Seu Joaquim. Fiquem tranquilos que a gente vai trazer o resto da cidade pra cá.' },
-  { speaker: 'Sistema', text: 'Todo o esquadrão recuperou 100% do HP no Abrigo da Igreja Velha!' },
+// CENA 05 — PRAÇA: ENCONTRO COM LIPE, O MAGO (NÃO JOGÁVEL, SEM QUEBRAR 4ª PAREDE)
+export const EP2_CENA05_LIPE_PRACA = [
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Opa! Vocês ainda estão inteiros! Bom sinal — pelo menos o pessoal daqui ainda sabe correr na hora certa.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Lipe! O que tá acontecendo aqui? O Sesc sumiu e esse cara tá mandando na cidade!',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Medeiros não manda em nada. Ele é o capataz de linha de frente do Arquiteto. Esta Acrelândia virou uma forja.',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Estão convertendo o caos e os moradores em exército e energia para o Arquiteto.',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'Sob qual prerrogativa ele submete uma população inteira?',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Sob a lei do mais forte num universo que já tá rachando. Medeiros coleta poder achando que leva uma fatia do bolo. Não vai.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Então ele é só um peão barulhento.',
+  },
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Exato. E peão se derruba tirando a base. Fiquem espertos e não morram de bobeira. Tenho outros incêndios pra apagar.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, anota aí: Medeiros é só o gerente regional do problema. O chefe mesmo tá lá em cima.',
+  },
 ];
 
-export const EP2_POCO_CORDA = [
-  { speaker: 'DZ', text: 'O poço é fundo demais pra pular... mas sinto uma luz diferente lá embaixo. Deixa comigo!' },
-  { speaker: 'O Vigia', text: 'Dz abre o Caderno de Desenhos. Traços de grafite azul se materializam em uma corda firme presa à borda de pedra.' },
-  { speaker: 'JASON', text: 'Cara, esse caderno é praticamente um código de trapaça na vida real!' },
+// =============================================================================
+// CAPÍTULO 2 — BOLETO E O MERCADO NEGRO (CENAS 06 A 08)
+// =============================================================================
+export const EP2_CENA06_BOLETO_CHAMADO = [
+  {
+    speaker: 'Boleto',
+    text: 'Ei! Vocês aí! Soltem essa trava antes que os bots de Medeiros venham arrastar isso pra forja!',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Boleto?! O que você tá fazendo preso aqui?!',
+  },
 ];
 
-export const EP2_POCO_INTRO = [
-  { speaker: 'ALVES', text: 'Tem uma luz pura lá no fundo dessa caverna... completamente diferente da magia sombria que a gente viu no Sesc.' },
-  { speaker: 'MARYA', text: 'E tem coisas rastejando na água. Cuidado com esses Rastejadores de Estática.' },
-  { speaker: 'ACEROLA', text: 'Ótimo! Hora de testar o pedaço de pau no subsolo!' },
+export const EP2_CENA06_BOLETO_RESGATE = [
+  {
+    speaker: 'Boleto',
+    text: 'Eu conheço os atalhos e os segredos de Acrelândia, moleque. Mas até quem conhece o beco cai numa armadilha quando o cerco aperta.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'E por que a gente deveria confiar em você?',
+  },
+  {
+    speaker: 'Boleto',
+    text: 'Não precisam confiar de olhos fechados. Mas eu sei onde o Medeiros esconde a chave da forja...',
+  },
+  {
+    speaker: 'Boleto',
+    text: '...e sei o que o Arquiteto mais odeia: gente que não se separa quando a água bate no pescoço.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Boleto conhece este terreno melhor que ninguém. Ele já esteve à beira do fim antes... e sabe o preço de cada escolha.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, esse velho sabe das coisas. Fica de olho nele.',
+  },
 ];
 
-export const EP2_POCO_INSCRICAO = [
-  { speaker: 'O Vigia', text: 'Inscrição antiga gravada na pedra: "Acrelândia é a fechadura. O escudo é a chave. O sacrifício é o preço."' },
-  { speaker: 'ANDREY', text: 'Um Cristal do Escudo intacto! Se reunirmos os três, podemos reativar o gerador de cúpula do Coreto.' },
-  { speaker: 'MV', text: 'Sempre existe um preço. Pelo menos o cristal já é nosso.' },
-  { speaker: 'Sistema', text: 'MISSÃO SECUNDÁRIA 1 CONCLUÍDA! +1º CRISTAL DO ESCUDO + 1 Poção de Cura!' },
+// CENA 07 — MERCADO NEGRO: O GRIMÓRIO DE MV (ESCOLHA SOLO)
+export const EP2_CENA07_GRIMORIO_INTRO = [
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Eu te dou força. O bastante pra ninguém nunca mais te pisar. Em troca... só uma lembrança.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Uma lembrança? Tenho um monte que não faz falta.',
+  },
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Não serve lixo. Quero algo que realmente doa perder.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'O quê?',
+  },
+  {
+    speaker: 'Voz do Grimório',
+    text: 'A conversa com o Lima no banco... o momento em que você deixou de tratar ele só como mais um.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Não. Pede outra coisa.',
+  },
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Então aceite o peso de continuar sozinho por dentro.',
+  },
 ];
 
-export const EP2_MERCADO_INTRO = [
-  { speaker: 'ACEROLA', text: 'Os robôs saquearam até a banca de pastel! Agora é questão de honra!' },
-  { speaker: 'MARYA', text: 'Corredores estreitos. Fiquem atentos aos Bots Atiradores e limpem o setor antes de libertar os três moradores presos.' },
+export const EP2_CENA07_GRIMORIO_POS_ACEITAR = [
+  {
+    speaker: 'Mv',
+    text: 'Fechado. Me dá força pra derrubar Medeiros agora... depois eu lido com o estrago.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Ele aceitou por medo de ser fraco de novo. E o poder comprado com medo sempre cobra juros.',
+  },
 ];
 
-export const EP2_MERCADO_FIM = [
-  { speaker: 'ACEROLA', text: 'Olha só! Placa de aço industrial atrás do balcão! Vou reforçar minha Manopla de Papelão com isso aqui — agora ninguém me derruba!' },
-  { speaker: 'JASON', text: 'Manopla de papelão com blindagem de açougue... só o Acerola mesmo.' },
-  { speaker: 'Sistema', text: 'MISSÃO SECUNDÁRIA 2 CONCLUÍDA! +3 Poções de Cura + UPGRADE DE DEFESA PARA ACEROLA!' },
+export const EP2_CENA07_GRIMORIO_POS_HESITAR = [
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Olhe o que acontece sem minha força: Medeiros esmaga cada um deles diante dos seus olhos.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Para! Tá bom... eu aceito o pacto! Só me dá poder pra proteger eles!',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Ele aceitou por medo de ser fraco de novo. E o poder comprado com medo sempre cobra juros.',
+  },
 ];
 
-export const EP2_CASA_LIMA_PORTAO = [
-  { speaker: 'DZ', text: 'Espera... parem tudo. Essa casa... é idêntica à minha. Até a rachadura no muro e a placa "Família do Dz".' },
-  { speaker: 'ANDREY', text: 'Ecos arquitetônicos entre universos vizinhos. Existe — ou existia — uma variante sua morando aqui, Dz.' },
-  { speaker: 'DZ', text: 'A porta tá entreaberta. Eu preciso entrar e ver o que aconteceu.' },
+// CENA 08 — MERCADO NEGRO: BOLETO E A RESISTÊNCIA
+export const EP2_CENA08_RESISTENCIA = [
+  {
+    speaker: 'Boleto',
+    text: 'É o que sobrou daqui. Gente tentando sobreviver sem virar peça na máquina de Medeiros. A gente não tem braço pra tudo.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Cuida desse siamês aqui no abrigo enquanto a gente sobe pro templo. Se alguém encostar nele, eu derrubo esse porão.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'A gente vai dar um jeito de ajudar. Não vamos deixar vocês sozinhos aqui.',
+  },
+  {
+    speaker: 'Boleto',
+    text: 'Pode deixar o bichinho comigo, garoto. E valeu — é exatamente disso que esse lugar precisa agora.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Boleto não é um herói de conto de fadas. É alguém que se recusa a baixar a cabeça.',
+  },
 ];
 
-export const EP2_CASA_LIMA_DIARIO = [
-  { speaker: 'O Vigia', text: 'Sobre a escrivaninha coberta de poeira, há um caderno quase idêntico ao de Dz — mas sem nenhuma luz. Apenas páginas rasgadas e cinza.' },
-  { speaker: 'Diário da Variante', text: 'Dia 1: O céu rasgou hoje. Todo mundo na rua congelou como estátuas. Só eu continuei andando.' },
-  { speaker: 'Diário da Variante', text: 'Dia 3: Um homem encapuzado sem rosto apareceu na sala. Disse chamar-se O Arquiteto e me chamou de "rascunho descartado".' },
-  { speaker: 'Diário da Variante', text: 'Dia 4: Ele tocou minha testa e sinto o corpo virando cinza. Se outra versão minha achar este diário: Acrelândia é apenas uma isca.' },
-  { speaker: 'DZ', text: 'Ele apagou a minha versão daqui... só porque aqui eu não tinha poderes. Como se a vida dele não valesse nada.' },
-  { speaker: 'ALVES', text: 'Fica firme, irmão. A gente vai honrar a memória dele e fazer o Arquiteto responder por cada mundo apagado.' },
-  { speaker: 'ANDREY', text: 'Espera — atrás da capa do diário tem um relatório técnico do próprio Arquiteto!' },
-  { speaker: 'Sistema', text: 'MISSÃO SECUNDÁRIA 3 CONCLUÍDA! +1º DOCUMENTO DO ARQUITETO (leia no Pausa -> Diário)!' },
+// =============================================================================
+// CAPÍTULO 3 — MEDEIROS E A QUEDA (CENAS 09 A 12)
+// =============================================================================
+export const EP2_CENA09_TELHADO_CUSTO = [
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Você já sentiu o gosto da força. Agora o próximo passo pede menos hesitação... e menos apego.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Eu não vou virar o que vocês querem.',
+  },
+  {
+    speaker: 'Voz do Grimório',
+    text: 'Todo mundo diz isso. Até a hora em que o grupo vira um estorvo.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Eu tô no meu limite...',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Ele ainda está com eles. Mas a semente já foi plantada.',
+  },
 ];
 
-export const EP2_HOSPITAL_INTRO = [
-  { speaker: 'MARYA', text: 'Hospital Regional. Tem Bots blindados bloqueando a entrada e a rede elétrica tá sobrecarregada — perfeita pro meu chicote.' },
-  { speaker: 'DZ', text: 'Vamos derrubar os Bots, libertar os médicos em estase e pegar os suprimentos da farmácia!' },
+// CENA 10 — TEMPLO-PIRÂMIDE: MEDEIROS, TIRANO DA FORJA
+export const EP2_CENA10_MEDEIROS_INTRO = [
+  {
+    speaker: 'Medeiros',
+    text: 'Vocês realmente não sabem a hora de ir embora. Acham que derrubar uma coroa incompleta muda o destino deste setor?',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Eu vim cobrar a conta.',
+  },
+  {
+    speaker: 'Medeiros',
+    text: 'Então venha pegar.',
+  },
 ];
 
-export const EP2_HOSPITAL_REWARD = [
-  { speaker: 'MARYA', text: 'Achei um capacitor de alta voltagem intacto no gerador. Agora minha Descarga Voltaica vai fritar qualquer circuito em segundos.' },
-  { speaker: 'Sistema', text: 'HOSPITAL LIBERADO! +3 Poções de Cura + UPGRADE ELÉTRICO PARA MARYA!' },
+export const EP2_CENA10_MEDEIROS_FASE2 = [
+  {
+    speaker: 'Medeiros',
+    text: 'Sobrecarga máxima da forja! Nenhuma sucata escolar atravessa essa armadura!',
+  },
+  {
+    speaker: 'Mv',
+    text: 'É o que vamos ver! Pacto Demoníaco no canhão — segura esse tiro!',
+  },
 ];
 
-export const EP2_AVENIDA_SUL_PROFESSORA = [
-  { speaker: 'Professora Clara', text: 'Vocês vieram de outra dimensão para nos salvar? Eu me escondi perto da Torre quando o céu rasgou e guardei este Cristal azul e este documento que um robô derrubou!' },
-  { speaker: 'ANDREY', text: 'É mais um Cristal do Escudo e outro Documento do Arquiteto! Com os 3 Cristais, poderemos erguer a cúpula protetora no Coreto!' },
-  { speaker: 'Sistema', text: 'COLETADO: CRISTAL DO ESCUDO + DOCUMENTO DO ARQUITETO!' },
+export const EP2_CENA10_MEDEIROS_FASE3 = [
+  {
+    speaker: 'Medeiros',
+    text: 'Chega de brincar com alunos perdidos! Vou derreter este salão inteiro comigo se for preciso!',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'A forja entrou em colapso crítico! Cuidado com os meteoros de plasma — acabem com ele agora!',
+  },
 ];
 
-// ===== CAPÍTULO 2 — A PREFEITURA E O PRISIONEIRO =====
-export const EP2_CAP2_SAGUAO = [
-  { speaker: 'O Vigia', text: 'CAPÍTULO 2 — A PREFEITURA E O PRISIONEIRO. O saguão está tomado por cabos roxos pulsantes e patrulhas blindadas de Medeiros.' },
-  { speaker: 'ANDREY', text: 'O núcleo de transmissão local está no andar de cima, mas há um sinal biológico não congelado vindo do subsolo à direita!' },
-  { speaker: 'DZ', text: 'Alguém escapou da estase! Primeiro limpamos o saguão e libertamos os 4 civis, depois descemos pro porão!' },
+export const EP2_CENA10_MEDEIROS_DERROTA = [
+  {
+    speaker: 'Medeiros',
+    text: 'Vocês não entendem... o Arquiteto já está mirando o próximo universo...',
+  },
 ];
 
-export const EP2_CAP2_PORAO_ENCONTRO = [
-  { speaker: 'O Vigia', text: 'No fundo do porão úmido, atrás de barras de energia ciano, um jovem bate nos lasers com os braços esticados.' },
-  { speaker: 'BOLETO', text: 'Ei! Aí! Se vocês forem mais daqueles robôs de lata, já aviso que eu não vou abrir a boca nem a pau!' },
-  { speaker: 'JASON', text: 'Fica frio, parceiro! A gente não é robô não — quer dizer, o Acerola meio que parece um quando dirige, mas a gente é gente boa!' },
-  { speaker: 'ACEROLA', text: 'Ei! Eu só derrubei dois cones na autoescola!' },
-  { speaker: 'BOLETO', text: 'Meu nome é Boleto. Eu caí nesse universo faz dois dias quando tentei sabotar uma torre de transmissão do tirano Medeiros.' },
-  { speaker: 'MV', text: 'E por que a gente deveria soltar um estranho no meio de uma zona de guerra?' },
-  { speaker: 'BOLETO', text: 'Porque eu sei a senha do painel da Sala do Prefeito lá em cima, esquentadinho!' },
-  { speaker: 'ANDREY', text: 'A tranca da cela é híbrida: eu preciso hackear o painel eletrônico [6] e a Marya precisa absorver a carga elétrica [4]!' },
+// CENA 11 — TEMPLO-PIRÂMIDE: A FENDA DO SESC
+export const EP2_CENA11_FENDA_SESC = [
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Não sobrou nada do Sesc...',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'O que era deles se perdeu no Vazio. Não há retorno por aquela porta. Só o que eles fizerem daqui pra frente.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, deu ruim de verdade agora. Mas a gente ainda tá aqui.',
+  },
 ];
 
-export const EP2_CAP2_BOLETO_LIVRE = [
-  { speaker: 'O Vigia', text: 'As barras de energia se apagam com um estalo seco. Boleto salta para fora da cela, esticando os braços para testar os músculos.' },
-  { speaker: 'BOLETO', text: 'Valeu, galera! Estava quase virando elástico ressecado aí dentro. Bora arrebentar uns robôs!' },
-  { speaker: 'ACEROLA', text: 'Espera... tu estica tipo estilingue?! Cara, se tu me arremessar nos robôs, não sobra nem parafuso!' },
-  { speaker: 'BOLETO', text: 'Fechado! Chama isso de Elasticidade Caótica!' },
-  { speaker: 'Sistema', text: 'MISSÃO SECUNDÁRIA 4 CONCLUÍDA! BOLETO [8] JUNTOU-SE AO ESQUADRÃO + SINERGIA [T] "ELASTICIDADE CAÓTICA" DESBLOQUEADA!' },
+// CENA 12 — TEMPLO-PIRÂMIDE: DESCANSO ANTES DO COLAPSO
+export const EP2_CENA12_DESCANSO = [
+  {
+    speaker: 'Jason Krueger',
+    text: 'Medeiros caiu, a forja apagou... mas eu tô moído. Parece que passaram dois caminhões por cima de mim.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Pelo menos o chefe principal da fase já era. Jogador, respira que a barra de estamina tá no zero.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Mv... aquela fumaça roxa no teu canhão não apagou nem depois da luta. Você tá bem?',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Eu tô inteiro. É só o que importa agora.',
+  },
+  {
+    speaker: 'Boleto',
+    text: 'Ei, molecada... o teto desse salão tá rangendo feio. A forja era o que segurava as colunas de pé.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'A gente derrubou o tirano, mas o prédio inteiro vai vir abaixo! Levantem — temos que sair daqui agora!',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'O alívio dura apenas um suspiro. A estrutura ao redor já começou a ceder.',
+  },
 ];
 
-export const EP2_CAP2_GALERIA_SIMBOLO = [
-  { speaker: 'O Vigia', text: 'Atrás dos quadros históricos do Corredor Oeste, um símbolo geométrico brilha em roxo e revela um compartimento secreto.' },
-  { speaker: 'ALVES', text: 'Olhem! O 2º Cristal do Escudo estava escondido aqui! E deem uma olhada nos quadros da galeria — pode ter alguma pista do cofre do prefeito.' },
-  { speaker: 'Sistema', text: 'MISSÃO SECUNDÁRIA 6 CONCLUÍDA! +2º CRISTAL DO ESCUDO!' },
+// =============================================================================
+// CLÍMAX & CONCLUSÃO — CENA 13 (SACRIFÍCIO DE BOLETO) & CENA 14 (ESTRADA)
+// =============================================================================
+export const EP2_CENA13_SACRIFICIO_BOLETO = [
+  {
+    speaker: 'Boleto',
+    text: 'Corram pra saída! Eu seguro os bots e ganho tempo pra vocês!',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Boleto, não!',
+  },
+  {
+    speaker: 'Boleto',
+    text: 'Eu já vivi tempo demais nesse inferno. Vão logo!',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Ele ficou para trás para que o grupo tivesse um amanhã. Mas nem todo fim é definitivo neste multiverso.',
+  },
 ];
 
-export const EP2_CAP2_PAPEL_CODIGO = [
-  { speaker: 'O Vigia', text: 'Caído sob o quadro central da Galeria Oeste, há um papel amassado com a caligrafia apressada do prefeito.' },
-  { speaker: 'ANDREY', text: 'Achamos! Olhem a anotação: "Não esquecer a combinação do cofre da minha sala: 13-7-1 — data de fundação de Acrelândia."' },
-  { speaker: 'DZ', text: 'Ótimo! Agora já temos o papel com o código 13-7-1 para abrir o cofre na Sala do Prefeito!' },
-  { speaker: 'Sistema', text: 'ITEM-CHAVE OBTIDO: Papel com Código do Cofre (13-7-1)!' },
+export const EP2_CENA14_ESTRADA_FINAL = [
+  {
+    speaker: 'Jason Krueger',
+    text: 'A gente vai voltar pra cá?',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Não. Acrelândia já era.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Sempre o poço de otimismo.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'É o meu estilo.',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Que Deus cuide de quem ficou e proteja a gente na estrada.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, o Episódio 2 termina aqui, mas a treta só tá esquentando.',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'E eu continuo pronto pra argumentar contra qualquer um que tentar nos parar.',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Então vamos. Atravessamos a fronteira de Acrelândia até o Porto Dimensional rumo ao Cânion das Teias.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Com luto e perda, eles seguem adiante. Enquanto houver alguém para desenhar, o Multiverso continua vivo.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Mas antes mesmo de alcançarem o Cânion das Teias... a traição vai cobrar seu preço.',
+  },
 ];
 
-export const EP2_CAP2_COFRE_TRANCADO = [
-  { speaker: 'ANDREY', text: 'Esse cofre tem trava mecânica de 3 dígitos... se eu tentar chutar sem o código exato, o mecanismo trava de vez.' },
-  { speaker: 'BOLETO', text: 'O prefeito vivia esquecendo senhas e anotando tudo em papel! Procura pela Galeria Oeste (à esquerda do Saguão) — com certeza ele deixou o código por lá.' },
-  { speaker: 'Sistema', text: 'COFRE TRANCADO! Encontre o papel com o código na Galeria Oeste da Prefeitura antes de tentar abrir.' },
+// =============================================================================
+// PÓS-CRÉDITOS OFICIAIS — CENAS 15, 16 E 17
+// =============================================================================
+export const EP2_CENA15_POS_ARQUITETO = [
+  {
+    speaker: 'O Arquiteto',
+    text: 'Perderam o refúgio. Perderam quem os guiou. E ainda insistem em avançar. Interessante... mas a frota orbital encerra esse erro.',
+  },
 ];
 
-export const EP2_CAP2_SALA_PREFEITO_INTRO = [
-  { speaker: 'O Vigia', text: 'Na Sala do Prefeito, o governante flutua suspenso por fios roxos ligados a três cristais cravados na parede norte.' },
-  { speaker: 'BOLETO', text: 'Atenção! O prefeito tá sendo controlado feito marionete por aqueles fios roxos presos nos 3 cristais da parede!' },
-  { speaker: 'ALVES', text: 'Não podemos matá-lo! Boleto, puxa os cristais da parede com teus poderes [8] — quando a guarda cair, eu purifico ele com o Golpe da Graça [5]+[V]!' },
+export const EP2_CENA16_POS_LIPE = [
+  {
+    speaker: 'Lipe, o Mago',
+    text: 'Medeiros caiu, mas a frota do Arquiteto já tá rasgando o céu. Fogo e vortex alinhados — vou precisar forjar armas de verdade pra esses moleques.',
+  },
 ];
 
-export const EP2_CAP2_PREFEITO_LIVRE = [
-  { speaker: 'O Vigia', text: 'A luz dourada do Golpe da Graça dissipa os fios roxos! O Prefeito cai de joelhos, exausto, mas vivo e livre do controle.' },
-  { speaker: 'ALVES', text: 'Graças a Deus... ele tá respirando. Leve ele pro abrigo assim que pudermos.' },
-  { speaker: 'DZ', text: 'Conseguimos purificar ele sem feri-lo! Agora vamos libertar os 4 civis da sala e dar um jeito de abrir o Cofre do Prefeito.' },
+export const EP2_CENA17_POS_BOLETO = [
+  {
+    speaker: 'Boleto',
+    text: 'O Arquiteto achou que o desabamento tinha encerrado minha conta. Sorte minha que a sétima ponta abriu uma brecha debaixo dos escombros...',
+  },
 ];
 
-export const EP2_CAP2_COFRE_PREFEITO = [
-  { speaker: 'ANDREY', text: 'Código 13-7-1 aceito! Aqui estão o 2º e o 3º Documentos do Arquiteto... espera... isso é gravíssimo!' },
-  { speaker: 'MV', text: 'O Arquiteto usou Acrelândia como bateria dimensional... e os transmissores da praça estão quase em carga máxima.' },
-  { speaker: 'DZ', text: 'De volta pra Praça Central! Vamos instalar os 3 Cristais no Coreto e encerrar isso!' },
-  { speaker: 'Sistema', text: 'MISSÃO SECUNDÁRIA 5 CONCLUÍDA! +2º e 3º DOCUMENTOS DO ARQUITETO!' },
+// =============================================================================
+// EXPANSÃO DA CAMPANHA — CERCO AO TEMPLO-PIRÂMIDE (BAIRRO NORTE, ÁTRIO & 2 GERADORES)
+// =============================================================================
+export const EP2_EXPAND_BAIRRO_NORTE = [
+  {
+    speaker: 'Boleto',
+    text: 'O Bairro Norte virou zona de bloqueio pesado. Medeiros botou esquadrão blindado na entrada do Templo-Pirâmide.',
+  },
+  {
+    speaker: 'Jason Krueger',
+    text: 'Melhor ainda. Minhas luvas de chumbo tavam precisando aquecer antes de subir no trono dele.',
+  },
 ];
 
-// ===== CAPÍTULO 3 — A BATALHA PELA CIDADE E O COLAPSO =====
-export const EP2_CAP3_VEX_INTRO = [
-  { speaker: 'O Vigia', text: 'CAPÍTULO 3 — A BATALHA PELA CIDADE E O COLAPSO. O céu de Acrelândia tinge-se de vermelho-sangue. Três fendas rasgam o horizonte sobre o Coreto.' },
-  { speaker: 'GENERAL VEX', text: 'Então estes são os insetos do Sesc que o Arquiteto mandou entreter. Hora de cortar as asas de vocês!' },
-  { speaker: 'BOLETO', text: 'Olha só quem apareceu! Ainda tá com a lata amassada da última vez que eu fugi da tua prisão, Vex?' },
-  { speaker: 'ALVES', text: 'Dz, segura os Bots! Vamos instalar os 3 Cristais no Coreto e libertar os últimos 7 civis da praça!' },
+export const EP2_EXPAND_ATRIO_TEMPLO = [
+  {
+    speaker: 'Andrey',
+    text: 'A porta do Salão do Trono está selada por dois Geradores da Forja: um na Galeria Oeste e outro no Porão Leste.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Sem desligar os dois, a gente só frita na entrada. Vamos limpar o átrio e invadir as duas alas.',
+  },
 ];
 
-export const EP2_CAP3_ESCUDO_ATIVO = [
-  { speaker: 'ALVES', text: 'Os 3 Cristais estão encaixados! Em nome de toda essa cidade — ATIVAR CÚPULA PROTETORA!' },
-  { speaker: 'O Vigia', text: 'Uma cúpula azul-dourada envolve toda Acrelândia, repelindo as naves invasoras no céu!' },
-  { speaker: 'ANDREY', text: 'Alerta máximo! Quatro transmissores ao redor da praça iniciaram envio de dados pra Medeiros! Temos 60 segundos pra destruir todos!' },
-  { speaker: 'BOLETO', text: 'Acerola, prepara o capacete imaginário! Hora da Elasticidade Caótica [T]!' },
+export const EP2_EXPAND_GERADOR_OESTE = [
+  {
+    speaker: 'Acerola',
+    text: 'Jogador, essa Sentinela da Forja tem barra de vida de mini-chefe! Derruba ela pra desligar o gerador oeste!',
+  },
 ];
 
-export const EP2_CAP3_VEX_DUELO_INTRO = [
-  { speaker: 'GENERAL VEX', text: 'Chega de máquinas! Eu mesmo vou fatiar cada um de vocês com minhas lâminas de plasma!' },
-  { speaker: 'DZ', text: 'Todo mundo em posição! Parry nas investidas [V], Marya controla as criaturas [4]+[V], e finalizamos juntos com a Ultimate [R]!' },
+export const EP2_EXPAND_GERADOR_LESTE = [
+  {
+    speaker: 'Mv',
+    text: 'O porão tá cheio de criatura da fenda e blindado. Queima o segundo gerador e abre o caminho pro Medeiros!',
+  },
 ];
 
-export const EP2_CAP3_VEX_COLAPSO = [
-  { speaker: 'GENERAL VEX', text: 'Acrelândia nunca foi o alvo, garoto... olhem pra trás...' },
-  { speaker: 'O Vigia', text: 'Na extremidade norte da praça, a fenda azul que ligava Acrelândia ao Colégio Sesc brilha em vermelho-sangue e começa a implodir diante dos olhos dos oito heróis.' },
-  { speaker: 'ANDREY', text: 'Pessoal... a assinatura gravitacional do nosso universo... ela chegou a zero. O Sesc... a cidade inteira... não existe mais.' },
-  { speaker: 'JASON', text: '...A gente não tem mais casa?' },
-  { speaker: 'ACEROLA', text: 'O Arquiteto... ele apagou tudo.' },
-  { speaker: 'MV', text: 'Ele apagou o nosso mundo pra alimentar o exército daquele tirano — Medeiros. Então não tem mais volta. Só existe um caminho agora: Santina.' },
-  { speaker: 'ALVES', text: 'Os civis de Acrelândia estão protegidos pelo escudo. Nós somos tudo o que sobrou da nossa terra. A gente vai invadir Santina e fazer o Arquiteto pagar.' },
-  { speaker: 'DZ', text: 'Ninguém mais vai ser apagado. Vamos acabar com essa guerra.' },
-  { speaker: 'O Vigia', text: 'Unindo o Grimório de Mv, o Livro de Andrey e o Caderno do Dz, os oito guerreiros rasgam uma fenda direta para o coração de Santina.' },
+export const EP2_EXPAND_GERADORES_PRONTOS = [
+  {
+    speaker: 'Boleto',
+    text: 'Os dois Geradores da Forja caíram! A comporta do Salão do Trono no norte do Átrio tá destrancada!',
+  },
 ];
 
-export const EP2_POS_CREDITOS_SANTINA = [
-  { speaker: 'O Vigia', text: 'CENA PÓS-CRÉDITOS — O TRONO DE SANTINA. Sob relâmpagos rubros, uma figura alta, mais velha e com o rosto marcado por cicatrizes observa o horizonte.' },
-  { speaker: 'O Arquiteto', text: 'O universo do Sesc foi reduzido a cinzas e estática. A energia da colheita já alimenta a sua cidadela, Supremo Tirano.' },
-  { speaker: 'Supremo Tirano Medeiros', text: 'Excelente. E quanto aos oito sobreviventes — incluindo a minha versão mais jovem e arrogante?' },
-  { speaker: 'O Arquiteto', text: 'O General Vex caiu. Eles acabaram de rasgar uma fenda direta em direção a Santina.' },
-  { speaker: 'Supremo Tirano Medeiros', text: 'Deixe que venham. Quero ver até onde esse garoto chega quando encarar o próprio futuro. Convoque a Guarda Suprema.' },
-  { speaker: 'O Vigia', text: 'FIM DO EPISÓDIO 2 — CONTINUA NO EPISÓDIO 3: O ESPELHO DO ARANHAVERSO.' },
+// =============================================================================
+// 5 MISSÕES SECUNDÁRIAS EXPANDIDAS DE ACRELÂNDIA
+// =============================================================================
+export const EP2_SIDE1_CASA_LIMA_INTRO = [
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Espera... essa casa no Bairro Norte tem a mesma rachadura no muro que a minha. Eu preciso entrar.',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'Ecos entre universos vizinhos. Cuidado lá dentro — a fenda deixou sombras guardando o quarto.',
+  },
+];
+
+export const EP2_SIDE1_CASA_LIMA_FIM = [
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Um caderno igual ao meu, só que cinzento e rasgado. O Arquiteto apagou a versão minha daqui sem piscar.',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Guarda essa raiva na ponta da caneta, Lima. A gente não vai deixar ele fazer isso com mais ninguém.',
+  },
+];
+
+export const EP2_SIDE2_HOSPITAL_INTRO = [
+  {
+    speaker: 'Marya',
+    text: 'Hospital Regional tomado por blindados de Medeiros. A rede elétrica tá no talo — perfeita pro meu chicote.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Duas ondas pesadas lá dentro, suporte. Se segurar a ponta, a gente leva suprimento e capacitor pra Marya.',
+  },
+];
+
+export const EP2_SIDE2_HOSPITAL_FIM = [
+  {
+    speaker: 'Marya',
+    text: 'Capacitor de alta voltagem acoplado no chicote. Agora qualquer bot que chegar perto vira sucata derretida.',
+  },
+];
+
+export const EP2_SIDE3_AVENIDA_INTRO = [
+  {
+    speaker: 'Professora Clara',
+    text: 'Ei! Três repetidores na Avenida Sul tão amplificando o sinal de Medeiros! Destruam todos antes que fechem o cerco!',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Cinquenta e cinco segundos no relógio! Bora quebrar essas antenas na porrada!',
+  },
+];
+
+export const EP2_SIDE3_AVENIDA_FIM = [
+  {
+    speaker: 'Professora Clara',
+    text: 'Vocês calaram a transmissão da avenida! Peguem estas placas de aço industrial — vão segurar muita pancada lá no templo.',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Blindagem extra na Manopla v2.0! Obrigado, professora — agora o tanque de TI tá impossível de derrubar!',
+  },
+];
+
+export const EP2_SIDE4_POCO_INTRO = [
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Desenhei uma corda firme no poço. Lá embaixo tem um brilho antigo... e um ninho inteiro de rastejadores.',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Sinto uma paz rara vindo dessa pedra lá no fundo. Vamos limpar o ninho e ver o que ficou gravado.',
+  },
+];
+
+export const EP2_SIDE4_POCO_FIM = [
+  {
+    speaker: 'Seminarista Alves',
+    text: '"Acrelândia é a fechadura, o sacrifício é o preço." Mesmo no escuro, essa oração renovou o fôlego de todo mundo.',
+  },
+];
+
+export const EP2_SIDE5_ARENA_INTRO = [
+  {
+    speaker: 'Jason Krueger',
+    text: 'A guarda de elite do Medeiros montou um campo de caça no setor leste da praça. Três ondas sem pausa — quem encara?',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'Se derrubarmos a tropa de choque aqui fora, Medeiros perde o último reforço antes do trono. Vamos nessa!',
+  },
+];
+
+export const EP2_SIDE5_ARENA_FIM = [
+  {
+    speaker: 'Jason Krueger',
+    text: 'Três ondas de elite no chão! Peguei peso extra de chumbo pras luvas — ninguém segura meu gancho agora!',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'E eu revisei toda a linha de ataque dele. Meu martelo e minha barreira estão calibrados no máximo!',
+  },
+];
+
+// =============================================================================
+// REAÇÃO INICIAL DO GRUPO AO PACTO DE MV (3 MOMENTOS CRESCENTES)
+// =============================================================================
+export const EP2_PACTO_NOTADO_1 = [
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Espera aí, Mv... de onde saiu essa fumaça roxa? O ar daqui ficou gelado de uma hora pra outra.',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Seu canhão nunca disparou com essa cor antes. Você pegou alguma coisa estranha lá na alcova?',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Achei um capacitor velho no contrabando, só isso. Derrubou os bichos, não derrubou?',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Derrubou... mas seus olhos brilharam estranho por um segundo, Mv. Se tiver algo errado, fala com a gente.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'Eles já sentiram o cheiro da fumaça. Ainda não sabem o nome da chama... mas a desconfiança acabou de nascer.',
+  },
+];
+
+export const EP2_PACTO_NOTADO_2 = [
+  {
+    speaker: 'Jason Krueger',
+    text: 'Calma aí, Mv! O último bot já tava no chão e você continuou descarregando aquele raio roxo nele!',
+  },
+  {
+    speaker: 'Andrey',
+    text: 'Isso não é capacitor de sucata, Mv. Essa assinatura energética parece demais com a da Forja de Medeiros.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Querem fazer tribunal de ética no meio do cerco ou querem sair vivos dessa cidade?',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Jogador... anota esse climão aí. Quando o cara do canhão fica defensivo desse jeito, nunca termina leve.',
+  },
+];
+
+export const EP2_PACTO_NOTADO_3 = [
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Mv... eu juro que ouvi um sussurro vindo do seu bolso agora há pouco. Tem certeza que tá tudo bem?',
+  },
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Medeiros tá logo atrás dessa porta. Promete que você não vai se perder lá dentro, Mv.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Eu sei exatamente o que eu tô fazendo, Lima. Abre a porta e deixa o resto comigo.',
+  },
+  {
+    speaker: 'O Vigia',
+    text: 'O grupo já enxerga as rachaduras. Mas no calor da batalha, ninguém tem tempo de olhar fundo demais.',
+  },
+];
+
+// =============================================================================
+// EXPANSÃO DO TEMPLO-PIRÂMIDE — ANTECÂMARA DA FORJA (ANTES DO SALÃO DO TRONO)
+// =============================================================================
+export const EP2_EXPAND_ANTECAMARA = [
+  {
+    speaker: 'Boleto',
+    text: 'Essa é a Antecâmara da Forja! O Guardião Supremo de Medeiros não deixa ninguém passar pro trono.',
+  },
+  {
+    speaker: 'Jason Krueger',
+    text: 'Ótimo! Vamos amassar esse grandalhão e arrombar o Salão do Trono na marra!',
+  },
+];
+
+// =============================================================================
+// 5 NOVAS MISSÕES SECUNDÁRIAS (6 A 10) EM NOVOS SETORES DE ACRELÂNDIA
+// =============================================================================
+export const EP2_SIDE6_DELEGACIA_INTRO = [
+  {
+    speaker: 'Andrey',
+    text: 'A Delegacia de Acrelândia foi transformada em posto de triagem. Se tomarmos o arsenal, equipamos todo mundo.',
+  },
+  {
+    speaker: 'Jason Krueger',
+    text: 'Sargento de Ferro na recepção e duas ondas de choque! Bora mostrar quem manda nesse quarteirão!',
+  },
+];
+
+export const EP2_SIDE6_DELEGACIA_FIM = [
+  {
+    speaker: 'Acerola',
+    text: 'Coletes táticos reforçados pra equipe inteira! Agora a gente aguenta o tranco até contra o Medeiros!',
+  },
+];
+
+export const EP2_SIDE7_ESTACAO_INTRO = [
+  {
+    speaker: 'Boleto',
+    text: 'Tem refugiados encurralados na Rodoviária! Os bots tão fechando a plataforma em duas ondas pesadas!',
+  },
+  {
+    speaker: 'Marya',
+    text: 'Ninguém fica pra trás hoje. Vamos abrir a saída da estação na base do choque!',
+  },
+];
+
+export const EP2_SIDE7_ESTACAO_FIM = [
+  {
+    speaker: 'Boleto',
+    text: 'Os refugiados conseguiram escapar pro abrigo! Eles deixaram botas leves e baterias de reserva pra vocês!',
+  },
+];
+
+export const EP2_SIDE8_SUBESTACAO_INTRO = [
+  {
+    speaker: 'Marya',
+    text: 'A Subestação Elétrica tá alimentando os escudos da cidade. Quatro núcleos ativos e guarda pesada no pátio.',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Deixa comigo. Se a gente derrubar esses núcleos, o Medeiros sente o baque direto lá no templo.',
+  },
+];
+
+export const EP2_SIDE8_SUBESTACAO_FIM = [
+  {
+    speaker: 'Marya',
+    text: 'Quatro núcleos fritos! Recarregamos nossas armas com sobra — sente o peso dessa voltagem agora!',
+  },
+  {
+    speaker: 'Mv',
+    text: 'Meu canhão absorveu energia demais... tá quente até demais na mão.',
+  },
+];
+
+export const EP2_SIDE9_ESCOLA_INTRO = [
+  {
+    speaker: 'Marcelo Lima',
+    text: 'Essa escola abandonada... as carteiras, o quadro verde... parece o nosso Sesc antes de tudo desabar.',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Há um eco sombrio concentrado no meio da sala. Vamos purificar esse lugar em memória da nossa casa.',
+  },
+];
+
+export const EP2_SIDE9_ESCOLA_FIM = [
+  {
+    speaker: 'Marcelo Lima',
+    text: 'O silêncio voltou pra sala. Mesmo longe do Sesc, o que a gente viveu lá dentro ninguém apaga.',
+  },
+  {
+    speaker: 'Seminarista Alves',
+    text: 'Amém, Lima. Sinto nossa força renovada. Agora sim estamos prontos pra encarar qualquer tirano.',
+  },
+];
+
+export const EP2_SIDE10_ESGOTO_INTRO = [
+  {
+    speaker: 'Boleto',
+    text: 'Os túneis de contrabando embaixo do Mercado tão infestados de criatura das fendas. Um aliado nosso ficou preso lá!',
+  },
+  {
+    speaker: 'Acerola',
+    text: 'Fase de esgoto em RPG nunca é fácil, jogador! Prepara o dedo no ataque pesado e bora limpar isso!',
+  },
+];
+
+export const EP2_SIDE10_ESGOTO_FIM = [
+  {
+    speaker: 'Boleto',
+    text: 'Valeu por limpar os túneis! Nosso armeiro abriu o estoque secreto: munição, lâminas afiadas e poções pro grupo todo!',
+  },
 ];

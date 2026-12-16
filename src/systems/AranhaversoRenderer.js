@@ -431,10 +431,59 @@ export const AranhaversoRenderer = {
       px(ctx, 13, 20, 6, 3, '#5ce1e6');
       px(ctx, 14, 21, 2, 1, '#ffffff');
     });
+
+    // Caça Negro Geométrico da Frota do Arquiteto (Episódio 3 v2.7)
+    createPixelSprite(scene, 'ep3_caca_frota', (ctx) => {
+      px(ctx, 8, 26, 16, 3, 'rgba(10, 6, 20, 0.45)');
+      // Asas angulares negras
+      px(ctx, 3, 12, 26, 8, OUTLINE);
+      px(ctx, 4, 13, 24, 6, '#1a162b');
+      px(ctx, 8, 8, 16, 14, OUTLINE);
+      px(ctx, 9, 9, 14, 12, '#282242');
+      // Bico piramidal e núcleo vermelho/violeta
+      px(ctx, 13, 4, 6, 6, '#1a162b');
+      px(ctx, 14, 5, 4, 4, '#a855f7');
+      px(ctx, 12, 12, 8, 6, '#0d0917');
+      px(ctx, 13, 13, 6, 4, '#ff3355');
+      px(ctx, 15, 14, 2, 2, '#ffffff');
+      // Propulsores laterais
+      px(ctx, 5, 15, 3, 2, '#d080ff');
+      px(ctx, 24, 15, 3, 2, '#d080ff');
+    });
+
+    // Chefe Mv Traidor com Canhão de Mão Sombrio do Grimório (Cena 10–12)
+    createPixelSprite(scene, 'ep3_boss_mv_traidor', (ctx) => {
+      px(ctx, 7, 28, 18, 3, 'rgba(10, 6, 20, 0.5)');
+      // Aura sombria do Grimório atrás
+      px(ctx, 5, 6, 22, 20, 'rgba(147, 51, 234, 0.25)');
+      // Pernas e botas
+      px(ctx, 9, 21, 5, 8, OUTLINE);
+      px(ctx, 16, 21, 5, 8, OUTLINE);
+      px(ctx, 10, 22, 3, 6, '#1f2338');
+      px(ctx, 17, 22, 3, 6, '#1f2338');
+      // Jaqueta escura com brilho roxo do Pacto
+      px(ctx, 8, 12, 14, 10, OUTLINE);
+      px(ctx, 9, 13, 12, 8, '#2b1b47');
+      px(ctx, 12, 13, 6, 8, '#4c1d95');
+      px(ctx, 14, 14, 2, 6, '#d946ef');
+      // Cabeça + olhos brilhando em roxo sombrio
+      px(ctx, 10, 3, 10, 9, OUTLINE);
+      px(ctx, 11, 4, 8, 7, '#e2b188');
+      px(ctx, 10, 3, 10, 3, '#1e162b');
+      px(ctx, 12, 7, 2, 2, '#d946ef');
+      px(ctx, 16, 7, 2, 2, '#d946ef');
+      // Canhão de Mão Sombrio gigante no braço direito (apontado à direita)
+      px(ctx, 19, 13, 12, 8, OUTLINE);
+      px(ctx, 20, 14, 10, 6, '#3b2b59');
+      px(ctx, 21, 15, 8, 2, '#6b21a8');
+      px(ctx, 28, 14, 4, 6, '#a855f7');
+      px(ctx, 29, 15, 3, 4, '#f0abfc');
+      px(ctx, 30, 16, 2, 2, '#ffffff');
+    });
   },
 
   /**
-   * Renderiza a arte ambiental 16-bit de cada mapa de Nova Teia / Aranhaverso.
+   * Renderiza a arte ambiental 16-bit de cada mapa do Episódio 3.
    */
   decorateMap(scene, mapId, W, H, mapData) {
     const objs = [];
@@ -444,7 +493,20 @@ export const AranhaversoRenderer = {
       return g;
     };
 
-    if (mapId === 'ep3_beco_neon') {
+    let skipNeonBuildings = false;
+    if (mapId === 'ep3_fronteira_estrada') {
+      this.drawFronteiraEstrada(scene, addGfx, objs, W, H);
+      skipNeonBuildings = true;
+    } else if (mapId === 'ep3_perimetro_bombardeio') {
+      this.drawPerimetroBombardeio(scene, addGfx, objs, W, H);
+      skipNeonBuildings = true;
+    } else if (mapId === 'ep3_porto_dimensional') {
+      this.drawPortoDimensional(scene, addGfx, objs, W, H);
+      skipNeonBuildings = true;
+    } else if (mapId === 'ep3_canion_teias') {
+      this.drawCanionTeias(scene, addGfx, objs, W, H);
+      skipNeonBuildings = true;
+    } else if (mapId === 'ep3_beco_neon') {
       this.drawBecoNeon(scene, addGfx, objs, W, H, mapData);
     } else if (mapId === 'ep3_telhados_nova_teia') {
       this.drawTelhados(scene, addGfx, objs, W, H, mapData);
@@ -456,7 +518,9 @@ export const AranhaversoRenderer = {
       this.drawPracaEspelhos(scene, addGfx, objs, W, H, mapData);
     }
 
-    this.drawBuildings(scene, addGfx, mapData);
+    if (!skipNeonBuildings) {
+      this.drawBuildings(scene, addGfx, mapData);
+    }
 
     // Desenha sombras furtivas (para clareza visual do jogador)
     if (mapData?.shadows?.length) {
@@ -482,6 +546,8 @@ export const AranhaversoRenderer = {
         bg.lineBetween(b.x, b.y, b.targetX, b.targetY);
       });
     }
+
+    this.drawEp3AtmosphereGrading(scene, addGfx, objs, mapId, W, H);
 
     return objs;
   },
@@ -639,5 +705,404 @@ export const AranhaversoRenderer = {
       webG.lineBetween(x, 14, x + 14, 24);
       webG.lineBetween(x, H - 14, x + 14, H - 24);
     }
+  },
+
+  // =========================================================================
+  // EPISÓDIO 3 (v2.7 — A FROTA DO ARQUITETO) — 4 CENÁRIOS CANÔNICOS DEVASTADOS
+  // =========================================================================
+  drawFronteiraEstrada(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    // Céu apocalíptico em camadas (roxo queimado -> horizonte em brasa)
+    g.fillStyle(0x1b1024, 1);
+    g.fillRect(0, 0, W, 38);
+    g.fillStyle(0x3a1828, 1);
+    g.fillRect(0, 38, W, 26);
+    g.fillStyle(0x6e2a24, 0.55);
+    g.fillRect(0, 48, W, 16);
+
+    // Sol pálido encoberto por fumaça
+    g.fillStyle(0xe8c49a, 0.45);
+    g.fillCircle(W - 76, 30, 18);
+    g.fillStyle(0xf5dfc0, 0.65);
+    g.fillCircle(W - 76, 30, 11);
+
+    // Rachaduras dimensionais rasgando o céu como vidro estilhaçado
+    const skyCracks = [
+      [[154, 2], [176, 18], [168, 32], [192, 46]],
+      [[176, 18], [208, 22], [228, 12]],
+      [[276, 4], [260, 22], [278, 36]],
+    ];
+    skyCracks.forEach((pts) => {
+      g.lineStyle(3, 0x9333ea, 0.55);
+      g.beginPath();
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i += 1) g.lineTo(pts[i][0], pts[i][1]);
+      g.strokePath();
+      g.lineStyle(1, 0xf8c8ff, 0.9);
+      g.beginPath();
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i += 1) g.lineTo(pts[i][0], pts[i][1]);
+      g.strokePath();
+    });
+
+    // Silhuetas distantes de caças da Frota no horizonte
+    [[218, 28], [244, 20], [312, 24]].forEach(([fx, fy]) => {
+      g.fillStyle(0x0b0814, 0.92);
+      g.fillTriangle(fx - 7, fy + 3, fx, fy - 2, fx + 7, fy + 3);
+      g.fillStyle(0xff3355, 0.9);
+      g.fillRect(fx - 1, fy, 2, 2);
+    });
+
+    // Silhueta devastada de Acrelândia em chamas ao fundo + colunas de fumaça preta
+    g.fillStyle(0x120d1a, 1);
+    g.fillRect(14, 36, 22, 28);
+    g.fillRect(40, 28, 18, 36);
+    g.fillRect(62, 42, 16, 22);
+    g.fillRect(82, 32, 26, 32);
+    g.fillRect(114, 44, 22, 20);
+    // Dentes/quebras nos telhados destruídos
+    g.fillStyle(0x3a1828, 1);
+    g.fillTriangle(44, 28, 52, 28, 48, 36);
+    g.fillTriangle(86, 32, 98, 32, 92, 42);
+    // Clarões de incêndio na base da cidade
+    [[28, 58], [52, 56], [96, 58]].forEach(([bx, by]) => {
+      const cityFire = scene.add.circle(bx, by, 10, 0xff6b24, 0.36).setDepth(1.5);
+      scene.tweens.add({ targets: cityFire, alpha: 0.16, scale: 1.25, duration: 500 + bx * 3, yoyo: true, repeat: -1 });
+      objs.push(cityFire);
+    });
+    // Colunas espessas de fumaça negra subindo
+    g.fillStyle(0x09070f, 0.78);
+    [[48, 16, 26, 18], [62, 6, 30, 16], [94, 18, 32, 16], [108, 8, 28, 14]].forEach(([sx, sy, sw, sh]) => {
+      g.fillEllipse(sx, sy, sw, sh);
+    });
+
+    // Barrancos calcinados e vegetação seca/queimada nas laterais
+    g.fillStyle(0x2a1f1c, 1);
+    g.fillRect(0, 56, W, H - 56);
+    // Estrada de terra vermelha e asfalto arruinado
+    g.fillStyle(0x633022, 1);
+    g.fillRect(0, 68, W, 108);
+    g.fillStyle(0x4c2820, 0.8);
+    g.fillRect(0, 74, W, 96);
+    g.fillStyle(0x7d3d29, 0.65);
+    g.fillRect(0, 96, W, 48);
+
+    // Rachaduras profundas no solo e marcas de derrapagem
+    g.lineStyle(1.5, 0x1e1114, 0.85);
+    g.lineBetween(42, 76, 78, 96);
+    g.lineBetween(78, 96, 104, 88);
+    g.lineBetween(186, 144, 224, 162);
+    g.lineBetween(282, 82, 326, 104);
+    g.fillStyle(0x3a1c16, 0.7);
+    for (let x = 20; x < W - 20; x += 44) {
+      g.fillRect(x, 86, 26, 3);
+      g.fillRect(x + 12, 148, 22, 3);
+    }
+
+    // Crateras fumegantes na estrada
+    [[118, 134, 24, 12], [298, 104, 20, 10]].forEach(([cx, cy, rx, ry]) => {
+      g.fillStyle(0x160d12, 1);
+      g.fillEllipse(cx, cy, rx, ry);
+      g.fillStyle(0xff5524, 0.45);
+      g.fillEllipse(cx, cy, rx * 0.45, ry * 0.45);
+    });
+
+    // Destroços na beira da estrada: carro carbonizado + guarda-corpo retorcido + placa caída
+    g.fillStyle(0x1b1518, 1);
+    g.fillRoundedRect(142, 62, 30, 14, 3);
+    g.fillStyle(0x3b2a26, 1);
+    g.fillRect(148, 64, 14, 10);
+    g.fillStyle(0xff6b24, 0.85);
+    const carFire = scene.add.circle(146, 68, 5, 0xff7a24, 0.82).setDepth(3);
+    const carHalo = scene.add.circle(146, 68, 16, 0xff5524, 0.22).setDepth(2.5);
+    scene.tweens.add({ targets: [carFire, carHalo], scale: 1.35, alpha: 0.42, duration: 340, yoyo: true, repeat: -1 });
+    objs.push(carFire, carHalo);
+
+    // Guarda-corpo metálico partido ao sul
+    g.fillStyle(0x64748b, 0.9);
+    g.fillRect(28, 174, 82, 4);
+    g.fillRect(144, 178, 48, 4);
+    g.fillRect(236, 174, 96, 4);
+    // Pedras e escombros espalhados
+    g.fillStyle(0x3f353b, 1);
+    [[74, 72, 8, 5], [210, 74, 10, 6], [264, 166, 9, 6], [340, 152, 12, 6]].forEach(([rx, ry, rw, rh]) => {
+      g.fillRect(rx, ry, rw, rh);
+    });
+
+    // Sombra piramidal colossal da Nave-Mãe engolindo o vale
+    const shadow = scene.add.triangle(W / 2 + 24, 120, 0, 86, 126, 0, 252, 86, 0x05030a, 0.44).setDepth(2);
+    scene.tweens.add({ targets: shadow, alpha: 0.34, duration: 1800, yoyo: true, repeat: -1 });
+    objs.push(shadow);
+  },
+
+  drawPerimetroBombardeio(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    // Entroncamento devastado por bombardeio orbital
+    g.fillStyle(0x1f1c28, 1);
+    g.fillRect(0, 0, W, H);
+    g.fillStyle(0x2e2b3a, 1);
+    g.fillRect(16, 42, W - 32, H - 84);
+
+    // Manchas extensas de fuligem e asfalto arrancado expondo terra/concreto
+    g.fillStyle(0x14101a, 0.72);
+    [[78, 88, 52, 26], [198, 134, 66, 30], [326, 92, 58, 28], [268, 186, 48, 22]].forEach(([sx, sy, sw, sh]) => {
+      g.fillEllipse(sx, sy, sw, sh);
+    });
+
+    // Faixas amarelas interrompidas e queimadas pela explosão
+    g.fillStyle(0xc8a444, 0.45);
+    for (let x = 28; x < W - 28; x += 34) {
+      if (x > 100 && x < 145) continue;
+      if (x > 295 && x < 345) continue;
+      g.fillRect(x, Math.round(H / 2) - 2, 16, 4);
+    }
+
+    // Fissuras profundas rasgando o asfalto
+    g.lineStyle(2, 0x100c16, 0.9);
+    g.lineBetween(44, 62, 118, 92);
+    g.lineBetween(118, 92, 166, 124);
+    g.lineBetween(246, 168, 294, 146);
+    g.lineBetween(322, 104, 378, 132);
+    g.lineBetween(214, 54, 248, 86);
+
+    // Passarela metálica elevada ao norte (Cena 04 — Mv & Grimório) chamuscada e rachada
+    g.fillStyle(0x1a2030, 1);
+    g.fillRect(48, 18, W - 96, 18);
+    g.lineStyle(1.5, 0x64748b, 0.85);
+    g.strokeRect(48, 18, W - 96, 18);
+    // Parte danificada da passarela + brilho roxo do Grimório
+    g.fillStyle(0x0b0814, 1);
+    g.fillRect(198, 18, 16, 6);
+    g.lineStyle(1, 0xa855f7, 0.55);
+    g.lineBetween(52, 35, W - 52, 35);
+
+    // Crateras incandescentes de bombardeio orbital com magma/plasma pulsante
+    [[118, 92, 30, 16], [246, 168, 32, 18], [322, 104, 28, 15], [82, 178, 22, 12]].forEach(([cx, cy, rx, ry]) => {
+      g.fillStyle(0x120b16, 1);
+      g.fillEllipse(cx, cy, rx, ry);
+      g.lineStyle(1.5, 0xff4d5a, 0.72);
+      g.strokeEllipse(cx, cy, rx, ry);
+      g.fillStyle(0xf97316, 0.55);
+      g.fillEllipse(cx, cy, rx * 0.45, ry * 0.45);
+      const ember = scene.add.circle(cx, cy, rx * 0.35, 0xff5524, 0.24).setDepth(2);
+      scene.tweens.add({ targets: ember, scale: 1.35, alpha: 0.1, duration: 480 + cx, yoyo: true, repeat: -1 });
+      objs.push(ember);
+    });
+
+    // Destroços urbanos: carcaça queimada + poste tombado soltando faíscas + barricadas quebradas
+    g.fillStyle(0x241a1e, 1);
+    g.fillRoundedRect(354, 172, 32, 14, 3);
+    g.fillStyle(0x120e12, 1);
+    g.fillRect(360, 174, 16, 10);
+    // Poste tombado com faísca elétrica ciano
+    g.lineStyle(3, 0x475569, 0.95);
+    g.lineBetween(46, 198, 86, 186);
+    const spark = scene.add.circle(86, 186, 5, 0x38bdf8, 0.85).setDepth(4);
+    scene.tweens.add({ targets: spark, alpha: 0.1, scale: 1.5, duration: 180, yoyo: true, repeat: -1, repeatDelay: 420 });
+    objs.push(spark);
+
+    // Focos de fogo vivo nos destroços
+    [[132, 86], [362, 176], [234, 162]].forEach(([fx, fy]) => {
+      const halo = scene.add.circle(fx, fy, 15, 0xff6b24, 0.2).setDepth(2.5);
+      const flame = scene.add.circle(fx, fy, 4, 0xff9a36, 0.9).setDepth(3);
+      scene.tweens.add({ targets: [halo, flame], scale: 1.35, alpha: 0.4, duration: 300 + fx, yoyo: true, repeat: -1 });
+      objs.push(halo, flame);
+    });
+
+    // Pilares de concreto estilhaçados com vergalhões e entulho ao redor
+    [[9, 4], [18, 4], [9, 11], [18, 11]].forEach(([c, r]) => {
+      const px0 = c * 16;
+      const py0 = r * 16;
+      // Entulho ao pé do pilar
+      g.fillStyle(0x333845, 0.9);
+      g.fillRect(px0 - 4, py0 + 12, 6, 4);
+      g.fillRect(px0 + 14, py0 + 2, 5, 5);
+      // Corpo do pilar rachado
+      g.fillStyle(0x4b5563, 1);
+      g.fillRect(px0, py0, 16, 16);
+      g.fillStyle(0x1f2430, 1);
+      g.fillTriangle(px0 + 10, py0, px0 + 16, py0, px0 + 16, py0 + 6);
+      g.lineStyle(1, 0x94a3b8, 0.85);
+      g.strokeRect(px0, py0, 16, 16);
+      g.lineStyle(1, 0x11131a, 0.95);
+      g.lineBetween(px0 + 3, py0 + 2, px0 + 12, py0 + 14);
+      // Vergalhões retorcidos
+      g.lineStyle(1, 0x9ca3af, 0.9);
+      g.lineBetween(px0 + 14, py0 + 2, px0 + 19, py0 - 2);
+    });
+  },
+
+  drawPortoDimensional(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    // Abismo dimensional em colapso ao redor da plataforma antiga
+    g.fillStyle(0x090614, 1);
+    g.fillRect(0, 0, W, H);
+    // Névoa de colapso no abismo (vermelho orbital + violeta)
+    g.fillStyle(0x3b0a24, 0.35);
+    g.fillEllipse(84, 34, 130, 44);
+    g.fillStyle(0x2e1065, 0.38);
+    g.fillEllipse(W - 84, H - 30, 140, 48);
+
+    // Fragmentos de pedra da plataforma se soltando e flutuando no abismo
+    [
+      [14, 52, 10, 8], [18, 198, 12, 8], [176, 12, 14, 8], [292, 14, 12, 7], [244, H - 14, 14, 8],
+    ].forEach(([dx, dy, dw, dh], i) => {
+      const slab = scene.add.rectangle(dx, dy, dw, dh, 0x3f3b56, 0.92).setDepth(2);
+      slab.setStrokeStyle(1, i % 2 === 0 ? 0xa855f7 : 0x38bdf8, 0.75);
+      scene.tweens.add({
+        targets: slab,
+        y: dy - 8 - (i % 3) * 3,
+        angle: i % 2 === 0 ? 10 : -10,
+        duration: 1400 + i * 240,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+      objs.push(slab);
+    });
+
+    // Plataforma antiga de pedra com bordas mordidas/rachadas
+    g.fillStyle(0x343147, 1);
+    g.fillRoundedRect(24, 24, W - 48, H - 48, 18);
+    g.lineStyle(2, 0x6b658c, 0.85);
+    g.strokeRoundedRect(24, 24, W - 48, H - 48, 18);
+    // Entalhes de borda destruída (abismo avançando na pedra)
+    g.fillStyle(0x090614, 1);
+    g.fillTriangle(140, 24, 162, 24, 150, 36);
+    g.fillTriangle(260, H - 24, 286, H - 24, 272, H - 38);
+    g.fillTriangle(24, 164, 24, 186, 38, 174);
+
+    // Grandes rachaduras estruturais cruzando a plataforma
+    g.lineStyle(2, 0x161224, 0.9);
+    g.lineBetween(42, 46, 118, 86);
+    g.lineBetween(118, 86, 164, 118);
+    g.lineBetween(244, 142, 316, 198);
+    g.lineBetween(72, 198, 142, 162);
+    // Energia escapando de uma rachadura próxima ao nó de vortex
+    g.lineStyle(1, 0x38bdf8, 0.65);
+    g.lineBetween(118, 86, 164, 118);
+
+    // Marcas de impacto de plasma e entulho caído
+    [[86, 148, 22, 12], [286, 74, 20, 11]].forEach(([cx, cy, rx, ry]) => {
+      g.fillStyle(0x160f21, 0.95);
+      g.fillEllipse(cx, cy, rx, ry);
+      g.lineStyle(1, 0xf97316, 0.55);
+      g.strokeEllipse(cx, cy, rx, ry);
+    });
+
+    // Círculo rúnico do nó de vortex no centro da plataforma (palco da Forja e Renascimento)
+    g.lineStyle(2, 0xa855f7, 0.65);
+    g.strokeCircle(208, 128, 54);
+    g.lineStyle(1.5, 0x38bdf8, 0.65);
+    g.strokeCircle(208, 128, 34);
+    const vortexNode = scene.add.circle(208, 128, 26, 0x38bdf8, 0.14).setDepth(2);
+    scene.tweens.add({ targets: vortexNode, scale: 1.24, alpha: 0.28, duration: 960, yoyo: true, repeat: -1 });
+    objs.push(vortexNode);
+
+    // Pilares monumentais em ruínas com escombros
+    [[7, 3], [20, 3], [7, 12], [20, 12]].forEach(([c, r]) => {
+      const px0 = c * 16;
+      const py0 = r * 16;
+      g.fillStyle(0x282538, 0.95);
+      g.fillRect(px0 - 5, py0 + 13, 7, 5);
+      g.fillRect(px0 + 14, py0 + 11, 6, 6);
+      g.fillStyle(0x4c4c66, 1);
+      g.fillRect(px0, py0, 16, 16);
+      g.fillStyle(0x1b1829, 1);
+      g.fillTriangle(px0, py0, px0 + 6, py0, px0, py0 + 6);
+      g.lineStyle(1, 0x94a3b8, 0.85);
+      g.strokeRect(px0, py0, 16, 16);
+      g.lineStyle(1, 0x12101c, 0.9);
+      g.lineBetween(px0 + 4, py0 + 1, px0 + 13, py0 + 15);
+    });
+
+    // Moldura rachada + Arco do Portal Dimensional instável à direita
+    g.fillStyle(0x262238, 1);
+    g.fillRect(364, 80, 24, 10);
+    g.fillRect(364, 150, 24, 10);
+    const portalOuter = scene.add.ellipse(376, 120, 36, 66, 0x38bdf8, 0.28).setDepth(3);
+    portalOuter.setStrokeStyle(3, 0xa855f7, 0.95);
+    const portalCore = scene.add.ellipse(376, 120, 18, 44, 0x5ce1e6, 0.56).setDepth(4);
+    scene.tweens.add({ targets: [portalOuter, portalCore], scaleY: 1.09, alpha: 0.85, duration: 480, yoyo: true, repeat: -1 });
+    objs.push(portalOuter, portalCore);
+  },
+
+  drawCanionTeias(scene, addGfx, objs, W, H) {
+    const g = addGfx(1);
+    // Céu vertiginoso roxo-azul do Cânion das Teias
+    g.fillStyle(0x0b0e24, 1);
+    g.fillRect(0, 0, W, H);
+    // Arranha-céus profundos ao fundo no abismo
+    g.fillStyle(0x141938, 1);
+    g.fillRect(88, 16, 46, H - 32);
+    g.fillRect(W - 142, 28, 54, H - 44);
+
+    // Paredões de arranha-céus laterais com marcas de danos/incursões
+    g.fillStyle(0x1d234a, 1);
+    g.fillRect(0, 0, 76, H);
+    g.fillRect(W - 76, 0, 76, H);
+    g.fillStyle(0x0d1024, 0.85);
+    g.fillTriangle(52, 46, 76, 38, 76, 64);
+    g.fillTriangle(W - 54, 164, W - 76, 152, W - 76, 184);
+
+    // Ponte suspensa castigada atravessando o cânion
+    g.fillStyle(0x282e52, 1);
+    g.fillRect(68, 86, W - 136, 72);
+    g.lineStyle(2, 0x5ce1e6, 0.85);
+    g.strokeRect(68, 86, W - 136, 72);
+    // Rachaduras e manchas de fuligem na ponte
+    g.lineStyle(1.5, 0x101326, 0.85);
+    g.lineBetween(112, 92, 152, 128);
+    g.lineBetween(248, 146, 292, 114);
+    g.fillStyle(0x14172b, 0.65);
+    g.fillEllipse(184, 118, 34, 14);
+
+    // Teias luminosas densas cruzando o desfiladeiro em múltiplas profundidades
+    const web = addGfx(5);
+    web.lineStyle(1.5, 0x5ce1e6, 0.58);
+    web.lineBetween(40, 20, W - 40, 62);
+    web.lineBetween(40, 64, W - 40, 22);
+    web.lineBetween(56, H - 30, W - 56, H - 18);
+    web.lineStyle(1, 0xd080ff, 0.45);
+    web.lineBetween(72, 86, 32, 34);
+    web.lineBetween(W - 72, 86, W - 32, 34);
+    web.lineBetween(72, 158, 32, H - 20);
+    web.lineBetween(W - 72, 158, W - 32, H - 20);
+
+    // Luzes néon nos prédios (algumas piscando com defeito)
+    for (let y = 18; y < H - 18; y += 22) {
+      const lampL = scene.add.rectangle(26, y, 16, 4, y % 44 === 0 ? 0x5ce1e6 : 0xd080ff, 0.72).setDepth(3);
+      const lampR = scene.add.rectangle(W - 26, y, 16, 4, y % 44 === 0 ? 0xd080ff : 0x5ce1e6, 0.72).setDepth(3);
+      if (y % 66 === 0) {
+        scene.tweens.add({ targets: [lampL, lampR], alpha: 0.15, duration: 160, yoyo: true, repeat: -1, repeatDelay: 1200 });
+      }
+      objs.push(lampL, lampR);
+    }
+  },
+
+  // =========================================================================
+  // DIREÇÃO DE IMAGEM UNIFICADA — VINHETA & GRADEAMENTO DO EPISÓDIO 3
+  // =========================================================================
+  drawEp3AtmosphereGrading(_scene, addGfx, _objs, mapId, W, H) {
+    const g = addGfx(4200);
+    if (mapId === 'ep3_fronteira_estrada' || mapId === 'ep3_perimetro_bombardeio') {
+      // Véu de fuligem quente + alerta orbital
+      g.fillStyle(0x3a1018, 0.12);
+      g.fillRect(0, 0, W, H);
+    } else if (mapId === 'ep3_porto_dimensional') {
+      // Contraste cósmico violeta/abismo
+      g.fillStyle(0x1b0b32, 0.12);
+      g.fillRect(0, 0, W, H);
+    } else if (mapId === 'ep3_canion_teias') {
+      // Néon noturno profundo
+      g.fillStyle(0x0b1230, 0.14);
+      g.fillRect(0, 0, W, H);
+    }
+    // Vinheta cinematográfica 16-bit
+    g.fillStyle(0x06050c, 0.18);
+    g.fillRect(0, 0, W, 12);
+    g.fillRect(0, H - 12, W, 12);
+    g.fillRect(0, 12, 10, H - 24);
+    g.fillRect(W - 10, 12, 10, H - 24);
   },
 };

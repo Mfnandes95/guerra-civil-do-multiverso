@@ -2,14 +2,14 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
 
 export const wait = (scene, ms) => new Promise((r) => scene.time.delayedCall(ms, r));
 
-/** Barras de cinema + fade de entrada. Devolve a função que as remove. */
-export function letterbox(scene, depth = 10500) {
+/** Barras de cinema unificadas (evita duplicação quando aninhadas). Devolve a função que as remove. */
+export function letterbox(scene, depth = 11000) {
   if (!scene.__cinema) {
-    const bars = [-24, GAME_HEIGHT].map((y) => scene.add.rectangle(0, y, GAME_WIDTH, 24, 0x000000)
+    scene.setHudVisible?.(false);
+    const bars = [-22, GAME_HEIGHT].map((y) => scene.add.rectangle(0, y, GAME_WIDTH, 22, 0x000000)
       .setOrigin(0, 0).setScrollFactor(0).setDepth(depth));
-    scene.tweens.add({ targets: bars[0], y: 0, duration: 280, ease: 'Sine.out' });
-    scene.tweens.add({ targets: bars[1], y: GAME_HEIGHT - 24, duration: 280, ease: 'Sine.out' });
-    scene.cameras.main.fadeIn(280, 0, 0, 0);
+    scene.tweens.add({ targets: bars[0], y: 0, duration: 240, ease: 'Sine.out' });
+    scene.tweens.add({ targets: bars[1], y: GAME_HEIGHT - 22, duration: 240, ease: 'Sine.out' });
     scene.__cinema = { count: 0, bars };
     const state = scene.__cinema;
     scene.events.once('shutdown', () => { if (scene.__cinema === state) scene.__cinema = null; });
@@ -20,8 +20,26 @@ export function letterbox(scene, depth = 10500) {
     if (scene.__cinema !== state) return;
     state.count -= 1;
     if (state.count > 0) return;
-    state.bars.forEach((b) => b.destroy());
     scene.__cinema = null;
+    return new Promise((resolve) => {
+      if (!scene.tweens || !state.bars[0]?.active) {
+        state.bars.forEach((b) => b?.destroy?.());
+        scene.setHudVisible?.(true);
+        resolve();
+        return;
+      }
+      scene.tweens.add({ targets: state.bars[0], y: -22, duration: 200 });
+      scene.tweens.add({
+        targets: state.bars[1],
+        y: GAME_HEIGHT,
+        duration: 200,
+        onComplete: () => {
+          state.bars.forEach((b) => b?.destroy?.());
+          scene.setHudVisible?.(true);
+          resolve();
+        },
+      });
+    });
   };
 }
 

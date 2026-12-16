@@ -26,6 +26,10 @@ export const EP1_PORTRAITS = {
   FRAGMENTO: 9,
   SISTEMA: 10,
   ALUNO: 11,
+  LIPE: 12,
+  BOLETO: 13,
+  CLARICE: 14,
+  MEDEIROS: 15,
 };
 
 const OUTLINE = '#151226';
@@ -207,6 +211,113 @@ const CHAR_VISUAL_PALETTES = {
     accent: '#e8f4ff',
     weaponType: 'cosmic_threads',
     personalityType: 'reader',
+  },
+  npc_lipe: {
+    skin: '#e0b08b',
+    skinHi: '#f2c8a5',
+    skinShade: '#b58460',
+    hair: '#3d3942',
+    hairHi: '#787382',
+    hairStyle: 'messy',
+    eyeColor: '#c76bff',
+    shirt: '#2b2024',
+    shirtHi: '#45343a',
+    shirtShade: '#171114',
+    collar: '#c76bff',
+    cape: '#1f1521',
+    belt: '#523426',
+    pants: '#1c1821',
+    pantsShade: '#100d14',
+    shoes: '#241815',
+    shoeTrim: '#a855f7',
+    accent: '#c76bff',
+    weaponType: 'staff',
+    personalityType: 'reader',
+  },
+  npc_boleto: {
+    skin: '#d9a47c',
+    skinHi: '#edb891',
+    skinShade: '#ab7854',
+    hair: '#6e737d',
+    hairHi: '#a3a8b3',
+    hairStyle: 'swept',
+    eyeColor: '#3b4a5e',
+    shirt: '#3b577a',
+    shirtHi: '#5478a3',
+    shirtShade: '#253952',
+    collar: '#d4dce6',
+    belt: '#2b221e',
+    pants: '#28313d',
+    pantsShade: '#181e26',
+    shoes: '#2b2623',
+    shoeTrim: '#eab308',
+    accent: '#eab308',
+    weaponType: 'broom',
+    personalityType: 'athlete',
+  },
+  npc_clarice: {
+    skin: '#ebc0a4',
+    skinHi: '#fae0ce',
+    skinShade: '#c29274',
+    hair: '#b8bec9',
+    hairHi: '#e4e8f0',
+    hairStyle: 'long',
+    eyeColor: '#2c3d59',
+    shirt: '#6e324a',
+    shirtHi: '#964968',
+    shirtShade: '#4a1e30',
+    collar: '#f2e8dc',
+    belt: '#2e1c24',
+    pants: '#2b2433',
+    pantsShade: '#1a1521',
+    shoes: '#261e21',
+    shoeTrim: '#f2e8dc',
+    accent: '#f5a623',
+    weaponType: 'stamp',
+    personalityType: 'reader',
+  },
+  boss_medeiros: {
+    skin: '#f0c7ab',
+    skinHi: '#ffe0cc',
+    skinShade: '#c49678',
+    hair: '#1f232e',
+    hairHi: '#4a5266',
+    hairStyle: 'slick',
+    eyeColor: '#5ce1e6',
+    shirt: '#f2f5fa',
+    shirtHi: '#ffffff',
+    shirtShade: '#cad3e3',
+    collar: '#5ce1e6',
+    tie: '#1e3a8a',
+    belt: '#b0bac9',
+    pants: '#e6ecf5',
+    pantsShade: '#b8c3d6',
+    shoes: '#dbe7f5',
+    shoeTrim: '#5ce1e6',
+    accent: '#5ce1e6',
+    weaponType: 'energy_baton',
+    personalityType: 'ner',
+  },
+  enemy_soldado_vazio: {
+    skin: '#0e0f17',
+    skinHi: '#1c1f2e',
+    skinShade: '#06070c',
+    hair: '#0a0b12',
+    hairHi: '#1a1d2b',
+    hooded: true,
+    eyeColor: '#ff3864',
+    shirt: '#171926',
+    shirtHi: '#2a2f45',
+    shirtShade: '#0c0d14',
+    collar: '#7c3aed',
+    belt: '#3b1d6e',
+    pants: '#131521',
+    pantsShade: '#090a12',
+    shoes: '#11121c',
+    shoeTrim: '#a855f7',
+    accent: '#a855f7',
+    weaponType: 'void_rifle',
+    personalityType: 'athlete',
   },
 };
 
@@ -745,13 +856,15 @@ export const Ep1SpriteGenerator = {
   },
 
   /**
-   * Gera spritesheet 'portraits_ep1' (12 retratos 32x32 = 384x32) em pixel art 16-bit SNES/GBA.
+   * Gera spritesheet 'portraits_ep1' (16 retratos 32x32 = 512x32) em pixel art 16-bit SNES/GBA.
+   * Frames 0..11 preservados integralmente para compatibilidade com Ep. 2 e Ep. 3;
+   * Frames 12..15 adicionam Lipe (o Mago), Boleto (zelador), Dona Clarice e Medeiros.
    */
   ensurePortraits(scene) {
     const key = 'portraits_ep1';
     if (scene.textures.exists(key)) return;
 
-    const count = 12;
+    const count = 16;
     const canvasTex = scene.textures.createCanvas(key, count * 32, 32);
     const ctx = canvasTex.getContext();
     ctx.imageSmoothingEnabled = false;
@@ -952,6 +1065,22 @@ export const Ep1SpriteGenerator = {
         px(ctx, ox + 15, 24, 2, 6, '#ffe14d');
         px(ctx, ox + 13, 25, 6, 2, '#ffe14d');
       }
+      if (opts.beard) {
+        px(ctx, ox + 10, 17, 12, 4, opts.beard);
+        px(ctx, ox + 12, 20, 8, 2, opts.beard);
+      }
+      if (opts.neonCrown) {
+        // Coroa de Neon flutuante de Medeiros (6 pontas acesas + vão vazio na direita)
+        px(ctx, ox + 9, 2, 11, 2, '#5ce1e6');
+        px(ctx, ox + 9, 0, 2, 2, '#d080ff');
+        px(ctx, ox + 13, 0, 2, 2, '#5ce1e6');
+        px(ctx, ox + 17, 0, 2, 2, '#d080ff');
+      }
+      if (opts.raincoatHood) {
+        px(ctx, ox + 6, 3, 20, 4, '#eab308');
+        px(ctx, ox + 6, 6, 3, 18, '#ca8a04');
+        px(ctx, ox + 23, 6, 3, 18, '#ca8a04');
+      }
 
       // Rim light sutil na borda
       if (accentRim) {
@@ -962,7 +1091,7 @@ export const Ep1SpriteGenerator = {
     drawBust(EP1_PORTRAITS.LIMA, '#2a1c4d', '#110b24', '#5ce1e6', { kind: 'lima_cat' });
     drawBust(EP1_PORTRAITS.ACEROLA, '#7a2812', '#2e0d05', '#f5a623', {
       skin: '#e6ae84', skinHi: '#f7c9a6', skinShade: '#bd7f55', hair: '#211714', hairHi: '#4a352e',
-      shirt: '#e05626', shirtShade: '#9c3211', collar: '#2b2422', eyeColor: '#b83b14', spiky: true, headband: '#ffbe3b', smile: true,
+      shirt: '#e05626', shirtShade: '#9c3211', collar: '#2b2422', eyeColor: '#b83b14', spiky: true, headband: '#ffbe3b', glasses: true, smile: true,
     });
     drawBust(EP1_PORTRAITS.JASON, '#145935', '#0b2919', '#4fd688', {
       skin: '#f2c199', skinHi: '#ffdcbe', skinShade: '#cc936a', hair: '#4f311d', hairHi: '#7d5235',
@@ -991,6 +1120,22 @@ export const Ep1SpriteGenerator = {
     drawBust(EP1_PORTRAITS.ALUNO, '#145c32', '#0a2b17', '#98ff66', {
       skin: '#e8b58a', skinHi: '#ffd3ad', skinShade: '#c28d63', hair: '#241b16', hairHi: '#4f3c31',
       shirt: '#2db84d', shirtShade: '#1c7a32', collar: '#98ff66', eyeColor: '#2db84d', spiky: true, smile: true,
+    });
+    drawBust(EP1_PORTRAITS.LIPE, '#3b1557', '#140821', '#c76bff', {
+      skin: '#e0b08b', skinHi: '#f2c8a5', skinShade: '#b58460', hair: '#3d3942', hairHi: '#8a8594',
+      shirt: '#2b2024', shirtShade: '#140e12', collar: '#c76bff', eyeColor: '#c76bff', beard: '#5e5a66',
+    });
+    drawBust(EP1_PORTRAITS.BOLETO, '#3d3414', '#171408', '#eab308', {
+      skin: '#d9a47c', skinHi: '#edb891', skinShade: '#ab7854', hair: '#6e737d', hairHi: '#a3a8b3',
+      shirt: '#3b577a', shirtShade: '#253952', collar: '#eab308', eyeColor: '#3b4a5e', beard: '#7b808c',
+    });
+    drawBust(EP1_PORTRAITS.CLARICE, '#4f1e31', '#1f0b13', '#f5a623', {
+      skin: '#ebc0a4', skinHi: '#fae0ce', skinShade: '#c29274', hair: '#b8bec9', hairHi: '#e4e8f0',
+      shirt: '#6e324a', shirtShade: '#4a1e30', collar: '#f2e8dc', eyeColor: '#2c3d59', longHair: true, glasses: true,
+    });
+    drawBust(EP1_PORTRAITS.MEDEIROS, '#1d324d', '#0c1524', '#5ce1e6', {
+      skin: '#f0c7ab', skinHi: '#ffe0cc', skinShade: '#c49678', hair: '#1f232e', hairHi: '#4a5266',
+      shirt: '#f2f5fa', shirtShade: '#cad3e3', collar: '#5ce1e6', tie: '#1e3a8a', eyeColor: '#5ce1e6', neonCrown: true,
     });
 
     canvasTex.refresh();
