@@ -161,7 +161,7 @@
       transform: translateX(-50%);
       display: flex;
       gap: 8px;
-      pointer-events: auto;
+      pointer-events: none;
     }
 
     /* Botões de alternância à esquerda (Correr e Furtividade) acima do D-Pad ampliado */
@@ -171,7 +171,7 @@
       bottom: calc(max(16px, env(safe-area-inset-bottom)) + 168px);
       display: flex;
       gap: 8px;
-      pointer-events: auto;
+      pointer-events: none;
     }
 
     /* Botão de ombro direito (Poder / Escudo / Parry [V]) acima do diamante ABXY ampliado */
@@ -181,7 +181,7 @@
       bottom: calc(max(16px, env(safe-area-inset-bottom)) + 184px);
       display: flex;
       gap: 8px;
-      pointer-events: auto;
+      pointer-events: none;
     }
 
     /* D-Pad unificado 8 direções ampliado para polegares no Android */
@@ -242,12 +242,13 @@
       bottom: max(14px, env(safe-area-inset-bottom));
       width: 174px;
       height: 174px;
-      pointer-events: auto;
+      pointer-events: none;
       touch-action: none;
     }
 
     .tbtn {
       position: absolute;
+      pointer-events: auto;
       background: rgba(24, 26, 51, 0.72);
       border: 2px solid rgba(92, 225, 230, 0.76);
       color: #f4f6fc;
@@ -477,7 +478,10 @@
     }
 
     // Ponte Touch -> KeyboardEvent confiável em todas as versões do Android WebView + Phaser 3
+    // Inclui tempo mínimo de retenção (45ms) para toques ultrarrápidos nunca falharem em Phaser.JustDown()
+    const MIN_KEY_HOLD_MS = 45;
     const activeVirtualKeys = new Map();
+    const pointerReleaseHooks = new Map();
 
     function dispatchVirtualKey(type, code, key, keyCode) {
       const ev = new KeyboardEvent(type, { code, key, keyCode, which: keyCode, bubbles: true, cancelable: true });
@@ -489,20 +493,49 @@
     }
 
     function pressVirtualKey(code, key, keyCode) {
-      if (activeVirtualKeys.has(code)) return;
-      activeVirtualKeys.set(code, { key, keyCode });
+      const existing = activeVirtualKeys.get(code);
+      if (existing) {
+        if (existing.releaseTimer) {
+          clearTimeout(existing.releaseTimer);
+          existing.releaseTimer = null;
+          // Flush rápido de keyup -> keydown para toques consecutivos em QTEs/diálogos
+          dispatchVirtualKey('keyup', code, existing.key, existing.keyCode);
+          existing.pressedAt = performance.now();
+          dispatchVirtualKey('keydown', code, key, keyCode);
+        }
+        return;
+      }
+      activeVirtualKeys.set(code, { key, keyCode, pressedAt: performance.now(), releaseTimer: null });
       dispatchVirtualKey('keydown', code, key, keyCode);
     }
 
-    function releaseVirtualKey(code) {
+    function releaseVirtualKey(code, immediate = false) {
       const info = activeVirtualKeys.get(code);
       if (!info) return;
+      if (info.releaseTimer) {
+        clearTimeout(info.releaseTimer);
+        info.releaseTimer = null;
+      }
+      const elapsed = performance.now() - (info.pressedAt || 0);
+      if (!immediate && elapsed < MIN_KEY_HOLD_MS) {
+        info.releaseTimer = setTimeout(() => {
+          const cur = activeVirtualKeys.get(code);
+          if (!cur) return;
+          activeVirtualKeys.delete(code);
+          dispatchVirtualKey('keyup', code, cur.key, cur.keyCode);
+        }, Math.max(16, Math.ceil(MIN_KEY_HOLD_MS - elapsed)));
+        return;
+      }
       activeVirtualKeys.delete(code);
       dispatchVirtualKey('keyup', code, info.key, info.keyCode);
     }
 
     function releaseAllVirtualKeys() {
-      Array.from(activeVirtualKeys.keys()).forEach(releaseVirtualKey);
+      Array.from(pointerReleaseHooks.values()).forEach((fn) => {
+        try { fn(); } catch (_) {}
+      });
+      pointerReleaseHooks.clear();
+      Array.from(activeVirtualKeys.keys()).forEach((code) => releaseVirtualKey(code, true));
       document.querySelectorAll('#touch-controls .tbtn.pressed, #touch-controls .tbtn.toggled').forEach((el) => {
         el.classList.remove('pressed', 'toggled');
       });
@@ -512,11 +545,23 @@
     }
 
     window.addEventListener('blur', releaseAllVirtualKeys);
+    window.addEventListener('orientationchange', releaseAllVirtualKeys);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) releaseAllVirtualKeys();
     });
 
-    // D-Pad 8 direções com deslize contínuo de polegar (pointer capture)
+    // Fallback global: se o Android WebView perder um pointerup/cancel fora do botão, solta com segurança
+    const onGlobalPointerEnd = (e) => {
+      const hook = pointerReleaseHooks.get(e.pointerId);
+      if (hook) {
+        pointerReleaseHooks.delete(e.pointerId);
+        hook();
+      }
+    };
+    window.addEventListener('pointerup', onGlobalPointerEnd, true);
+    window.addEventListener('pointercancel', onGlobalPointerEnd, true);
+
+    // D-Pad 8 direções com deslize contínuo de polegar (pointer capture + lostpointercapture seguro)
     (function setupSlidingDpad() {
       const dpad = document.getElementById('touch-dpad');
       const nub = document.getElementById('dpad-nub');
@@ -566,16 +611,19 @@
             pressVirtualKey(cfg.code, cfg.key, cfg.keyCode);
             cfg.el?.classList.add('active');
           } else {
-            releaseVirtualKey(cfg.code);
+            releaseVirtualKey(cfg.code, true);
             cfg.el?.classList.remove('active');
           }
         });
       }
 
       function releaseDpad() {
-        dpadPointerId = null;
+        if (dpadPointerId !== null) {
+          pointerReleaseHooks.delete(dpadPointerId);
+          dpadPointerId = null;
+        }
         Object.values(DIRS).forEach((cfg) => {
-          releaseVirtualKey(cfg.code);
+          releaseVirtualKey(cfg.code, true);
           cfg.el?.classList.remove('active');
         });
         if (nub) nub.style.transform = 'translate3d(0,0,0)';
@@ -583,10 +631,14 @@
 
       dpad.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         unlockAndroidAudio();
-        if (dpadPointerId !== null) return;
+        if (dpadPointerId !== null && dpadPointerId !== e.pointerId) {
+          releaseDpad();
+        }
         dpadPointerId = e.pointerId;
-        dpad.setPointerCapture?.(e.pointerId);
+        pointerReleaseHooks.set(e.pointerId, releaseDpad);
+        try { dpad.setPointerCapture?.(e.pointerId); } catch (_) {}
         haptic(8);
         updateFromPointer(e.clientX, e.clientY);
       });
@@ -604,9 +656,10 @@
       };
       dpad.addEventListener('pointerup', onEnd);
       dpad.addEventListener('pointercancel', onEnd);
+      dpad.addEventListener('lostpointercapture', onEnd);
     })();
 
-    // Botões de ação e utilidades (suporte a multi-touch via pointer capture + modo toggle)
+    // Botões de ação e utilidades (suporte a multi-touch via pointer capture + lostpointercapture + modo toggle)
     document.querySelectorAll('#touch-controls .tbtn').forEach((btn) => {
       const code = btn.dataset.code;
       const key = btn.dataset.key;
@@ -616,25 +669,39 @@
       if (isToggle) {
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
+          e.stopPropagation();
           unlockAndroidAudio();
           haptic(10);
           const active = btn.classList.toggle('toggled');
           if (active) {
             pressVirtualKey(code, key, keyCode);
           } else {
-            releaseVirtualKey(code);
+            releaseVirtualKey(code, true);
           }
         });
         return;
       }
 
       let activePointer = null;
+      const releaseBtn = () => {
+        if (activePointer !== null) {
+          pointerReleaseHooks.delete(activePointer);
+          activePointer = null;
+        }
+        btn.classList.remove('pressed');
+        releaseVirtualKey(code);
+      };
+
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         unlockAndroidAudio();
-        if (activePointer !== null) return;
+        if (activePointer !== null && activePointer !== e.pointerId) {
+          releaseBtn();
+        }
         activePointer = e.pointerId;
-        btn.setPointerCapture?.(e.pointerId);
+        pointerReleaseHooks.set(e.pointerId, releaseBtn);
+        try { btn.setPointerCapture?.(e.pointerId); } catch (_) {}
         btn.classList.add('pressed');
         haptic(10);
         pressVirtualKey(code, key, keyCode);
@@ -643,12 +710,11 @@
       const onEnd = (e) => {
         if (e.pointerId !== activePointer) return;
         e.preventDefault();
-        activePointer = null;
-        btn.classList.remove('pressed');
-        releaseVirtualKey(code);
+        releaseBtn();
       };
       btn.addEventListener('pointerup', onEnd);
       btn.addEventListener('pointercancel', onEnd);
+      btn.addEventListener('lostpointercapture', onEnd);
     });
 
     // Botão "voltar" do Android (quando o plugin @capacitor/app está instalado)

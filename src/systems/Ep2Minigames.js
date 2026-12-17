@@ -281,7 +281,11 @@ export const AlvesFaithDuelMinigame = {
         if (ev.code === 'Space') {
           ev.stopPropagation?.();
           pressRosaryBeat();
-        } else if (ev.code === 'KeyE' || ev.code === 'Enter' || ev.code === 'KeyZ') {
+        } else if (ev.code === 'KeyE' || ev.code === 'Enter' || ev.code === 'KeyC') {
+          ev.stopPropagation?.();
+          if (counterCharge >= 100) pressCounter();
+          else pressRosaryBeat();
+        } else if (ev.code === 'KeyZ' || ev.code === 'KeyX' || ev.code === 'KeyV') {
           ev.stopPropagation?.();
           pressCounter();
         }

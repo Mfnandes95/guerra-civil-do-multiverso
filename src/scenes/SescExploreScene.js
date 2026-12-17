@@ -175,6 +175,17 @@ export class SescExploreScene extends Phaser.Scene {
 
       if (this.isPaused || this.endOverlayObjects.length > 0) return;
 
+      if (event.code === 'KeyH') {
+        if (this.player?.usePotion?.()) {
+          this.saveState.potions = this.player.potions;
+          this.refreshHud();
+          this.showToast(`Poção usada! (+65 HP • Restam ${this.player.potions})`);
+        } else {
+          this.showToast('Sem poções ou HP já está cheio!');
+        }
+        return;
+      }
+
       if (event.code === 'KeyE' || event.code === 'Enter') {
         this.handleInteract();
       }

@@ -128,7 +128,16 @@ export class ControlsScene extends Phaser.Scene {
         }
       }
 
-      if (event.code === 'Escape' || event.code === 'Backspace') {
+      if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
+        const order = ['keyboard', 'gamepad', 'touch'];
+        const curIdx = Math.max(0, order.indexOf(this.selectedMode));
+        const nextIdx = (curIdx + (event.code === 'ArrowRight' ? 1 : order.length - 1)) % order.length;
+        AudioSystem.playCursor(this);
+        this.applySelectedMode(order[nextIdx]);
+        return;
+      }
+
+      if (event.code === 'Escape' || event.code === 'Backspace' || event.code === 'KeyC') {
         this.goBack();
       }
     };

@@ -851,6 +851,7 @@ export class TitleScene extends Phaser.Scene {
     const restartTitle = () => {
       this.input.keyboard.off('keydown-ENTER', onPowerKey);
       this.input.keyboard.off('keydown-Z', onPowerKey);
+      this.input.keyboard.off('keydown-E', onPowerKey);
       this.input.keyboard.off('keydown-SPACE', onPowerKey);
       cover.destroy();
       msg1.destroy();
@@ -861,6 +862,7 @@ export class TitleScene extends Phaser.Scene {
     const onPowerKey = () => restartTitle();
     this.input.keyboard.once('keydown-ENTER', onPowerKey);
     this.input.keyboard.once('keydown-Z', onPowerKey);
+    this.input.keyboard.once('keydown-E', onPowerKey);
     this.input.keyboard.once('keydown-SPACE', onPowerKey);
     cover.setInteractive().once('pointerdown', restartTitle);
   }
