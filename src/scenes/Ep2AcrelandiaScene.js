@@ -81,6 +81,7 @@ import { resolveEp2MapTrack } from '../systems/AcrelandiaEp2AudioHooks.js';
 import { CutsceneSystem } from '../systems/CutsceneSystem.js';
 import { DialogSystem } from '../systems/DialogSystem.js';
 import { DialogueAndWatcherSystem } from '../systems/DialogueAndWatcherSystem.js';
+import { VigiaSystem } from '../systems/VigiaSystem.js';
 import { GamepadSystem } from '../systems/GamepadSystem.js';
 import { PartyManager } from '../systems/PartyManager.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
@@ -498,6 +499,62 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     return null;
   }
 
+  /**
+   * Garante que o jogador NUNCA nasça preso em uma parede sólida ou fora dos limites
+   * (protege saves antigos de versões anteriores cujas grades mudaram).
+   */
+  resolveSafeSpawn(def, rawX, rawY, scale = 1) {
+    const rows = def.grid.length;
+    const cols = def.grid[0].length;
+    const baseW = cols * TILE_SIZE_EP2;
+    const baseH = rows * TILE_SIZE_EP2;
+
+    let lx = Number.isFinite(rawX) ? rawX : Math.round(baseW / 2);
+    let ly = Number.isFinite(rawY) ? rawY : Math.round(baseH * 0.72);
+    // Se vier de um save já escalado em pixels de mundo, normaliza de volta ao espaço base
+    if (scale > 1 && (lx >= baseW || ly >= baseH)) {
+      lx = Math.round(lx / scale);
+      ly = Math.round(ly / scale);
+    }
+    lx = Math.max(TILE_SIZE_EP2 + 4, Math.min(baseW - TILE_SIZE_EP2 - 4, lx));
+    ly = Math.max(TILE_SIZE_EP2 + 4, Math.min(baseH - TILE_SIZE_EP2 - 4, ly));
+
+    const isWalkableTile = (c, r) =>
+      r >= 1 && r < rows - 1 && c >= 1 && c < cols - 1 && !EP2_SOLID_TILES.has(def.grid[r][c]);
+
+    const c0 = Math.floor(lx / TILE_SIZE_EP2);
+    const r0 = Math.floor(ly / TILE_SIZE_EP2);
+    if (isWalkableTile(c0, r0)) {
+      return { x: lx, y: ly };
+    }
+
+    // Busca BFS pelo tile caminhável mais próximo (fora de zonas de entrada)
+    const visited = new Set([`${c0},${r0}`]);
+    const queue = [[c0, r0]];
+    const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+    while (queue.length > 0) {
+      const [c, r] = queue.shift();
+      if (isWalkableTile(c, r)) {
+        const cx = c * TILE_SIZE_EP2 + TILE_SIZE_EP2 / 2;
+        const cy = r * TILE_SIZE_EP2 + TILE_SIZE_EP2 / 2;
+        const inEntrance = (def.entrances || []).some(
+          (e) => cx >= e.x && cx <= e.x + e.w && cy >= e.y && cy <= e.y + e.h
+        );
+        if (!inEntrance) return { x: Math.round(cx), y: Math.round(cy) };
+      }
+      for (const [dc, dr] of dirs) {
+        const nc = c + dc;
+        const nr = r + dr;
+        const key = `${nc},${nr}`;
+        if (nc >= 0 && nc < cols && nr >= 0 && nr < rows && !visited.has(key)) {
+          visited.add(key);
+          queue.push([nc, nr]);
+        }
+      }
+    }
+    return { x: Math.round(baseW / 2), y: Math.round(baseH / 2) };
+  }
+
   loadMap(mapId, spawnX, spawnY, facing = 'down') {
     const def = EP2_MAPS[mapId];
     if (!def) return;
@@ -505,10 +562,12 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     const loadToken = this._mapLoadToken;
     this.isInteracting = false;
     this.inCutscene = false;
+    this.isTransitioning = false;
+    VigiaSystem.dismissActive();
+    this.player?.setCutsceneLock?.(false);
     this.clearMap();
     this.currentMapId = mapId;
     this.saveState.areaId = mapId;
-    this.saveState.position = { x: spawnX, y: spawnY };
     this.saveState.facing = facing;
 
     // Camada 0: Arte ilustrada dedicada (mesmo padrão do Episódio 1) ou fallback procedural
@@ -730,8 +789,10 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       this.interactables.push({ ...item, sprite: spr });
     });
 
-    const px = sx(spawnX);
-    const py = sy(spawnY);
+    const safe = this.resolveSafeSpawn(def, spawnX, spawnY, s);
+    this.saveState.position = { x: safe.x, y: safe.y };
+    const px = sx(safe.x);
+    const py = sy(safe.y);
     this.player.sprite.setPosition(px, py);
     this.player.groundShadow?.setPosition?.(px, py + 1);
     this.worldPhysics.setEntityElevation(this.player.sprite, 0);
@@ -753,7 +814,10 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
     }
     this.refreshHud();
-    this.triggerMapEntryEvents(mapId, loadToken);
+    this.triggerMapEntryEvents(mapId, loadToken).catch(() => {
+      this.inCutscene = false;
+      this.player?.setCutsceneLock?.(false);
+    });
   }
 
   async playScript(lines) {
