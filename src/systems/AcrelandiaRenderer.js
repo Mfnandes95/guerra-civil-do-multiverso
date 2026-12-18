@@ -9,15 +9,25 @@
 export const AcrelandiaRenderer = {
   /**
    * Renderiza a camada visual detalhada para os mapas urbanos de Acrelândia.
+   * Quando `options.hasCustomBg` é true, preserva a arte ilustrada dedicada
+   * (Depth 0) e adiciona apenas iluminação dinâmica, efeitos atmosféricos e
+   * sobreposições narrativas (como a Zona de Guerra na Praça).
    * Retorna um array de objetos Phaser para serem adicionados ao mapGroup.
    */
-  decorateMap(scene, mapId, worldW, worldH) {
+  decorateMap(scene, mapId, worldW, worldH, options = {}) {
+    const { hasCustomBg = false, scale = 1 } = options;
     const objs = [];
     const addGfx = (depth = 1) => {
       const g = scene.add.graphics().setDepth(depth);
       objs.push(g);
       return g;
     };
+
+    if (hasCustomBg) {
+      this.drawCustomBgDynamicOverlays(scene, addGfx, objs, mapId, worldW, worldH, scale);
+      this.drawAtmosphereGrading(scene, addGfx, objs, mapId, worldW, worldH, { hasCustomBg: true });
+      return objs;
+    }
 
     if (mapId === 'ep2_sesc_patio') {
       this.drawSescPatioColapso(scene, addGfx, objs, worldW, worldH);
@@ -809,19 +819,19 @@ export const AcrelandiaRenderer = {
   // =========================================================================
   // CAPÍTULO 3 — SOBREPOSIÇÃO DE ZONA DE GUERRA NA PRAÇA CENTRAL
   // =========================================================================
-  drawWarZoneOverlay(scene, addGfx, objs, W, H) {
+  drawWarZoneOverlay(scene, addGfx, objs, W, H, s = 1) {
     const g = addGfx(3);
     g.fillStyle(0x4a0c16, 0.34);
     g.fillRect(0, 0, W, H);
     // Crateras fumegantes e energia vermelha das fendas
     [[86, 62], [296, 62], [86, 152], [296, 152]].forEach(([cx, cy]) => {
       g.fillStyle(0x2a0e12, 0.9);
-      g.fillEllipse(cx, cy, 24, 14);
+      g.fillEllipse(cx * s, cy * s, 24 * s, 14 * s);
       g.lineStyle(1.5, 0xff4455, 0.75);
-      g.strokeEllipse(cx, cy, 24, 14);
+      g.strokeEllipse(cx * s, cy * s, 24 * s, 14 * s);
     });
     // Brilho dourado/azul no pedestal do Coreto
-    const coretoGlow = scene.add.circle(184, 104, 24, 0x5ce1e6, 0.18).setDepth(4);
+    const coretoGlow = scene.add.circle(184 * s, 104 * s, 24 * s, 0x5ce1e6, 0.18).setDepth(4);
     scene.tweens.add({ targets: coretoGlow, alpha: 0.36, scale: 1.15, duration: 900, yoyo: true, repeat: -1 });
     objs.push(coretoGlow);
   },
@@ -1264,9 +1274,91 @@ export const AcrelandiaRenderer = {
   },
 
   // =========================================================================
+  // CAMADA DINÂMICA SOBRE CENÁRIOS ILUSTRADOS (ILUMINAÇÃO, BRILHOS E GUERRA)
+  // =========================================================================
+  drawCustomBgDynamicOverlays(scene, addGfx, objs, mapId, W, H, s = 1) {
+    const addPulseGlow = (x, y, radius, color, baseAlpha = 0.22, targetAlpha = 0.08, scale = 1.18, duration = 900, depth = 5, rawCoords = false) => {
+      const px = rawCoords ? x : Math.round(x * s);
+      const py = rawCoords ? y : Math.round(y * s);
+      const r = Math.round(radius * s);
+      const c = scene.add.circle(px, py, r, color, baseAlpha).setDepth(depth);
+      scene.tweens.add({ targets: c, alpha: targetAlpha, scale, duration, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      objs.push(c);
+      return c;
+    };
+
+    if (mapId === 'ep2_sesc_patio') {
+      // Pulso dimensional roxo sobre as fendas do pátio em colapso
+      addPulseGlow(W * 0.5, H * 0.72, 48, 0xb566ff, 0.22, 0.08, 1.16, 820, 5, true);
+      addPulseGlow(W * 0.24, H * 0.12, 34, 0xc084fc, 0.16, 0.05, 1.2, 640, 5, true);
+      addPulseGlow(W * 0.72, H * 0.12, 34, 0xc084fc, 0.16, 0.05, 1.2, 720, 5, true);
+    } else if (mapId === 'ep2_praca_central') {
+      // Cintilação sutil do telão holográfico de Medeiros, fogueiras e poço
+      addPulseGlow(92, 44, 24, 0x38bdf8, 0.18, 0.06, 1.12, 360);
+      addPulseGlow(140, 44, 12, 0xff7b24, 0.20, 0.08, 1.22, 340);
+      addPulseGlow(110, 114, 10, 0xff7b24, 0.18, 0.07, 1.20, 390);
+      addPulseGlow(108, 148, 11, 0x48bfe3, 0.20, 0.06, 1.18, 1100);
+    } else if (mapId === 'ep2_praca_guerra') {
+      // Sobreposição de Zona de Guerra (véu carmesim + crateras de fenda + núcleo)
+      this.drawWarZoneOverlay(scene, addGfx, objs, W, H, s);
+    } else if (mapId === 'ep2_mercado') {
+      // Pulso elétrico ciano na jaula holográfica, console de hack e aura roxa da Alcova do Grimório
+      addPulseGlow(224, 106, 36, 0x38bdf8, 0.18, 0.06, 1.08, 720);
+      addPulseGlow(268, 138, 12, 0x5ce1e6, 0.26, 0.08, 1.22, 560);
+      addPulseGlow(68, 164, 22, 0x9333ea, 0.26, 0.10, 1.24, 920);
+    } else if (mapId === 'ep2_igreja_abrigo') {
+      // Luz quente de velas no altar da Capela em Ruínas
+      addPulseGlow(192, 82, 34, 0xffd166, 0.20, 0.09, 1.10, 1250);
+    } else if (mapId === 'ep2_poco_caverna') {
+      // Brilho místico ciano na pedra rúnica antiga e facho de luz do poço
+      addPulseGlow(192, 106, 28, 0x72efdd, 0.24, 0.09, 1.16, 1050);
+      addPulseGlow(192, 38, 36, 0xa8e6ff, 0.14, 0.06, 1.08, 1500);
+    } else if (mapId === 'ep2_prefeitura_saguao') {
+      // Braseiros e dutos de plasma da Forja pulsando no Átrio
+      addPulseGlow(162, 68, 16, 0xff7b24, 0.22, 0.10, 1.18, 460);
+      addPulseGlow(222, 68, 16, 0xff7b24, 0.22, 0.10, 1.18, 520);
+      addPulseGlow(124, 130, 18, 0xc084fc, 0.14, 0.05, 1.15, 760);
+      addPulseGlow(260, 130, 18, 0xc084fc, 0.14, 0.05, 1.15, 760);
+    } else if (mapId === 'ep2_prefeitura_galeria') {
+      // Núcleo violeta do Gerador da Forja Oeste
+      addPulseGlow(126, 112, 32, 0xc084fc, 0.24, 0.09, 1.16, 580);
+    } else if (mapId === 'ep2_prefeitura_porao') {
+      // Núcleo incandescente laranja-carmesim do Gerador da Forja Leste
+      addPulseGlow(258, 112, 32, 0xff6b24, 0.24, 0.09, 1.16, 540);
+    } else if (mapId === 'ep2_torre_forja') {
+      // Portão rúnico do chefe e calor das fornalhas laterais
+      addPulseGlow(192, 42, 26, 0xc084fc, 0.22, 0.08, 1.14, 720);
+      addPulseGlow(56, 132, 24, 0xff6b24, 0.18, 0.07, 1.20, 560);
+      addPulseGlow(328, 132, 24, 0xff6b24, 0.18, 0.07, 1.20, 600);
+    } else if (mapId === 'ep2_prefeitura_sala') {
+      // Fenda dimensional do Sesc pulsando atrás do Trono vazio + 4 braseiros espectrais
+      addPulseGlow(192, 46, 38, 0xa855f7, 0.26, 0.10, 1.16, 740);
+      [[120, 100], [264, 100], [90, 152], [294, 152]].forEach(([bx, by], i) => {
+        addPulseGlow(bx, by, 14, 0x818cf8, 0.20, 0.08, 1.18, 440 + i * 70);
+      });
+    } else if (mapId === 'ep2_hospital') {
+      // Cruz luminosa da farmácia e giroflex da ambulância SAMU
+      addPulseGlow(24, 46, 16, 0x38bdf8, 0.20, 0.08, 1.12, 820);
+      addPulseGlow(222, 74, 12, 0xff3b30, 0.22, 0.04, 1.25, 380);
+    } else if (mapId === 'ep2_subestacao') {
+      // Faíscas de alta tensão nos 4 transformadores
+      [[94, 86], [76, 148], [290, 86], [308, 148]].forEach(([tx, ty], i) => {
+        addPulseGlow(tx, ty, 16, 0x38bdf8, 0.20, 0.06, 1.24, 440 + i * 65);
+      });
+    } else if (mapId === 'ep2_escola_velha') {
+      // Respiração suave do vórtice de memórias roxo no centro da sala
+      addPulseGlow(222, 104, 34, 0xc084fc, 0.18, 0.06, 1.12, 1100);
+    } else if (mapId === 'ep2_esgoto_mercado') {
+      // Lamparina quente sobre a bancada do Armeiro da Resistência
+      addPulseGlow(210, 118, 24, 0xfbbf24, 0.22, 0.10, 1.14, 620);
+    }
+  },
+
+  // =========================================================================
   // DIREÇÃO DE IMAGEM UNIFICADA — GRADEAMENTO, VINHETA E ESTÁTICA POR SETOR
   // =========================================================================
-  drawAtmosphereGrading(_scene, addGfx, _objs, mapId, W, H) {
+  drawAtmosphereGrading(_scene, addGfx, _objs, mapId, W, H, options = {}) {
+    const { hasCustomBg = false } = options;
     const g = addGfx(4200);
     const isForge = [
       'ep2_prefeitura_saguao',
@@ -1287,31 +1379,32 @@ export const AcrelandiaRenderer = {
       'ep2_estacao_onibus',
     ].includes(mapId);
 
-    // Véu tonal sutil para coesão cromática sem prejudicar a legibilidade
+    // Véu tonal sutil (mais leve nos cenários ilustrados para preservar a paleta original)
+    const tintScale = hasCustomBg ? 0.35 : 1.0;
     if (isUrban) {
       // Calor seco + cinza quente de Acrelândia
-      g.fillStyle(0x4a3828, 0.11);
+      g.fillStyle(0x4a3828, 0.11 * tintScale);
       g.fillRect(0, 0, W, H);
     } else if (isForge) {
       // Calor de fornalha + opressão industrial do Templo-Pirâmide
-      g.fillStyle(0x2c0e1c, 0.14);
+      g.fillStyle(0x2c0e1c, 0.14 * tintScale);
       g.fillRect(0, 0, W, H);
     } else if (isUnderground) {
       // Sombra fria de subsolo
-      g.fillStyle(0x0b101d, 0.16);
+      g.fillStyle(0x0b101d, 0.16 * tintScale);
       g.fillRect(0, 0, W, H);
     }
 
     // Vinheta de borda sutil (moldura cinematográfica 16-bit)
-    g.fillStyle(0x09080e, 0.16);
-    g.fillRect(0, 0, W, 12);
-    g.fillRect(0, H - 12, W, 12);
-    g.fillRect(0, 12, 10, H - 24);
-    g.fillRect(W - 10, 12, 10, H - 24);
+    g.fillStyle(0x09080e, hasCustomBg ? 0.08 : 0.16);
+    g.fillRect(0, 0, W, 10);
+    g.fillRect(0, H - 10, W, 10);
+    g.fillRect(0, 10, 8, H - 20);
+    g.fillRect(W - 8, 10, 8, H - 20);
 
     // Linhas sutis de estática nas áreas sob domínio direto do sinal de Medeiros
     if (mapId === 'ep2_praca_central' || mapId === 'ep2_avenida_sul' || mapId === 'ep2_praca_guerra') {
-      g.fillStyle(0xc8e4ff, 0.04);
+      g.fillStyle(0xc8e4ff, hasCustomBg ? 0.025 : 0.04);
       for (let sy = 16; sy < H - 16; sy += 20) {
         g.fillRect(10, sy, W - 20, 1);
       }

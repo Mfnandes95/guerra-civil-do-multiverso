@@ -65,12 +65,12 @@ export class PlayerEp2 {
     this.groundShadow = scene.add.ellipse(x, y + 1, 14, 6, 0x0f0e17, 0.44).setDepth(computeEntityDepth(y, 0, -2));
     this._nextDustAt = 0;
 
-    // Aliado tático de apoio (IA básica que acompanha o jogador e auxilia em combate)
+    // Aliado tático de apoio (IA básica que acompanha o jogador e auxilia em combate — escala 1:1 sem perda de nitidez)
     const allyMember = this.party.getTacticalAllyMember();
     this.allySprite = scene.add.sprite(x - 18, y + 6, allyMember.spriteKey, 0)
-      .setScale(0.95)
+      .setScale(1.0)
       .setOrigin(0.5, 0.85)
-      .setAlpha(0.94);
+      .setAlpha(0.96);
     syncEntityDepth(this.allySprite);
     this.allyShadow = scene.add.ellipse(x - 18, y + 7, 12, 5, 0x0f0e17, 0.36).setDepth(computeEntityDepth(y + 6, 0, -2));
     this.allyNextAttackAt = 0;

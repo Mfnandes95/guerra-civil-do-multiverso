@@ -1,9 +1,12 @@
-name: Build Executables (Windows & Linux)
+name: Build Executables & Android APK Release
 
 on:
   push:
     branches: ["main"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-pc:
@@ -152,9 +155,50 @@ jobs:
           </resources>
           ICONBG
           cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cd ..
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-android
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-android/app-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist-android/GuerraCivilMultiverso-v${VERSION}.apk"
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: guerra-civil-android-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: dist-android
+
+  release-android:
+    needs: build-android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read Version
+        id: ver
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Download Android APK Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: guerra-civil-android-apk
+          path: release-apk
+
+      - name: Publish Android APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: "Guerra Civil do Multiverso v${{ steps.ver.outputs.version }} (Android APK)"
+          body: |
+            ### Novidades da versão v${{ steps.ver.outputs.version }}
+            - **Episódio 2 (Acrelândia)** totalmente remodelado com **20 cenários ilustrados dedicados** (incluindo transição dinâmica da Avenida Sul após a Missão Sec. 3 e overlay de Zona de Guerra na Arena de Elite).
+            - **Escala proporcional de personagens 1:1**: mapas do Episódio 2 redimensionados (`576×312` a `720×390`) mantendo todos os sprites em resolução pixel-art nativa `1.0` sem perda de qualidade.
+            - **Colisões, portas e marcadores interativos** alinhados aos marcos visuais de cada cenário.
+
+            ### Como instalar no Android
+            1. Baixe o arquivo `GuerraCivilMultiverso-v${{ steps.ver.outputs.version }}.apk` abaixo.
+            2. Abra o arquivo no celular Android e permita a instalação de fontes desconhecidas se solicitado.
+          files: release-apk/GuerraCivilMultiverso-v*.apk
+          make_latest: true

@@ -92,6 +92,33 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bg_cutscene_intro', '../assets/tilesets/bg_cutscene_intro.jpg');
     this.load.image('bg_cutscene_caderno', '../assets/tilesets/bg_cutscene_caderno.jpg');
     this.load.image('bg_mapa_sesc', '../assets/tilesets/bg_mapa_sesc.jpg');
+
+    // Cenários dedicados do Episódio 2 (Acrelândia: Cinzas e Estática)
+    [
+      ['bg_ep2_sesc_colapso', 'sesc_colapso.jpg'],
+      ['bg_ep2_praca_central', 'ep2_praca_central.jpg'],
+      ['bg_ep2_mercado', 'ep2_mercado.jpg'],
+      ['bg_ep2_igreja_velha', 'ep2_igreja_velha.jpg'],
+      ['bg_ep2_avenida_comercial', 'ep2_avenida_comercial.jpg'],
+      ['bg_ep2_avenida_bloqueada', 'ep2_avenida_bloqueada.jpg'],
+      ['bg_ep2_rua_residencial', 'ep2_rua_residencial.jpg'],
+      ['bg_ep2_prefeitura', 'ep2_prefeitura.jpg'],
+      ['bg_ep2_gerador_oeste', 'ep2_gerador_oeste.jpg'],
+      ['bg_ep2_gerador_leste', 'ep2_gerador_leste.jpg'],
+      ['bg_ep2_corredor_vulcanico', 'ep2_corredor_vulcanico.jpg'],
+      ['bg_ep2_arena_final', 'ep2_arena_final.jpg'],
+      ['bg_ep2_quarto_marcos', 'ep2_quarto_marcos.jpg'],
+      ['bg_ep2_hospital', 'ep2_hospital.jpg'],
+      ['bg_ep2_caverna', 'ep2_caverna.jpg'],
+      ['bg_ep2_delegacia', 'ep2_delegacia.jpg'],
+      ['bg_ep2_estacao_onibus', 'ep2_estacao_onibus.jpg'],
+      ['bg_ep2_subestacao', 'ep2_subestacao.jpg'],
+      ['bg_ep2_escola_velha', 'ep2_escola_velha.jpg'],
+      ['bg_ep2_esgoto_mercado', 'ep2_esgoto_mercado.jpg'],
+    ].forEach(([key, file]) => {
+      this.load.image(key, `../assets/maps/ep2/${file}`);
+    });
+
     this.load.image('bg_sky', '../assets/tilesets/bg_sky.png');
     this.load.image('bg_sesc_mid', '../assets/tilesets/bg_sesc_mid.png');
     this.load.image('bg_cap2_sky', '../assets/tilesets/bg_cap2_sky.png');
@@ -141,6 +168,14 @@ export class BootScene extends Phaser.Scene {
   create() {
     // Garante filtro NEAREST pixel-perfect em todas as texturas e pré-extruda os tilesets 16x16 (zero tile bleeding)
     enforcePixelArtFilters(this);
+    // Usa filtro LINEAR nos cenários ilustrados de alta resolução do Episódio 2 para evitar serrilhado no downscale
+    if (typeof Phaser !== 'undefined' && Phaser.Textures?.FilterMode) {
+      this.textures.getTextureKeys().forEach((key) => {
+        if (key.startsWith('bg_ep2_')) {
+          this.textures.get(key)?.setFilter?.(Phaser.Textures.FilterMode.LINEAR);
+        }
+      });
+    }
     ensureExtrudedTileset(this, 'sesc_topdown', 16, 16, 1);
     ensureExtrudedTileset(this, 'sesc_cap2_tiles', 16, 16, 1);
     ensureExtrudedTileset(this, 'sesc_tiles', 16, 16, 1);
