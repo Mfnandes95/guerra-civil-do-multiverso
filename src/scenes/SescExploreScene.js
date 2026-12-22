@@ -23,7 +23,7 @@ import { DialogSystem } from '../systems/DialogSystem.js';
 import { CutsceneSystem } from '../systems/CutsceneSystem.js';
 import { Cap1QuestController } from '../systems/Cap1QuestController.js';
 import { SescRoomRenderer } from '../systems/SescRoomRenderer.js';
-import { SescPatioRenderer } from '../systems/SescPatioRenderer.js';
+import { SescEpisode1Renderer } from '../systems/SescEpisode1Renderer.js';
 import { Ep1SpriteGenerator } from '../systems/Ep1SpriteGenerator.js';
 import { VigiaSystem, TriggerVigiaTutorial } from '../systems/VigiaSystem.js';
 import { BaseCharacter } from '../entities/BaseCharacter.js';
@@ -436,14 +436,14 @@ export class SescExploreScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, worldW, worldH);
     this.multiverseCam.setWorldBounds(0, 0, worldW, worldH);
 
-    // Camada 0: Fundo dedicado (quando o mapa possui arte pré-renderizada) ou Tilemap multi-camada extrudado
-    const isProceduralPatio = Boolean(mapData.proceduralBg) && SescPatioRenderer.handles(mapData.id);
-    const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey)) || isProceduralPatio;
+    // Camada 0: Renderização procedural dedicada de TODOS os cenários do Ep. 1 (sem PNGs pesados)
+    const isProceduralEp1 = SescEpisode1Renderer.handles(mapData.id);
+    const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey)) || isProceduralEp1;
     const isBlocoCGaleria = !hasCustomBg && mapData.id === 'bloco_c_galeria';
     const isCustomRoom = !hasCustomBg && SescRoomRenderer.isCustomRoom(mapData.id);
 
-    if (isProceduralPatio) {
-      SescPatioRenderer.build(this, this.mapGroup, { isInvaded });
+    if (isProceduralEp1) {
+      SescEpisode1Renderer.build(this, this.mapGroup, mapData, { isInvaded, flags });
     } else if (hasCustomBg) {
       const customBg = this.add
         .image(0, 0, mapData.customBgKey)
@@ -459,10 +459,12 @@ export class SescExploreScene extends Phaser.Scene {
         .setDisplaySize(worldW, worldH)
         .setDepth(DEPTH_LAYERS.GROUND);
       this.mapGroup.add(roomBg);
+      SescEpisode1Renderer.applyRoomDestructionOverlay(this, this.mapGroup, worldW, worldH, { isInvaded, mapId: mapData.id });
     } else if (isBlocoCGaleria) {
       const galTexKey = SescRoomRenderer.ensureBlocoCGaleriaTexture(this, mapData);
       const galBg = this.add.image(0, 0, galTexKey).setOrigin(0, 0).setDepth(DEPTH_LAYERS.GROUND);
       this.mapGroup.add(galBg);
+      SescEpisode1Renderer.applyRoomDestructionOverlay(this, this.mapGroup, worldW, worldH, { isInvaded, mapId: mapData.id });
     }
 
     // Parallax no topo das áreas externas
@@ -949,7 +951,7 @@ export class SescExploreScene extends Phaser.Scene {
         AudioSystem.playPage(this);
         this.cameras.main.flash(200, 92, 225, 230);
         UIBuilder.showToast(this, 'Ponte de Grafite desenhada! Caminho livre!', PALETTE.CYAN, 48);
-        this.rebuildMapEntitiesOnly();
+        this.loadMap(this.currentMapId, this.player.sprite.x, this.player.sprite.y, this.player.facing);
       }
       this.refreshHud();
     } finally {
@@ -1032,9 +1034,18 @@ export class SescExploreScene extends Phaser.Scene {
     this.inBattle = true;
     this.player.combatUnlocked = true;
     const isBossFight = this.enemies.some((e) => e.isFinalBoss || e.isMedeirosBoss);
+    if (isBossFight) {
+      this.stampArenaDamage(272, 184, 'slam');
+      this.stampArenaDamage(212, 224, 'rift');
+      this.stampArenaDamage(334, 224, 'rift');
+    }
     this.events.emit(CAMERA_EVENTS.COMBAT_STARTED, { isBoss: isBossFight });
     this.refreshHud();
     this.updateBottomPrompt();
+  }
+
+  stampArenaDamage(x, y, type = 'crater') {
+    SescEpisode1Renderer.stampBattleDamage(this, this.mapGroup, x, y, type);
   }
 
   spawnEnemyProjectile(x, y, vx, vy, damage, owner) {

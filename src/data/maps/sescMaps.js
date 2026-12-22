@@ -166,7 +166,7 @@ export const SESC_MAPS = {
     id: 'sesc_norte_jardim',
     title: 'Pátio Norte e Jardim',
     isExterior: true,
-    customBgKey: 'bg_sesc_norte_jardim',
+    proceduralBg: true,
     grid: parseGrid([
       'bbbbbbbbbbbbbbPPPbbbbbbbbbbb',
       'b.TT.......TT.ppp..TT...TT.b',
@@ -221,7 +221,7 @@ export const SESC_MAPS = {
     id: 'area_coberta',
     title: 'Área Coberta — Jogos',
     isExterior: false,
-    customBgKey: 'bg_area_coberta',
+    proceduralBg: true,
     grid: parseGrid([
       'RRRRRRRRRRRRRRRRRRRRRR',
       'RRRRRRRRRRRRRRRRRRRRRR',
@@ -315,7 +315,7 @@ export const SESC_MAPS = {
     id: 'quadra_sesc',
     title: 'Quadra Poliesportiva',
     isExterior: false,
-    customBgKey: 'bg_quadra_sesc',
+    proceduralBg: true,
     grid: parseGrid([
       'WWWWWWWWWWWWWWWWWWWWWWWWWW',
       'WWWWWWWWWWWWWWWWWWWWWWWWWW',
@@ -403,7 +403,7 @@ export const SESC_MAPS = {
     id: 'corredores_bloco_a',
     title: 'Corredores — Bloco A',
     isExterior: false,
-    customBgKey: 'bg_corredores_bloco_a',
+    proceduralBg: true,
     grid: parseGrid([
       '############################',
       '############################',
@@ -471,7 +471,7 @@ export const SESC_MAPS = {
     id: 'biblioteca',
     title: 'Biblioteca do Sesc',
     isExterior: false,
-    customBgKey: 'bg_biblioteca_sesc',
+    proceduralBg: true,
     grid: parseGrid([
       '########################',
       '########################',
@@ -514,7 +514,7 @@ export const SESC_MAPS = {
     id: 'piscina_sesc',
     title: 'Piscina & Deck do Sesc',
     isExterior: true,
-    customBgKey: 'bg_piscina_sesc',
+    proceduralBg: true,
     grid: parseGrid([
       'bbbbbbbbbbbbPPbbbbbbbbbbbb',
       'b.,..T..ssssPPssss..I..,.b',
@@ -600,7 +600,7 @@ export const SESC_MAPS = {
     id: 'horta_sesc',
     title: 'Horta Comunitária',
     isExterior: true,
-    customBgKey: 'bg_horta_sesc',
+    proceduralBg: true,
     grid: parseGrid([
       'bbbbbbbbbbbbbbbbbbbbbbbb',
       'b.TT.BB..bbbbbb..BB.II.b',
@@ -644,7 +644,7 @@ export const SESC_MAPS = {
     id: 'sala_aula_1',
     title: 'Sala de Aula 101',
     isExterior: false,
-    customBgKey: 'bg_sala_aula',
+    proceduralBg: true,
     grid: parseGrid([
       '####################',
       '####################',
@@ -684,7 +684,7 @@ export const SESC_MAPS = {
     id: 'sala_aula_2',
     title: 'Sala de Aula 102',
     isExterior: false,
-    customBgKey: 'bg_sala_aula',
+    proceduralBg: true,
     grid: parseGrid([
       '####################',
       '####################',
@@ -766,7 +766,7 @@ export const SESC_MAPS = {
     id: 'capela_patio',
     title: 'Capela do Sesc',
     isExterior: false,
-    customBgKey: 'bg_capela_patio',
+    proceduralBg: true,
     grid: parseGrid([
       '####################',
       '####################',
@@ -1034,11 +1034,7 @@ const EXTRA_SESC_ROOMS = [
     ],
   };
 
-  const ROOM_BG_MAP = {
-    sala_aula_103: { key: 'bg_sala_aula', crop: null },
-    sala_aula_104: { key: 'bg_sala_aula', crop: null },
-    sala_aula_105: { key: 'bg_sala_aula', crop: null },
-  };
+  const ROOM_BG_MAP = {};
 
   // Cria cada uma das 25 salas com interior próprio e saída de volta exatamente para sua porta na Galeria!
   EXTRA_SESC_ROOMS.forEach((rm, idx) => {
@@ -1053,7 +1049,7 @@ const EXTRA_SESC_ROOMS = [
       id: rm.id,
       title: rm.title,
       isExterior: false,
-      ...(bgInfo ? { customBgKey: bgInfo.key, ...(bgInfo.crop ? { customBgCrop: bgInfo.crop } : {}) } : {}),
+      ...(rm.id.startsWith('sala_aula_') ? { proceduralBg: true } : {}),
       grid: parseGrid([
         '                    ',
         ' ###QQQ######SSS### ',

@@ -305,6 +305,10 @@ export const Cap1QuestController = {
       flags: f,
     });
 
+    // Transforma imediatamente o Pátio Central para a versão invadida/destruída!
+    scene.loadMap('sesc_patio_central', scene.player.sprite.x, scene.player.sprite.y, 'up');
+    scene.stampArenaDamage?.(272, 184, 'slam');
+
     // Cena 11 — Batalha contra O Fragmento (3 Fases)
     await this.startFragmentoBattle(scene);
   },
@@ -349,6 +353,7 @@ export const Cap1QuestController = {
     await DialogSystem.show(scene, CENA11_FRAGMENTO_FASE2_TRANSE.slice(2));
     AudioSystem.playHeavy(scene);
     scene.cameras.main.shake(220, 0.012);
+    scene.stampArenaDamage?.(boss.sprite?.x ?? 272, boss.sprite?.y ?? 184, 'crater');
     boss.applyStun(scene.time.now, 1600);
     // Invoca 2 Sentinelas da Estática na Fase 2 para aumentar a pressão!
     const add1 = new SentinelaEstaticaEnemy(scene, 188, 178);
@@ -373,6 +378,9 @@ export const Cap1QuestController = {
     boss.sprite.setScale(1.45);
     AudioSystem.playExplosion(scene);
     scene.cameras.main.shake(300, 0.014);
+    scene.stampArenaDamage?.(boss.sprite?.x ?? 272, boss.sprite?.y ?? 184, 'slam');
+    scene.stampArenaDamage?.(196, 214, 'rift');
+    scene.stampArenaDamage?.(348, 214, 'rift');
 
     await TriggerVigiaTutorial(scene, 'fragmento_fase3_sinergia');
     UIBuilder.showToast(scene, 'FASE 3! Resista ao vórtice e meteoros até enfraquecer o núcleo (12% HP)!', PALETTE.BRIGHT_RED, 52);
@@ -532,6 +540,7 @@ export const Cap1QuestController = {
       AudioSystem.playHeavy(scene);
       scene.cameras.main.flash(220, 245, 166, 35);
       scene.cameras.main.shake(260, 0.012);
+      scene.stampArenaDamage?.(boss.sprite?.x ?? 272, (boss.sprite?.y ?? 184) + 12, 'electric');
       boss.applyStun(scene.time.now, 2000);
       UIBuilder.showToast(scene, 'Sinergia 1 [Acerola+Jason]: IMPACTO MECÂNICO!', PALETTE.ORANGE, 48);
       // Reforço da fase 2: 2 Soldados do Vazio
@@ -548,6 +557,7 @@ export const Cap1QuestController = {
       AudioSystem.playExplosion(scene);
       scene.cameras.main.flash(240, 102, 240, 255);
       scene.cameras.main.shake(300, 0.014);
+      scene.stampArenaDamage?.(boss.sprite?.x ?? 272, boss.sprite?.y ?? 184, 'slam');
       boss.applyParalyze(scene.time.now, 2200);
       UIBuilder.showToast(scene, 'Sinergia [Marya+Mv]: CHUMBO GROSSO! (Restam 2 cargas)', PALETTE.NEON_VIOLET, 48);
       [new SoldadoVazioEnemy(scene, 204, 212), new SoldadoVazioEnemy(scene, 340, 212)].forEach((s) => {
@@ -560,6 +570,7 @@ export const Cap1QuestController = {
       AudioSystem.playMirrorBreak(scene);
       scene.cameras.main.flash(240, 255, 225, 77);
       scene.cameras.main.shake(300, 0.014);
+      scene.stampArenaDamage?.(boss.sprite?.x ?? 272, boss.sprite?.y ?? 184, 'rift');
       boss.applyDefenseDown(scene.time.now, 10000);
       UIBuilder.showToast(scene, 'Sinergia 3 [Andrey+Alves]: BASTÃO DE MEDEIROS QUEBRADO!', PALETTE.BRIGHT_GOLD, 48);
       enc.label = 'Cena 17: Finalize Medeiros (QTE Lima)!';

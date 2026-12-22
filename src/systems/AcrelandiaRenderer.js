@@ -771,7 +771,7 @@ export const AcrelandiaRenderer = {
   drawSescPatioColapso(scene, addGfx, objs, W, H) {
     {
       const bg = scene.add
-        .image(0, 0, SescPatioRenderer.ensureGroundTexture(scene))
+        .image(0, 0, SescPatioRenderer.ensureGroundTexture(scene, true))
         .setOrigin(0, 0)
         .setDisplaySize(W, H)
         .setTint(0xb588d8)

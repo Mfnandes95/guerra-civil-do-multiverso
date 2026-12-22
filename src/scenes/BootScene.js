@@ -78,16 +78,6 @@ export class BootScene extends Phaser.Scene {
 
     // Tilesets e camadas parallax
     this.load.image('bg_title_sesc', '../assets/tilesets/bg_title_resenhex.jpg');
-    this.load.image('bg_sesc_norte_jardim', '../assets/tilesets/bg_sesc_norte_jardim.jpg');
-    this.load.image('bg_horta_sesc', '../assets/tilesets/bg_horta_sesc.jpg');
-    this.load.image('bg_capela_patio', '../assets/tilesets/bg_capela_patio.jpg');
-    this.load.image('bg_biblioteca_sesc', '../assets/tilesets/bg_biblioteca_sesc.jpg');
-    this.load.image('bg_quadra_sesc', '../assets/tilesets/bg_quadra_sesc.jpg');
-    this.load.image('bg_piscina_sesc', '../assets/tilesets/bg_piscina_sesc.jpg');
-    this.load.image('bg_sala_aula', '../assets/tilesets/bg_sala_aula.jpg');
-    this.load.image('bg_area_coberta', '../assets/tilesets/bg_area_coberta.jpg');
-    this.load.image('bg_corredores_bloco_a', '../assets/tilesets/bg_corredores_bloco_a.jpg');
-    this.load.image('bg_bloco_c_galeria', '../assets/tilesets/bg_bloco_c_galeria.jpg');
     this.load.image('bg_cutscene_intro', '../assets/tilesets/bg_cutscene_intro.jpg');
     this.load.image('bg_cutscene_caderno', '../assets/tilesets/bg_cutscene_caderno.jpg');
     this.load.image('bg_mapa_sesc', '../assets/tilesets/bg_mapa_sesc.jpg');
