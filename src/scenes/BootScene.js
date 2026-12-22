@@ -78,7 +78,6 @@ export class BootScene extends Phaser.Scene {
 
     // Tilesets e camadas parallax
     this.load.image('bg_title_sesc', '../assets/tilesets/bg_title_resenhex.jpg');
-    this.load.image('bg_sesc_patio', '../assets/tilesets/bg_sesc_patio.jpg');
     this.load.image('bg_sesc_norte_jardim', '../assets/tilesets/bg_sesc_norte_jardim.jpg');
     this.load.image('bg_horta_sesc', '../assets/tilesets/bg_horta_sesc.jpg');
     this.load.image('bg_capela_patio', '../assets/tilesets/bg_capela_patio.jpg');

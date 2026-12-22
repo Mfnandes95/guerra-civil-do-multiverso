@@ -84,7 +84,7 @@ export const SESC_MAPS = {
     id: 'sesc_patio_central',
     title: 'Sesc — Praça Central',
     isExterior: true,
-    customBgKey: 'bg_sesc_patio',
+    proceduralBg: true, // Renderizado por SescPatioRenderer (sem imagem pré-pronta)
     grid: parseGrid([
       'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
       'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',

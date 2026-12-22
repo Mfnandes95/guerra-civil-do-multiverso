@@ -23,6 +23,7 @@ import { DialogSystem } from '../systems/DialogSystem.js';
 import { CutsceneSystem } from '../systems/CutsceneSystem.js';
 import { Cap1QuestController } from '../systems/Cap1QuestController.js';
 import { SescRoomRenderer } from '../systems/SescRoomRenderer.js';
+import { SescPatioRenderer } from '../systems/SescPatioRenderer.js';
 import { Ep1SpriteGenerator } from '../systems/Ep1SpriteGenerator.js';
 import { VigiaSystem, TriggerVigiaTutorial } from '../systems/VigiaSystem.js';
 import { BaseCharacter } from '../entities/BaseCharacter.js';
@@ -436,11 +437,14 @@ export class SescExploreScene extends Phaser.Scene {
     this.multiverseCam.setWorldBounds(0, 0, worldW, worldH);
 
     // Camada 0: Fundo dedicado (quando o mapa possui arte pré-renderizada) ou Tilemap multi-camada extrudado
-    const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey));
+    const isProceduralPatio = Boolean(mapData.proceduralBg) && SescPatioRenderer.handles(mapData.id);
+    const hasCustomBg = Boolean(mapData.customBgKey && this.textures.exists(mapData.customBgKey)) || isProceduralPatio;
     const isBlocoCGaleria = !hasCustomBg && mapData.id === 'bloco_c_galeria';
     const isCustomRoom = !hasCustomBg && SescRoomRenderer.isCustomRoom(mapData.id);
 
-    if (hasCustomBg) {
+    if (isProceduralPatio) {
+      SescPatioRenderer.build(this, this.mapGroup, { isInvaded });
+    } else if (hasCustomBg) {
       const customBg = this.add
         .image(0, 0, mapData.customBgKey)
         .setOrigin(0, 0)

@@ -6,6 +6,8 @@
  * Avenida Comercial, palmeiras, carros abandonados, sacos de areia e crateras.
  */
 
+import { SescPatioRenderer } from './SescPatioRenderer.js';
+
 export const AcrelandiaRenderer = {
   /**
    * Renderiza a camada visual detalhada para os mapas urbanos de Acrelândia.
@@ -764,12 +766,12 @@ export const AcrelandiaRenderer = {
   },
 
   // =========================================================================
-  // PRÓLOGO — PÁTIO DO SESC EM COLAPSO (USA A ARTE REAL bg_sesc_patio DO EP. 1!)
+  // PRÓLOGO — PÁTIO DO SESC EM COLAPSO (USA O CENÁRIO PROCEDURAL SescPatioRenderer DO EP. 1)
   // =========================================================================
   drawSescPatioColapso(scene, addGfx, objs, W, H) {
-    if (scene.textures.exists('bg_sesc_patio')) {
+    {
       const bg = scene.add
-        .image(0, 0, 'bg_sesc_patio')
+        .image(0, 0, SescPatioRenderer.ensureGroundTexture(scene))
         .setOrigin(0, 0)
         .setDisplaySize(W, H)
         .setTint(0xb588d8)
