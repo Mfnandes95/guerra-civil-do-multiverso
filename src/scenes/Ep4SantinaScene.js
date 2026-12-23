@@ -45,6 +45,8 @@ import {
   Boss_Arquiteto_Santina,
 } from '../entities/Ep4SantinaEnemies.js';
 import { AranhaversoRenderer } from '../systems/AranhaversoRenderer.js';
+import { AtmosphereSystem } from '../systems/AtmosphereSystem.js';
+import { ObjectiveCompass } from '../systems/ObjectiveCompass.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { AUDIO_EVENTS } from '../systems/MultiverseAudioManager.js';
 import {
@@ -132,6 +134,8 @@ export class Ep4SantinaScene extends Phaser.Scene {
 
     this.setupKeys();
     this.createHud();
+    this.atmosphere = new AtmosphereSystem(this);
+    this.objectiveCompass = new ObjectiveCompass(this);
     this.watcher.createPersistentWatcherWidget(() => {
       if (!this.inCutscene && !this.isPaused) {
         UIBuilder.showToast(this, `O Vigia: ${this.worldState.getObjectiveSummary()}`, 0xdbeeff, 54);
@@ -189,7 +193,7 @@ export class Ep4SantinaScene extends Phaser.Scene {
     this.hudLine = this.add.rectangle(0, 24, GAME_WIDTH, 1, PALETTE.BRIGHT_RED, 0.65)
       .setOrigin(0, 0).setScrollFactor(0).setDepth(d);
     this.hudPortrait = this.add.sprite(12, 12, 'portraits_ep1', 0)
-      .setScale(0.62).setScrollFactor(0).setDepth(d + 2);
+      .setDisplaySize(20, 20).setScrollFactor(0).setDepth(d + 2);
     this.hudHpTxt = UIBuilder.createText(this, 90, 5, '190', { color: PALETTE.WHITE, depth: d + 2 });
     this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
     this.areaTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 2, 'Santina', {
@@ -291,37 +295,55 @@ export class Ep4SantinaScene extends Phaser.Scene {
   }
 
   decorateSantinaMap(mapId, w, h) {
-    const g = this.add.graphics().setDepth(2);
     const theme = EP4_SANTINA_MAPS[mapId]?.theme || 'portoes';
-    const bgCol = theme === 'trono' ? 0x1e1b2e : theme === 'catacumbas' ? 0x160912 : 0x14121f;
-    const floorCol = theme === 'trono' ? 0x3b3556 : theme === 'catacumbas' ? 0x2a1822 : theme === 'reatores' ? 0x1f2937 : 0x2b2938;
+    const artKey = `bg_${mapId}`;
 
-    g.fillStyle(bgCol, 1);
-    g.fillRect(0, 0, w, h);
-    g.fillStyle(floorCol, 1);
-    g.fillRect(16, 16, w - 32, h - 32);
+    if (this.textures.exists(artKey)) {
+      const bg = this.add.image(0, 0, artKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(w, h)
+        .setDepth(1);
+      this.mapGroup.add(bg);
+    } else {
+      const g = this.add.graphics().setDepth(2);
+      const bgCol = theme === 'trono' ? 0x1e1b2e : theme === 'catacumbas' ? 0x160912 : 0x14121f;
+      const floorCol = theme === 'trono' ? 0x3b3556 : theme === 'catacumbas' ? 0x2a1822 : theme === 'reatores' ? 0x1f2937 : 0x2b2938;
 
-    // Arquitetura imperial de Santina (colunas geométricas + pisos de ferro/mármore)
-    g.lineStyle(1, theme === 'trono' ? PALETTE.WHITE : PALETTE.BRIGHT_RED, 0.28);
-    for (let x = 32; x < w - 16; x += 48) g.lineBetween(x, 16, x, h - 16);
-    for (let y = 32; y < h - 16; y += 40) g.lineBetween(16, y, w - 16, y);
-    g.lineStyle(2, theme === 'trono' ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_GOLD, 0.45);
-    g.strokeRect(16, 16, w - 32, h - 32);
-
-    if (theme === 'trono') {
-      // Janelas multiversais e estrado branco-violeta do Trono do Arquiteto
-      g.fillStyle(PALETTE.WHITE, 0.16);
-      g.fillRect(112, 24, 160, 74);
-      g.lineStyle(2, PALETTE.WHITE, 0.8);
-      g.strokeRect(112, 24, 160, 74);
-    } else if (theme === 'catacumbas') {
-      // Cratera fumegante onde Medeiros caiu
-      g.fillStyle(0x0b0510, 0.85);
-      g.fillEllipse(192, 92, 96, 36);
-      g.lineStyle(2, PALETTE.BRIGHT_RED, 0.75);
-      g.strokeEllipse(192, 92, 96, 36);
+      g.fillStyle(bgCol, 1);
+      g.fillRect(0, 0, w, h);
+      g.fillStyle(floorCol, 1);
+      g.fillRect(16, 16, w - 32, h - 32);
+      g.lineStyle(2, theme === 'trono' ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_GOLD, 0.45);
+      g.strokeRect(16, 16, w - 32, h - 32);
+      this.mapGroup.add(g);
     }
-    this.mapGroup.add(g);
+
+    if (this.atmosphere) {
+      const lights = [];
+      let preset = 'caos_sombrio';
+      if (theme === 'trono') {
+        preset = 'noite';
+        lights.push({ x: 76, y: 66, radius: 48, color: 'rgba(255,175,70,0.34)' });
+        lights.push({ x: 308, y: 66, radius: 48, color: 'rgba(255,175,70,0.34)' });
+        lights.push({ x: 192, y: 62, radius: 74, color: 'rgba(200,150,255,0.32)' });
+      } else if (theme === 'catacumbas') {
+        lights.push({ x: 192, y: 92, radius: 66, color: 'rgba(255,60,90,0.32)' });
+      } else if (theme === 'reatores') {
+        preset = 'noite';
+        lights.push({ x: 120, y: 54, radius: 42, color: 'rgba(56,189,248,0.32)' });
+        lights.push({ x: 292, y: 54, radius: 42, color: 'rgba(56,189,248,0.32)' });
+        lights.push({ x: 292, y: 168, radius: 42, color: 'rgba(56,189,248,0.32)' });
+      }
+      this.atmosphere.configure({
+        preset,
+        worldW: w,
+        worldH: h,
+        lights,
+        enableLeaves: false,
+        enableDust: true,
+        enableClouds: theme !== 'trono' && theme !== 'catacumbas',
+      });
+    }
 
     // Brasas / fagulhas de guerra civil em Santina
     for (let i = 0; i < 14; i += 1) {
@@ -374,6 +396,13 @@ export class Ep4SantinaScene extends Phaser.Scene {
         }
       }
     }
+
+    (def.obstacles || []).forEach((ob) => {
+      const box = this.add.rectangle(ob.x + ob.w / 2, ob.y + ob.h / 2, ob.w, ob.h, 0x000000, 0);
+      this.physics.add.existing(box, true);
+      this.worldPhysics.groundWalls.add(box);
+      this.mapGroup.add(box);
+    });
 
     this.decorateSantinaMap(mapId, this.worldW, this.worldH);
     AudioSystem.setMusicRate(this, 1.0);
@@ -529,35 +558,33 @@ export class Ep4SantinaScene extends Phaser.Scene {
     const objs = [];
     const addO = (o, d = 10905) => { objs.push(o.setScrollFactor(0).setDepth(d)); return o; };
     try {
-      AudioSystem.playMusic(this, 'ep4_catacumbas');
+      AudioSystem.playMusic(this, 'ep4_palacio_trono');
       addO(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x070410, 1).setOrigin(0, 0), 10900);
-      const palGfx = addO(this.add.graphics(), 10902);
-      // Colunas imperiais geométricas + vitral/grade holográfica do Arquiteto
-      palGfx.lineStyle(1, 0x22c55e, 0.28);
-      for (let x = 20; x < GAME_WIDTH; x += 36) palGfx.lineBetween(x, 22, centerX(), 92);
-      palGfx.fillStyle(0x161029, 1);
-      palGfx.fillRect(16, 22, 26, 134);
-      palGfx.fillRect(GAME_WIDTH - 42, 22, 26, 134);
-      palGfx.lineStyle(1.5, 0xa855f7, 0.55);
-      palGfx.strokeRect(16, 22, 26, 134);
-      palGfx.strokeRect(GAME_WIDTH - 42, 22, 26, 134);
-      // Piso espelhado do salão
-      palGfx.fillStyle(0x130d24, 1);
-      palGfx.fillRect(0, 126, GAME_WIDTH, 114);
-      palGfx.lineStyle(1, 0xd946ef, 0.45);
-      palGfx.lineBetween(0, 126, GAME_WIDTH, 126);
+      if (this.textures.exists('bg_ep4_trono_arquiteto')) {
+        const bg = addO(
+          this.add.image(centerX(), GAME_HEIGHT / 2, 'bg_ep4_trono_arquiteto')
+            .setDisplaySize(GAME_WIDTH + 16, GAME_HEIGHT + 10)
+            .setTint(0xb496d8)
+            .setAlpha(0.72),
+          10901
+        );
+        this.tweens.add({ targets: bg, scaleX: bg.scaleX * 1.04, scaleY: bg.scaleY * 1.04, duration: 9500, yoyo: true, repeat: -1 });
+      }
+      addO(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x070410, 0.38).setOrigin(0, 0), 10902);
 
       addO(UIBuilder.createText(this, centerX(), 26, 'PALÁCIO DE SANTINA — A SENTENÇA DO DESCARTE', {
         color: PALETTE.BRIGHT_RED, originX: 0.5, depth: 10912,
       }), 10912);
-      const arqHalo = addO(this.add.circle(centerX(), 88, 34, PALETTE.NEON_VIOLET, 0.24), 10906);
+      const arqHalo = addO(this.add.circle(centerX(), 88, 36, PALETTE.NEON_VIOLET, 0.24), 10906);
       this.tweens.add({ targets: arqHalo, scale: 1.25, alpha: 0.1, yoyo: true, repeat: -1, duration: 720 });
       const mvKey = this.textures.exists('ep3_boss_mv_traidor') ? 'ep3_boss_mv_traidor' : 'hero_mv';
-      addO(this.add.sprite(centerX() - 78, 112, mvKey, 0).setScale(1.8), 10910);
-      addO(this.add.sprite(centerX(), 88, 'arquiteto_vision', 0).setScale(1.85).setAlpha(0.92), 10908);
-      const medAura = addO(this.add.circle(centerX() + 78, 112, 24, 0xd946ef, 0.25), 10907);
+      addO(this.add.ellipse(centerX() - 78, 138, 36, 9, 0x000000, 0.45), 10909);
+      addO(this.add.sprite(centerX() - 78, 110, mvKey, 0).setScale(2.0), 10910);
+      addO(this.add.sprite(centerX(), 86, 'arquiteto_vision', 0).setScale(2.0).setAlpha(0.94), 10908);
+      const medAura = addO(this.add.circle(centerX() + 78, 110, 26, 0xd946ef, 0.25), 10907);
       this.tweens.add({ targets: medAura, scale: 1.22, alpha: 0.1, yoyo: true, repeat: -1, duration: 540 });
-      addO(this.add.sprite(centerX() + 78, 112, 'boss_medeiros', 0).setScale(1.5).setTint(0xd946ef), 10910);
+      addO(this.add.ellipse(centerX() + 78, 138, 36, 9, 0x000000, 0.45), 10909);
+      addO(this.add.sprite(centerX() + 78, 110, 'boss_medeiros', 0).setScale(1.5).setTint(0xd946ef), 10910);
       await this.playScript(EP4_CENA04_SENTENCA_DESCARTE);
     } finally {
       objs.forEach((o) => { this.tweens?.killTweensOf?.(o); o?.destroy?.(); });
@@ -631,7 +658,7 @@ export class Ep4SantinaScene extends Phaser.Scene {
       mvSpr.setScale(1.5);
 
       this.ep4.medeiros_killed_by_mv = true;
-      AudioSystem.playMusic(this, 'mystery');
+      AudioSystem.playMusic(this, 'ep4_palacio_trono');
       await this.playScript(EP4_CENA08_EXECUCAO_MEDEIROS);
       this.ep4.mv_lord_ambition_revealed = true;
       await this.playScript(EP4_CENA09_SENHOR_MULTIVERSO);
@@ -716,6 +743,7 @@ export class Ep4SantinaScene extends Phaser.Scene {
   }
 
   async startTronoBossFight() {
+    this.inCutscene = true;
     const lb = CutsceneSystem.createLetterbox(this);
     try {
       await this.playScript(EP4_CENA12_SALA_TRONO);
@@ -724,6 +752,7 @@ export class Ep4SantinaScene extends Phaser.Scene {
       await this.watcher.triggerWatcher('ep4_trono_arquiteto');
     } finally {
       await lb.close();
+      this.inCutscene = false;
     }
     this.spawnVariantAlliesVisual();
     AudioSystem.setMusicRate(this, 1.0);
@@ -1004,6 +1033,28 @@ export class Ep4SantinaScene extends Phaser.Scene {
     }
     const dtSec = delta / 1000;
     this.multiverseCam?.update(time, delta);
+    this.atmosphere?.update(time, delta);
+    if (this.objectiveCompass && this.currentMapId) {
+      const e4 = this.ep4 || {};
+      let targetMapId = null;
+      let targetLabel = '';
+      let localTarget = null;
+      if (!e4.cena01_02PortoesDone) { targetMapId = 'ep4_portoes_santina'; targetLabel = 'PORTOES'; }
+      else if (!e4.centralBloqueioDone) { targetMapId = 'ep4_distrito_central'; targetLabel = 'BLOQUEIO'; localTarget = { x: 192, y: 92 }; }
+      else if (!e4.reatoresLesteDone) { targetMapId = 'ep4_ala_leste'; targetLabel = 'REATORES'; }
+      else if (!e4.cena07_10CatacumbasMvDone) { targetMapId = 'ep4_catacumbas_santina'; targetLabel = 'CATACUMBAS'; }
+      else if (!e4.cena11PalacioEscadariaDone) { targetMapId = 'ep4_palacio_escadaria'; targetLabel = 'PALACIO'; }
+      else if (!e4.cena12_20TronoFinalDone) { targetMapId = 'ep4_trono_arquiteto'; targetLabel = 'TRONO'; localTarget = { x: 192, y: 66 }; }
+      this.objectiveCompass.update(delta, {
+        hidden: Boolean(this.inBattle || this.inCutscene || this.isPaused || this.watcher?.isBusy?.() || this.endOverlayObjects.length > 0),
+        maps: EP4_SANTINA_MAPS,
+        currentMapId: this.currentMapId,
+        entrances: this.entrances || [],
+        targetMapId,
+        targetLabel,
+        localTarget,
+      });
+    }
 
     this.particles.forEach((p) => {
       p.x += p._vx * dtSec;

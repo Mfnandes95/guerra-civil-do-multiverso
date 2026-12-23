@@ -1,12 +1,14 @@
 /**
- * ep3CanionMaps.js — Os 7 Mapas Verticais Oficiais do EPISÓDIO 3: CÂNION DAS TEIAS (v2.0).
+ * ep3CanionMaps.js — Os 9 Mapas Verticais Oficiais do EPISÓDIO 3: CÂNION DAS TEIAS (v2.1 HD).
  * 1. ep3c_mirante_teias      — Mirante das Teias (Abertura + Lipe [7] Jogável + Treino Convicção)
  * 2. ep3c_viaduto_suspenso   — Viaduto Suspenso (Stealth + Sentinela de Teias + 3 Folhas Cinzentas)
  * 3. ep3c_fenda_refugio      — Fenda do Refúgio (Hub + Boleto [8] + 7ª Ponta + Gato Siamês + Fogueira)
  * 4. ep3c_pilar_norte        — Pilar Norte: Torre de Sinal (Marya & Acerola vs. Marya-Energia)
  * 5. ep3c_pilar_oeste        — Pilar Oeste: Ponte Quebrada (Jason & Lipe vs. Jason-Holo & Acerola-Manopla)
  * 6. ep3c_pilar_leste        — Pilar Leste: Tribunal Suspenso (Andrey & Alves vs. Andrey-Livro & Alves-Espada)
- * 7. ep3c_pinaculo_teias     — Pináculo das Teias (Subida + Coroa 7 Pontas + Chefe Final: Mv & Queda das Máscaras)
+ * 7. ep3c_praca_vanguarda    — Praça do Fio Central (Cerco de Hordas da Vanguarda — 3 Ondas)
+ * 8. ep3c_rampa_pinaculo     — Rampa Vertical do Pináculo (Subida sob fogo — 2 Ondas Pesadas)
+ * 9. ep3c_pinaculo_teias     — Pináculo das Teias (Subida + Coroa 7 Pontas + Chefe Final: Mv & Queda das Máscaras)
  */
 
 export const TILE_SIZE_EP3C = 16;
@@ -45,11 +47,14 @@ export const EP3_CANION_MAPS = {
     title: 'Mirante das Teias',
     theme: 'mirante',
     grid: makeRectGrid(24, 14, { top: [10, 13] }),
+    obstacles: [
+      { x: 34, y: 54, w: 20, h: 38 }, // Caixotes de suprimentos (mantém interactable 64,74 acessível)
+    ],
     entrances: [
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep3c_viaduto_suspenso', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ VIADUTO SUSPENSO' },
+      { x: 192, y: 38, text: '^ VIADUTO SUSPENSO' },
     ],
     interactables: [
       {
@@ -88,13 +93,19 @@ export const EP3_CANION_MAPS = {
     title: 'Viaduto Suspenso',
     theme: 'viaduto',
     grid: makeRectGrid(24, 14, { top: [10, 13], bottom: [10, 13] }),
+    obstacles: [
+      { x: 38, y: 42, w: 28, h: 14 },  // Carro abandonado NO (mantém folha f3 em 76,54 livre)
+      { x: 314, y: 152, w: 30, h: 14 }, // Carro abandonado SE
+      { x: 116, y: 56, w: 28, h: 7 },  // Barreira New Jersey NO
+      { x: 236, y: 142, w: 32, h: 7 }, // Barreira New Jersey SE
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep3c_mirante_teias', targetX: 192, targetY: 38, targetFacing: 'down' },
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep3c_fenda_refugio', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ FENDA DO REFÚGIO (HUB)' },
-      { x: 192, y: 196, text: 'v MIRANTE DAS TEIAS' },
+      { x: 192, y: 38, text: '^ FENDA DO REFÚGIO (HUB)' },
+      { x: 192, y: 194, text: 'v MIRANTE DAS TEIAS' },
     ],
     interactables: [
       { id: 'folha_cinzenta_1', type: 'side2_folha', folhaId: 'f1', x: 58, y: 148, frame: 5, prompt: '[E] Folha Cinzenta (1/3)' },
@@ -111,6 +122,10 @@ export const EP3_CANION_MAPS = {
     title: 'Fenda do Refúgio (Hub)',
     theme: 'refugio',
     grid: makeRectGrid(24, 14, { top: [10, 13], bottom: [10, 13], left: [5, 8], right: [5, 8] }),
+    obstacles: [
+      { x: 28, y: 28, w: 74, h: 38 },  // Tenda / lona de descanso NO
+      { x: 184, y: 116, w: 16, h: 12 }, // Pedras centrais da fogueira (interação livre em 360°)
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep3c_viaduto_suspenso', targetX: 192, targetY: 38, targetFacing: 'down' },
       { x: 0, y: 80, w: 20, h: 64, dir: 'left', targetMap: 'ep3c_pilar_oeste', targetX: 344, targetY: 112, targetFacing: 'left' },
@@ -118,10 +133,10 @@ export const EP3_CANION_MAPS = {
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep3c_pilar_norte', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ PILAR NORTE / PINÁCULO' },
+      { x: 192, y: 38, text: '^ PILAR NORTE / PINÁCULO' },
       { x: 78, y: 108, text: '< PILAR OESTE' },
       { x: 306, y: 108, text: 'PILAR LESTE >' },
-      { x: 192, y: 196, text: 'v VIADUTO SUSPENSO' },
+      { x: 192, y: 194, text: 'v VIADUTO SUSPENSO' },
     ],
     interactables: [
       { id: 'refugio_boleto', type: 'refugio_boleto', x: 146, y: 112, frame: 0, prompt: '[E] Falar com Boleto & Gato Siamês' },
@@ -138,11 +153,16 @@ export const EP3_CANION_MAPS = {
     title: 'Pilar Norte — Torre de Sinal',
     theme: 'pilar_norte',
     grid: makeRectGrid(24, 14, { bottom: [10, 13] }),
+    obstacles: [
+      { x: 28, y: 28, w: 24, h: 34 },  // Rack de servidor NO
+      { x: 28, y: 152, w: 24, h: 34 }, // Rack de servidor SO
+      { x: 332, y: 152, w: 24, h: 34 }, // Rack de servidor SE
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep3c_fenda_refugio', targetX: 192, targetY: 42, targetFacing: 'down' },
     ],
     signs: [
-      { x: 192, y: 196, text: 'v FENDA DO REFÚGIO' },
+      { x: 192, y: 194, text: 'v FENDA DO REFÚGIO' },
     ],
     interactables: [
       { id: 'side3_transmissor_br364', type: 'side3_transmissor_br364', x: 320, y: 62, frame: 6, prompt: '[E] Desligar Transmissor Pirata (Eco da BR-364)' },
@@ -157,6 +177,10 @@ export const EP3_CANION_MAPS = {
     title: 'Pilar Oeste — Ponte Quebrada',
     theme: 'pilar_oeste',
     grid: makeRectGrid(24, 14, { right: [5, 8] }),
+    obstacles: [
+      { x: 24, y: 168, w: 46, h: 12 }, // Viga metálica caída SO
+      { x: 302, y: 34, w: 42, h: 12 }, // Bloco de concreto quebrado NE
+    ],
     entrances: [
       { x: 364, y: 80, w: 20, h: 64, dir: 'right', targetMap: 'ep3c_fenda_refugio', targetX: 42, targetY: 112, targetFacing: 'right' },
     ],
@@ -176,6 +200,15 @@ export const EP3_CANION_MAPS = {
     title: 'Pilar Leste — Tribunal Suspenso',
     theme: 'pilar_leste',
     grid: makeRectGrid(24, 14, { left: [5, 8] }),
+    obstacles: [
+      { x: 136, y: 22, w: 112, h: 22 }, // Estrado do Juiz ao norte
+      { x: 48, y: 36, w: 16, h: 16 },   // Coluna clássica NO
+      { x: 320, y: 36, w: 16, h: 16 },  // Coluna clássica NE
+      { x: 48, y: 168, w: 16, h: 16 },  // Coluna clássica SO
+      { x: 320, y: 168, w: 16, h: 16 }, // Coluna clássica SE
+      { x: 92, y: 140, w: 42, h: 9 },   // Banco esquerdo
+      { x: 250, y: 148, w: 42, h: 9 },  // Banco direito
+    ],
     entrances: [
       { x: 0, y: 80, w: 20, h: 64, dir: 'left', targetMap: 'ep3c_fenda_refugio', targetX: 340, targetY: 112, targetFacing: 'left' },
     ],
@@ -193,15 +226,21 @@ export const EP3_CANION_MAPS = {
   ep3c_praca_vanguarda: {
     id: 'ep3c_praca_vanguarda',
     title: 'Praça do Fio Central — Hordas',
-    theme: 'viaduto',
+    theme: 'praca_vanguarda',
     grid: makeRectGrid(24, 14, { top: [10, 13], bottom: [10, 13] }),
+    obstacles: [
+      { x: 52, y: 56, w: 36, h: 12 },  // Barricada metálica NO
+      { x: 296, y: 56, w: 36, h: 12 }, // Barricada metálica NE
+      { x: 52, y: 152, w: 36, h: 12 }, // Barricada metálica SO
+      { x: 296, y: 152, w: 36, h: 12 }, // Barricada metálica SE
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep3c_fenda_refugio', targetX: 246, targetY: 86, targetFacing: 'down' },
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep3c_rampa_pinaculo', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ RAMPA DO PINÁCULO' },
-      { x: 192, y: 196, text: 'v FENDA DO REFÚGIO' },
+      { x: 192, y: 38, text: '^ RAMPA DO PINÁCULO' },
+      { x: 192, y: 194, text: 'v FENDA DO REFÚGIO' },
     ],
     interactables: [
       { id: 'lore_praca_vanguarda', type: 'lore', x: 64, y: 112, frame: 7, prompt: '[E] Destroços da Vanguarda', text: 'Mv enviou pelotões inteiros de bots para atrasar a chegada ao Farol.' },
@@ -214,15 +253,21 @@ export const EP3_CANION_MAPS = {
   ep3c_rampa_pinaculo: {
     id: 'ep3c_rampa_pinaculo',
     title: 'Rampa Vertical do Pináculo',
-    theme: 'pinaculo',
+    theme: 'rampa_pinaculo',
     grid: makeRectGrid(24, 14, { top: [10, 13], bottom: [10, 13] }),
+    obstacles: [
+      { x: 46, y: 62, w: 18, h: 18 },  // Pilar de energia NO
+      { x: 320, y: 62, w: 18, h: 18 }, // Pilar de energia NE
+      { x: 46, y: 140, w: 18, h: 18 }, // Pilar de energia SO
+      { x: 320, y: 140, w: 18, h: 18 }, // Pilar de energia SE
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep3c_praca_vanguarda', targetX: 192, targetY: 38, targetFacing: 'down' },
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep3c_pinaculo_teias', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ PINÁCULO DAS TEIAS (CHEFE)' },
-      { x: 192, y: 196, text: 'v PRAÇA DO FIO CENTRAL' },
+      { x: 192, y: 38, text: '^ PINÁCULO DAS TEIAS (CHEFE)' },
+      { x: 192, y: 194, text: 'v PRAÇA DO FIO CENTRAL' },
     ],
     interactables: [],
   },
@@ -235,11 +280,18 @@ export const EP3_CANION_MAPS = {
     title: 'Pináculo das Teias — Farol da Purga',
     theme: 'pinaculo',
     grid: makeRectGrid(24, 14, { bottom: [10, 13] }),
+    obstacles: [
+      // Limita os 4 cantos fora da elipse da arena circular para ninguém andar no abismo vazio
+      { x: 16, y: 16, w: 32, h: 28 },
+      { x: 336, y: 16, w: 32, h: 28 },
+      { x: 16, y: 178, w: 34, h: 30 },
+      { x: 334, y: 178, w: 34, h: 30 },
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep3c_rampa_pinaculo', targetX: 192, targetY: 38, targetFacing: 'down' },
     ],
     signs: [
-      { x: 192, y: 196, text: 'v RAMPA DO PINÁCULO' },
+      { x: 192, y: 194, text: 'v RAMPA DO PINÁCULO' },
     ],
     interactables: [
       { id: 'farol_purga_trigger', type: 'farol_purga_trigger', x: 192, y: 58, frame: 5, prompt: '[E] Avançar até o Farol da Purga (Batalha Final!)' },

@@ -43,11 +43,17 @@ export const EP4_SANTINA_MAPS = {
     title: 'Portões de Ferro — Santina',
     theme: 'portoes',
     grid: makeRectGrid(24, 14, { top: [10, 13] }),
+    obstacles: [
+      { x: 16, y: 16, w: 68, h: 78 },   // Muralha oeste + estandarte imperial
+      { x: 300, y: 16, w: 68, h: 78 },  // Muralha leste
+      { x: 16, y: 172, w: 64, h: 36 },  // Barricadas e caixotes SO
+      { x: 304, y: 172, w: 64, h: 36 }, // Arame farpado e barricada SE
+    ],
     entrances: [
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep4_distrito_central', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ DISTRITO CENTRAL DE SANTINA' },
+      { x: 192, y: 38, text: '^ DISTRITO CENTRAL DE SANTINA' },
     ],
     interactables: [
       { id: 'lore_portoes', type: 'lore', x: 72, y: 120, frame: 7, prompt: '[E] Estandarte Imperial', text: 'Símbolo da Coroa de 6 Pontas gravado em aço negro.' },
@@ -60,13 +66,20 @@ export const EP4_SANTINA_MAPS = {
     title: 'Distrito Central — Cidade Dividida',
     theme: 'distrito',
     grid: makeRectGrid(24, 14, { bottom: [10, 13], right: [5, 8], top: [10, 13] }),
+    obstacles: [
+      { x: 178, y: 94, w: 28, h: 32 },  // Torre Central de Bloqueio (interactable 192,92 livre ao norte)
+      { x: 16, y: 16, w: 60, h: 64 },   // Muro blindado NO
+      { x: 16, y: 146, w: 60, h: 62 },  // Muro blindado SO
+      { x: 316, y: 16, w: 52, h: 58 },  // Prédios em ruínas NE
+      { x: 316, y: 150, w: 52, h: 58 }, // Prédios em ruínas SE
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep4_portoes_santina', targetX: 192, targetY: 38, targetFacing: 'down' },
       { x: 364, y: 80, w: 20, h: 64, dir: 'right', targetMap: 'ep4_ala_leste', targetX: 40, targetY: 112, targetFacing: 'right' },
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep4_ponte_catacumbas', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ PONTE DAS CATACUMBAS' },
+      { x: 192, y: 38, text: '^ PONTE DAS CATACUMBAS' },
       { x: 300, y: 108, text: 'REATORES LESTE >' },
       { x: 192, y: 196, text: 'v PORTÕES DE SANTINA' },
     ],
@@ -81,6 +94,13 @@ export const EP4_SANTINA_MAPS = {
     title: 'Reatores da Ala Leste',
     theme: 'reatores',
     grid: makeRectGrid(24, 14, { left: [5, 8] }),
+    obstacles: [
+      { x: 96, y: 46, w: 22, h: 32 },   // Reator de Dobra 1 (NO)
+      { x: 298, y: 46, w: 26, h: 32 },  // Reator de Dobra 2 (NE)
+      { x: 298, y: 152, w: 26, h: 32 }, // Reator de Dobra 3 (SE)
+      { x: 16, y: 16, w: 42, h: 52 },   // Tubulação NO
+      { x: 16, y: 156, w: 42, h: 52 },  // Painéis SO
+    ],
     entrances: [
       { x: 0, y: 80, w: 20, h: 64, dir: 'left', targetMap: 'ep4_distrito_central', targetX: 340, targetY: 112, targetFacing: 'left' },
     ],
@@ -100,12 +120,16 @@ export const EP4_SANTINA_MAPS = {
     title: 'Ponte das Catacumbas',
     theme: 'ponte',
     grid: makeRectGrid(24, 14, { bottom: [10, 13], top: [10, 13] }),
+    obstacles: [
+      { x: 16, y: 16, w: 78, h: 192 },  // Abismo e parapeito oeste da ponte
+      { x: 290, y: 16, w: 78, h: 192 }, // Abismo e parapeito leste da ponte
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep4_distrito_central', targetX: 192, targetY: 38, targetFacing: 'down' },
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep4_catacumbas_santina', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ DESCER ÀS CATACUMBAS' },
+      { x: 192, y: 38, text: '^ DESCER ÀS CATACUMBAS' },
       { x: 192, y: 196, text: 'v DISTRITO CENTRAL' },
     ],
     interactables: [],
@@ -117,12 +141,18 @@ export const EP4_SANTINA_MAPS = {
     title: 'Catacumbas de Santina',
     theme: 'catacumbas',
     grid: makeRectGrid(24, 14, { bottom: [10, 13], top: [10, 13] }),
+    obstacles: [
+      { x: 16, y: 16, w: 130, h: 42 },  // Parede e tumbas NO
+      { x: 238, y: 16, w: 130, h: 42 }, // Parede e tumbas NE
+      { x: 24, y: 166, w: 28, h: 32 },  // Caixotes de suprimentos SO (mantém 56,168 livre)
+      { x: 326, y: 174, w: 40, h: 32 }, // Escombros e fornalha SE
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep4_ponte_catacumbas', targetX: 192, targetY: 38, targetFacing: 'down' },
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep4_palacio_escadaria', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ ESCADARIA DO PALÁCIO' },
+      { x: 192, y: 38, text: '^ ESCADARIA DO PALÁCIO' },
       { x: 192, y: 196, text: 'v PONTE DAS CATACUMBAS' },
     ],
     interactables: [
@@ -136,12 +166,18 @@ export const EP4_SANTINA_MAPS = {
     title: 'Escadaria do Palácio Imperial',
     theme: 'palacio',
     grid: makeRectGrid(24, 14, { bottom: [10, 13], top: [10, 13] }),
+    obstacles: [
+      { x: 16, y: 16, w: 62, h: 44 },   // Colunas e muralha NO
+      { x: 306, y: 16, w: 62, h: 44 },  // Colunas e muralha NE
+      { x: 16, y: 162, w: 58, h: 46 },  // Balaustrada/barricada SO
+      { x: 310, y: 162, w: 58, h: 46 }, // Balaustrada/barricada SE
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep4_catacumbas_santina', targetX: 192, targetY: 38, targetFacing: 'down' },
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep4_trono_arquiteto', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ SALA DO TRONO (CHEFE FINAL)' },
+      { x: 192, y: 38, text: '^ SALA DO TRONO (CHEFE FINAL)' },
       { x: 192, y: 196, text: 'v CATACUMBAS DE SANTINA' },
     ],
     interactables: [],
@@ -153,6 +189,11 @@ export const EP4_SANTINA_MAPS = {
     title: 'Sala do Trono — Santina',
     theme: 'trono',
     grid: makeRectGrid(24, 14, { bottom: [10, 13] }),
+    obstacles: [
+      { x: 16, y: 16, w: 352, h: 34 },  // Vitrais cósmicos e fundo do Trono
+      { x: 16, y: 120, w: 42, h: 88 },  // Balaustrada e colunas SO
+      { x: 326, y: 120, w: 42, h: 88 }, // Balaustrada e colunas SE
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep4_palacio_escadaria', targetX: 192, targetY: 38, targetFacing: 'down' },
     ],

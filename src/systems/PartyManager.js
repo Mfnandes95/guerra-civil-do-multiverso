@@ -17,6 +17,7 @@ import { BaseCharacter } from '../entities/BaseCharacter.js';
 import { Ep1SpriteGenerator, EP1_PORTRAITS } from './Ep1SpriteGenerator.js';
 
 export const JASON_HOLO_VISUAL_PALETTE = {
+  isHolo: true,
   skin: '#bae6fd',
   skinHi: '#e0f2fe',
   skinShade: '#7dd3fc',

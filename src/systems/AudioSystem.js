@@ -54,6 +54,11 @@ const OGG_THEME_ROUTES = Object.freeze({
   ep3_renascimento: { trackKey: TRACK_KEYS.EP3_RENASCIMENTO_JASON, fadeMs: 1100, isCombat: false },
   ep3_ponte: { trackKey: TRACK_KEYS.EP3_PONTE_CANION, fadeMs: 450, isCombat: true },
   ep3_canion: { trackKey: TRACK_KEYS.EP3_CANION_TEIAS, fadeMs: 1300, isCombat: false },
+  ep3c_fogueira: { trackKey: TRACK_KEYS.EP3C_FENDA_FOGUEIRA, fadeMs: 1200, isCombat: false },
+  ep3c_pilares: { trackKey: TRACK_KEYS.EP3C_PILARES_MEDO, fadeMs: 650, isCombat: false },
+  ep3c_boss_mv: { trackKey: TRACK_KEYS.EP3C_BOSS_MV_CANION, fadeMs: 420, isCombat: true },
+  ep4_palacio_trono: { trackKey: TRACK_KEYS.EP4_PALACIO_TRONO, fadeMs: 1200, isCombat: false },
+  ep5_ipe_amarelo: { trackKey: TRACK_KEYS.EP5_IPE_AMARELO_CLIMAX, fadeMs: 1300, isCombat: false },
 
   // Episódio 4 — A Guerra Civil em Santina (v2.0)
   ep4_santina: { trackKey: TRACK_KEYS.EP4_SANTINA_GUERRA, fadeMs: 1100, isCombat: false },
@@ -112,6 +117,11 @@ const OGG_THEME_ROUTES = Object.freeze({
   [TRACK_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO]: { trackKey: TRACK_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO, fadeMs: 450, isCombat: true },
   [TRACK_KEYS.EP5_DUELO_FINAL_DZ_MV]: { trackKey: TRACK_KEYS.EP5_DUELO_FINAL_DZ_MV, fadeMs: 500, isCombat: true },
   [TRACK_KEYS.EP5_GRAND_FINALE_EPILOGO]: { trackKey: TRACK_KEYS.EP5_GRAND_FINALE_EPILOGO, fadeMs: 1500, isCombat: false },
+  [TRACK_KEYS.EP3C_FENDA_FOGUEIRA]: { trackKey: TRACK_KEYS.EP3C_FENDA_FOGUEIRA, fadeMs: 1200, isCombat: false },
+  [TRACK_KEYS.EP3C_PILARES_MEDO]: { trackKey: TRACK_KEYS.EP3C_PILARES_MEDO, fadeMs: 650, isCombat: false },
+  [TRACK_KEYS.EP3C_BOSS_MV_CANION]: { trackKey: TRACK_KEYS.EP3C_BOSS_MV_CANION, fadeMs: 420, isCombat: true },
+  [TRACK_KEYS.EP4_PALACIO_TRONO]: { trackKey: TRACK_KEYS.EP4_PALACIO_TRONO, fadeMs: 1200, isCombat: false },
+  [TRACK_KEYS.EP5_IPE_AMARELO_CLIMAX]: { trackKey: TRACK_KEYS.EP5_IPE_AMARELO_CLIMAX, fadeMs: 1300, isCombat: false },
 });
 
 const THEMES = {

@@ -65,6 +65,8 @@ import {
 } from '../entities/Ep3CanionEnemies.js';
 import { AranhaversoRenderer } from '../systems/AranhaversoRenderer.js';
 import { Ep3CanionRenderer } from '../systems/Ep3CanionRenderer.js';
+import { AtmosphereSystem } from '../systems/AtmosphereSystem.js';
+import { ObjectiveCompass } from '../systems/ObjectiveCompass.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { AUDIO_EVENTS } from '../systems/MultiverseAudioManager.js';
 import { preloadEpisode3Background } from '../systems/Ep3FleetAudioHooks.js';
@@ -152,6 +154,8 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
 
     this.setupKeys();
     this.createHud();
+    this.atmosphere = new AtmosphereSystem(this);
+    this.objectiveCompass = new ObjectiveCompass(this);
     this.watcher.createPersistentWatcherWidget(() => {
       if (!this.inCutscene && !this.isPaused) {
         UIBuilder.showToast(this, `O Vigia: ${this.worldState.getObjectiveSummary()}`, 0xdbeeff, 54);
@@ -210,7 +214,7 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
     this.hudLine = this.add.rectangle(0, 24, GAME_WIDTH, 1, 0x38bdf8, 0.65)
       .setOrigin(0, 0).setScrollFactor(0).setDepth(d);
     this.hudPortrait = this.add.sprite(12, 12, 'portraits_ep1', 0)
-      .setScale(0.62).setScrollFactor(0).setDepth(d + 2);
+      .setDisplaySize(20, 20).setScrollFactor(0).setDepth(d + 2);
     this.hudHpTxt = UIBuilder.createText(this, 90, 5, '175', { color: PALETTE.WHITE, depth: d + 2 });
     this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
     this.areaTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 2, 'Cânion das Teias', {
@@ -312,8 +316,53 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
     this.time.delayedCall(340, finish);
   }
 
+  resolveCanionTrack(mapId) {
+    if (mapId === 'ep3c_fenda_refugio') return 'ep3c_fogueira';
+    if (mapId === 'ep3c_pilar_norte' || mapId === 'ep3c_pilar_oeste' || mapId === 'ep3c_pilar_leste') return 'ep3c_pilares';
+    if (mapId === 'ep3c_praca_vanguarda' || mapId === 'ep3c_rampa_pinaculo') return 'ep3_ponte';
+    if (mapId === 'ep3c_pinaculo_teias') return 'ep3_fronteira';
+    return 'ep3_canion';
+  }
+
   decorateCanionMap(mapId, w, h) {
     Ep3CanionRenderer.renderCanionMap(this, mapId, w, h);
+  }
+
+  configureCanionAtmosphere(mapId) {
+    if (!this.atmosphere) return;
+    let preset = 'noite';
+    const lights = [];
+    if (mapId === 'ep3c_fenda_refugio') {
+      preset = 'entardecer';
+      lights.push({ x: 192, y: 122, radius: 72, color: 'rgba(255,168,72,0.42)' });
+      lights.push({ x: 246, y: 66, radius: 42, color: 'rgba(168,85,247,0.28)' });
+    } else if (mapId === 'ep3c_pilar_norte') {
+      preset = 'noite';
+      lights.push({ x: 192, y: 78, radius: 64, color: this.ep3c.pilarNorteDone ? 'rgba(52,211,153,0.34)' : 'rgba(56,189,248,0.38)' });
+    } else if (mapId === 'ep3c_pilar_oeste') {
+      preset = 'noite';
+      lights.push({ x: 192, y: 112, radius: 74, color: 'rgba(56,189,248,0.28)' });
+      lights.push({ x: 192, y: 78, radius: 56, color: this.ep3c.pilarOesteDone ? 'rgba(52,211,153,0.34)' : 'rgba(168,85,247,0.38)' });
+    } else if (mapId === 'ep3c_pilar_leste') {
+      preset = 'entardecer';
+      lights.push({ x: 192, y: 78, radius: 64, color: this.ep3c.pilarLesteDone ? 'rgba(52,211,153,0.34)' : 'rgba(251,191,36,0.36)' });
+    } else if (mapId === 'ep3c_praca_vanguarda' || mapId === 'ep3c_rampa_pinaculo' || mapId === 'ep3c_pinaculo_teias') {
+      preset = 'caos_sombrio';
+      if (mapId === 'ep3c_pinaculo_teias') {
+        lights.push({ x: 192, y: 58, radius: 78, color: this.ep3c.cena14_21FinalDone ? 'rgba(251,191,36,0.36)' : 'rgba(255,51,85,0.42)' });
+      }
+    } else if (mapId === 'ep3c_mirante_teias') {
+      lights.push({ x: 324, y: 86, radius: 48, color: 'rgba(56,189,248,0.32)' });
+    }
+    this.atmosphere.configure({
+      preset,
+      worldW: this.worldW,
+      worldH: this.worldH,
+      lights,
+      enableLeaves: false,
+      enableDust: true,
+      enableClouds: true,
+    });
   }
 
   loadMap(mapId, spawnX, spawnY, facing = 'down') {
@@ -348,8 +397,17 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
       }
     }
 
+    // Colisões dos obstáculos internos do cenário (carros, fogueira, servidores, colunas, barricadas)
+    (def.obstacles || []).forEach((ob) => {
+      const box = this.add.rectangle(ob.x + ob.w / 2, ob.y + ob.h / 2, ob.w, ob.h, 0x000000, 0);
+      this.physics.add.existing(box, true);
+      this.worldPhysics.groundWalls.add(box);
+      this.mapGroup.add(box);
+    });
+
     this.decorateCanionMap(mapId, this.worldW, this.worldH);
-    AudioSystem.playMusic(this, mapId === 'ep3c_fenda_refugio' ? 'ep3_canion' : mapId === 'ep3c_pinaculo_teias' ? 'ep3_fronteira' : 'ep3_canion');
+    this.configureCanionAtmosphere(mapId);
+    AudioSystem.playMusic(this, this.resolveCanionTrack(mapId));
 
     (def.signs || []).forEach((s) => {
       const txt = UIBuilder.createText(this, s.x, s.y, s.text, {
@@ -377,9 +435,10 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
       let spr;
       if (item.type === 'refugio_boleto') {
         spr = this.add.sprite(item.x, item.y, 'npc_boleto', 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(item.y));
-        // Pequeno gato siamês do Mv ao lado de Boleto!
-        const cat = this.add.rectangle(item.x - 16, item.y - 2, 8, 5, 0xe8dcc4, 1).setDepth(computeEntityDepth(item.y));
-        cat.setStrokeStyle(1, 0x3b2a1e, 1);
+        // Gato Siamês do Mv em pixel art 32-bit ao lado de Boleto!
+        const catKey = Ep3CanionRenderer.ensureSiameseCatTexture(this);
+        const cat = this.add.image(item.x - 16, item.y - 2, catKey).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(item.y));
+        this.tweens.add({ targets: cat, scaleY: 0.94, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.mapGroup.add(cat);
       } else {
         spr = this.add.sprite(item.x, item.y, 'props_objects', item.frame ?? 6)
@@ -570,7 +629,7 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
     this.inBattle = false;
     this.battleTag = null;
     this.events.emit(CAMERA_EVENTS.COMBAT_ENDED);
-    AudioSystem.playMusic(this, 'ep3_canion');
+    AudioSystem.playMusic(this, this.resolveCanionTrack(this.currentMapId));
 
     if (tag === 'cena02_mirante_batedores') {
       this.ep3c.cena01_02AberturaDone = true;
@@ -704,32 +763,40 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
     const objs = [];
     const addO = (o, d = 10905) => { objs.push(o.setScrollFactor(0).setDepth(d)); return o; };
     try {
-      AudioSystem.playMusic(this, 'mystery');
+      AudioSystem.playMusic(this, 'ep3c_pilares');
       addO(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x070412, 1).setOrigin(0, 0), 10900);
-      const gfx = addO(this.add.graphics(), 10902);
-      // Grade holográfica vermelha/roxa da Nave-Mãe
-      gfx.lineStyle(1, PALETTE.NEON_VIOLET, 0.32);
-      for (let x = 0; x <= GAME_WIDTH; x += 32) gfx.lineBetween(x, 22, centerX(), 132);
-      for (let y = 32; y <= 148; y += 20) gfx.lineBetween(0, y, GAME_WIDTH, y);
-      const aura = addO(this.add.circle(centerX(), 98, 36, PALETTE.NEON_VIOLET, 0.28), 10904);
+      if (this.textures.exists('bg_ep3c_pinaculo_teias')) {
+        const bg = addO(
+          this.add.image(centerX(), GAME_HEIGHT / 2, 'bg_ep3c_pinaculo_teias')
+            .setDisplaySize(GAME_WIDTH + 18, GAME_HEIGHT + 12)
+            .setTint(0x7c4dff)
+            .setAlpha(0.55),
+          10901
+        );
+        this.tweens.add({ targets: bg, scaleX: bg.scaleX * 1.04, scaleY: bg.scaleY * 1.04, duration: 9000, yoyo: true, repeat: -1 });
+      }
+      addO(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x05020e, 0.42).setOrigin(0, 0), 10902);
+      const aura = addO(this.add.circle(centerX(), 98, 38, PALETTE.NEON_VIOLET, 0.28), 10904);
       this.tweens.add({ targets: aura, scale: 1.32, alpha: 0.12, yoyo: true, repeat: -1, duration: 580 });
       addO(UIBuilder.createText(this, centerX(), 28, bannerTitle, {
         color: PALETTE.NEON_VIOLET, originX: 0.5, depth: 10912,
       }), 10912);
       const mvKey = this.textures.exists('ep3_boss_mv_traidor') ? 'ep3_boss_mv_traidor' : 'hero_mv';
-      addO(this.add.sprite(centerX(), 104, mvKey, 0).setScale(1.95), 10910);
+      addO(this.add.ellipse(centerX(), 134, 42, 10, 0x000000, 0.45), 10909);
+      addO(this.add.sprite(centerX(), 102, mvKey, 0).setScale(2.0), 10910);
       await this.playScript(lines);
     } finally {
       objs.forEach((o) => { this.tweens?.killTweensOf?.(o); o?.destroy?.(); });
       await lb.close();
       this.inCutscene = false;
+      AudioSystem.playMusic(this, this.resolveCanionTrack(this.currentMapId));
     }
   }
 
   async startFinalPinaculoBoss() {
     await this.playScript(EP3C_CENA14_BOSS_INTRO);
     await this.watcher.triggerWatcher('ep3c_pinaculo_final');
-    AudioSystem.playMusic(this, 'boss');
+    AudioSystem.playMusic(this, 'ep3c_boss_mv');
     this.spawnWave('cena14_boss_mv_final', [
       new Boss_Mv_Vanguarda(this, 192, 68),
       new Sentinela_Alta_Tensao(this, 108, 86, { maxHp: 280 }),
@@ -1125,6 +1192,34 @@ export class Ep3CanionTeiasScene extends Phaser.Scene {
     }
     const dtSec = delta / 1000;
     this.multiverseCam?.update(time, delta);
+    this.atmosphere?.update(time, delta);
+    if (this.objectiveCompass && this.currentMapId) {
+      const e3 = this.ep3c || {};
+      let targetMapId = null;
+      let targetLabel = '';
+      let localTarget = null;
+      if (!e3.cena01_02AberturaDone) { targetMapId = 'ep3c_mirante_teias'; targetLabel = 'MIRANTE'; }
+      else if (!e3.cena04SentinelaTeiasDone) { targetMapId = 'ep3c_viaduto_suspenso'; targetLabel = 'VIADUTO'; }
+      else if (!e3.cena05BoletoRefugioDone) { targetMapId = 'ep3c_fenda_refugio'; targetLabel = 'BOLETO'; localTarget = { x: 146, y: 112 }; }
+      else if (!e3.cena06FogueiraDone) { targetMapId = 'ep3c_fenda_refugio'; targetLabel = 'FOGUEIRA'; localTarget = { x: 192, y: 122 }; }
+      else if (!e3.pilarNorteDone) { targetMapId = 'ep3c_pilar_norte'; targetLabel = 'PILAR NORTE'; }
+      else if (!e3.pilarOesteDone) { targetMapId = 'ep3c_pilar_oeste'; targetLabel = 'PILAR OESTE'; }
+      else if (!e3.pilarLesteDone) { targetMapId = 'ep3c_pilar_leste'; targetLabel = 'PILAR LESTE'; }
+      else if (!e3.cena10_11ComandanteMvDone) { targetMapId = 'ep3c_fenda_refugio'; targetLabel = 'PORTAL'; localTarget = { x: 246, y: 66 }; }
+      else if (!e3.pracaVanguardaCleared) { targetMapId = 'ep3c_praca_vanguarda'; targetLabel = 'PRACA'; }
+      else if (!e3.rampaPinaculoCleared) { targetMapId = 'ep3c_rampa_pinaculo'; targetLabel = 'RAMPA'; }
+      else if (!e3.cena14_21FinalDone) { targetMapId = 'ep3c_pinaculo_teias'; targetLabel = 'FAROL / MV'; localTarget = { x: 192, y: 58 }; }
+
+      this.objectiveCompass.update(delta, {
+        hidden: Boolean(this.inBattle || this.inCutscene || this.isPaused || this.watcher?.isBusy?.() || this.endOverlayObjects.length > 0),
+        maps: EP3_CANION_MAPS,
+        currentMapId: this.currentMapId,
+        entrances: this.entrances || [],
+        targetMapId,
+        targetLabel,
+        localTarget,
+      });
+    }
 
     this.particles.forEach((p) => {
       p.x += p._vx * dtSec;

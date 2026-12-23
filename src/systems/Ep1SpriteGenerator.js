@@ -13,6 +13,10 @@
  *   9. Boleto (via PartyManager — Moletom Esportivo Verde & Poderes Elásticos)
  */
 
+import { Character32BitRenderer } from './Character32BitRenderer.js';
+import { Portrait32BitRenderer } from './Portrait32BitRenderer.js';
+import { Enemy32BitRenderer } from './Enemy32BitRenderer.js';
+
 export const EP1_PORTRAITS = {
   LIMA: 0,
   ACEROLA: 1,
@@ -36,21 +40,25 @@ const OUTLINE = '#151226';
 
 const CHAR_VISUAL_PALETTES = {
   hero_lima: {
-    skin: '#f5c7a3',
-    skinHi: '#ffe0c4',
-    skinShade: '#cf956c',
-    hair: '#2b1e19',
-    hairHi: '#523b31',
-    hairStyle: 'messy',
-    eyeColor: '#2563eb',
-    shirt: '#2e6bd1',
-    shirtHi: '#5995f5',
-    shirtShade: '#1a428a',
-    collar: '#e6f2ff',
+    isDragon: true,
+    skin: '#8894ab',
+    skinHi: '#b8c5dc',
+    skinShade: '#5b667d',
+    wingColor: '#66738c',
+    wingMembrane: '#581c87',
+    hair: '#66738c',
+    hairHi: '#9aa7bf',
+    hairStyle: 'dragon',
+    eyeColor: '#38bdf8',
+    shirt: '#9333ea',
+    shirtHi: '#d946ef',
+    shirtShade: '#581c87',
+    shirtStripes: true,
+    collar: '#e0f2fe',
     belt: '#1c243b',
     pants: '#28334d',
     pantsShade: '#192033',
-    shoes: '#222738',
+    shoes: '#1e2436',
     shoeTrim: '#5ce1e6',
     accent: '#5ce1e6',
     weaponType: 'graphite_sword',
@@ -330,10 +338,41 @@ export const Ep1SpriteGenerator = {
   ensureAll(scene) {
     this.ensurePortraits(scene);
     this.ensureParallaxTextures(scene);
+    Enemy32BitRenderer.ensureAll(scene);
+    const alreadyBuilt = Boolean(scene.registry?.get?.('ep1_char32_done'));
     Object.entries(CHAR_VISUAL_PALETTES).forEach(([key, cfg]) => {
-      this.ensureHeroSheet(scene, key, cfg);
-      this.ensureHeroAnimations(scene, key);
+      const rebuilt = !alreadyBuilt || !scene.textures.exists(key);
+      if (rebuilt) {
+        Character32BitRenderer.generateHeroSheet(scene, key, cfg);
+      }
+      this.ensureHeroAnimations(scene, key, rebuilt);
     });
+    if (!alreadyBuilt) {
+      // Remodela também o sprite inicial do jogador (`marcelo_lima`) e todos os NPCs (`npc_random`) para 32x48!
+      Character32BitRenderer.generateHeroSheet(scene, 'marcelo_lima', CHAR_VISUAL_PALETTES.hero_lima);
+      this.ensureHeroAnimations(scene, 'marcelo_lima', true);
+      Character32BitRenderer.generateRandomNpcSheet(scene, 'npc_random');
+      // Recria animações de npc_random apontando para o novo spritesheet 32x48
+      for (let v = 0; v < 4; v += 1) {
+        const base = v * 4;
+        [`npc_random_${v}_down`, `npc_random_${v}_side`].forEach((k) => {
+          if (scene.anims.exists(k)) scene.anims.remove(k);
+        });
+        scene.anims.create({
+          key: `npc_random_${v}_down`,
+          frames: scene.anims.generateFrameNumbers('npc_random', { start: base, end: base + 1 }),
+          frameRate: 4,
+          repeat: -1,
+        });
+        scene.anims.create({
+          key: `npc_random_${v}_side`,
+          frames: scene.anims.generateFrameNumbers('npc_random', { start: base + 2, end: base + 3 }),
+          frameRate: 6,
+          repeat: -1,
+        });
+      }
+      scene.registry?.set?.('ep1_char32_done', true);
+    }
   },
 
   /**
@@ -346,6 +385,11 @@ export const Ep1SpriteGenerator = {
    * Row 8 (64..67): ultimate, (68..69): hurt, (70..71): dead
    */
   ensureHeroSheet(scene, texKey, cfg) {
+    if (scene.textures.exists(texKey)) return;
+    Character32BitRenderer.generateHeroSheet(scene, texKey, cfg);
+  },
+
+  _legacyEnsureHeroSheet(scene, texKey, cfg) {
     if (scene.textures.exists(texKey)) return;
 
     const w = 256;
@@ -820,9 +864,12 @@ export const Ep1SpriteGenerator = {
     }
   },
 
-  ensureHeroAnimations(scene, sheetKey) {
+  ensureHeroAnimations(scene, sheetKey, force = false) {
     const anims = scene.anims;
     const create = (key, start, end, frameRate, repeat) => {
+      if (force && anims.exists(key)) {
+        anims.remove(key);
+      }
       if (!anims.exists(key)) {
         anims.create({
           key,
@@ -861,6 +908,13 @@ export const Ep1SpriteGenerator = {
    * Frames 12..15 adicionam Lipe (o Mago), Boleto (zelador), Dona Clarice e Medeiros.
    */
   ensurePortraits(scene) {
+    const key = 'portraits_ep1';
+    if (scene.textures.exists(key) && scene.registry?.get?.('portraits32_done')) return;
+    Portrait32BitRenderer.generate(scene, key);
+    scene.registry?.set?.('portraits32_done', true);
+  },
+
+  _legacyEnsurePortraits(scene) {
     const key = 'portraits_ep1';
     if (scene.textures.exists(key)) return;
 

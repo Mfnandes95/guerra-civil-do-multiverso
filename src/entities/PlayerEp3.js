@@ -246,6 +246,25 @@ export class PlayerEp3 {
     });
 
     this.spawnFloatingText(`-${dmg}`, PALETTE.BRIGHT_RED);
+
+    // Se o herói ativo chegar a 0 HP, cai e alterna automaticamente para o próximo aliado vivo (igual Ep. 1/2)
+    if (hero.hp <= 0 && !this.gauntletMode) {
+      const aliveIdx = this.party.members.findIndex(
+        (m, idx) => idx !== this.party.activeIndex && m.unlocked && m.hp > 0
+      );
+      if (aliveIdx >= 0) {
+        const fallenName = hero.shortName || hero.name;
+        this.switchHero(aliveIdx);
+        this.invulnerableUntil = now + 900;
+        UIBuilder.showToast(
+          this.scene,
+          `${fallenName} caiu! ${this.getActiveHero().shortName} entrou em campo!`,
+          PALETTE.ORANGE,
+          48
+        );
+      }
+    }
+
     this.scene.refreshHud?.();
     return true;
   }

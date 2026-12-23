@@ -78,8 +78,17 @@ export class BootScene extends Phaser.Scene {
 
     // Tilesets e camadas parallax
     this.load.image('bg_title_sesc', '../assets/tilesets/bg_title_resenhex.jpg');
-    this.load.image('bg_cutscene_intro', '../assets/tilesets/bg_cutscene_intro.jpg');
-    this.load.image('bg_cutscene_caderno', '../assets/tilesets/bg_cutscene_caderno.jpg');
+    // Cenários ilustrados 800px otimizados do Episódio 1 (~945 KB ao todo, mesmo padrão do Ep. 2)
+    this.load.image('bg_sesc_patio', '../assets/tilesets/bg_sesc_patio.jpg');
+    this.load.image('bg_sesc_norte_jardim', '../assets/tilesets/bg_sesc_norte_jardim.jpg');
+    this.load.image('bg_horta_sesc', '../assets/tilesets/bg_horta_sesc.jpg');
+    this.load.image('bg_capela_patio', '../assets/tilesets/bg_capela_patio.jpg');
+    this.load.image('bg_biblioteca_sesc', '../assets/tilesets/bg_biblioteca_sesc.jpg');
+    this.load.image('bg_quadra_sesc', '../assets/tilesets/bg_quadra_sesc.jpg');
+    this.load.image('bg_piscina_sesc', '../assets/tilesets/bg_piscina_sesc.jpg');
+    this.load.image('bg_sala_aula', '../assets/tilesets/bg_sala_aula.jpg');
+    this.load.image('bg_area_coberta', '../assets/tilesets/bg_area_coberta.jpg');
+    this.load.image('bg_corredores_bloco_a', '../assets/tilesets/bg_corredores_bloco_a.jpg');
     this.load.image('bg_mapa_sesc', '../assets/tilesets/bg_mapa_sesc.jpg');
 
     // Cenários dedicados do Episódio 2 (Acrelândia: Cinzas e Estática)
@@ -106,6 +115,47 @@ export class BootScene extends Phaser.Scene {
       ['bg_ep2_esgoto_mercado', 'ep2_esgoto_mercado.jpg'],
     ].forEach(([key, file]) => {
       this.load.image(key, `../assets/maps/ep2/${file}`);
+    });
+
+    // Cenários ilustrados 800x450 otimizados dos Episódios 3, 4 e 5
+    [
+      'ep3_fronteira_estrada',
+      'ep3_perimetro_bombardeio',
+      'ep3_porto_dimensional',
+      'ep3_canion_teias',
+      'ep3c_mirante_teias',
+      'ep3c_viaduto_suspenso',
+      'ep3c_fenda_refugio',
+      'ep3c_pilar_norte',
+      'ep3c_pilar_oeste',
+      'ep3c_pilar_leste',
+      'ep3c_praca_vanguarda',
+      'ep3c_rampa_pinaculo',
+      'ep3c_pinaculo_teias',
+    ].forEach((id) => {
+      this.load.image(`bg_${id}`, `../assets/maps/ep3/${id}.jpg`);
+    });
+
+    [
+      'ep4_portoes_santina',
+      'ep4_distrito_central',
+      'ep4_ala_leste',
+      'ep4_ponte_catacumbas',
+      'ep4_catacumbas_santina',
+      'ep4_palacio_escadaria',
+      'ep4_trono_arquiteto',
+    ].forEach((id) => {
+      this.load.image(`bg_${id}`, `../assets/maps/ep4/${id}.jpg`);
+    });
+
+    [
+      'ep5_sesc_catraca',
+      'ep5_sesc_quadra',
+      'ep5_sesc_biblioteca',
+      'ep5_sesc_patio_norte',
+      'ep5_sesc_patio_central',
+    ].forEach((id) => {
+      this.load.image(`bg_${id}`, `../assets/maps/ep5/${id}.jpg`);
     });
 
     this.load.image('bg_sky', '../assets/tilesets/bg_sky.png');
@@ -157,10 +207,10 @@ export class BootScene extends Phaser.Scene {
   create() {
     // Garante filtro NEAREST pixel-perfect em todas as texturas e pré-extruda os tilesets 16x16 (zero tile bleeding)
     enforcePixelArtFilters(this);
-    // Usa filtro LINEAR nos cenários ilustrados de alta resolução do Episódio 2 para evitar serrilhado no downscale
+    // Usa filtro LINEAR nos cenários ilustrados 800px dos Episódios 1 e 2 para evitar serrilhado no downscale
     if (typeof Phaser !== 'undefined' && Phaser.Textures?.FilterMode) {
       this.textures.getTextureKeys().forEach((key) => {
-        if (key.startsWith('bg_ep2_')) {
+        if (key.startsWith('bg_')) {
           this.textures.get(key)?.setFilter?.(Phaser.Textures.FilterMode.LINEAR);
         }
       });

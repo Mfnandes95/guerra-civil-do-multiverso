@@ -52,12 +52,16 @@ export const AUDIO_ASSET_KEYS = Object.freeze({
   EP3_RENASCIMENTO_JASON: 'wav_ep3_renascimento_jason',
   EP3_PONTE_CANION: 'wav_ep3_ponte_canion',
   EP3_CANION_TEIAS: 'wav_ep3_canion_teias',
+  EP3C_FENDA_FOGUEIRA: 'ogg_ep3c_fenda_fogueira',
+  EP3C_PILARES_MEDO: 'ogg_ep3c_pilares_medo',
+  EP3C_BOSS_MV_CANION: 'ogg_ep3c_boss_mv_canion',
   // Episódio 4 — A Guerra Civil em Santina (v2.0)
   EP4_SANTINA_GUERRA: 'wav_ep4_santina_guerra',
   EP4_CATACUMBAS_EXECUCAO: 'wav_ep4_catacumbas_execucao',
   EP4_BATALHA_COALIZAO: 'wav_ep4_batalha_coalizao',
   EP4_BOSS_MV_USURPADOR: 'wav_ep4_boss_mv_usurpador',
   EP4_BOSS_ARQUITETO_TRONO: 'wav_ep4_boss_arquiteto_trono',
+  EP4_PALACIO_TRONO: 'ogg_ep4_palacio_trono',
   // Episódio 5 — O Último Dia do Multiverso: O Grande Final (v3.0)
   EP5_SESC_CONVERGENTE: 'wav_ep5_sesc_convergente',
   EP5_SENTINELAS_OMEGA: 'wav_ep5_sentinelas_omega',
@@ -65,66 +69,72 @@ export const AUDIO_ASSET_KEYS = Object.freeze({
   EP5_BOSS_MV_ADMIN_SUPREMO: 'wav_ep5_boss_mv_admin_supremo',
   EP5_DUELO_FINAL_DZ_MV: 'wav_ep5_duelo_final_dz_mv',
   EP5_GRAND_FINALE_EPILOGO: 'wav_ep5_grand_finale_epilogo',
+  EP5_IPE_AMARELO_CLIMAX: 'ogg_ep5_ipe_amarelo_climax',
 });
 
 /** Mapeamento de cada asset do Episódio 1 para seu arquivo em `assets/audio/` */
 export const EP1_AUDIO_MANIFEST = Object.freeze([
   { key: AUDIO_ASSET_KEYS.MIDDAY_PLAZA, file: 'Midday_at_the_Plaza.ogg' },
   { key: AUDIO_ASSET_KEYS.DYING_STAR, file: 'Beneath_a_Dying_Star.ogg' },
-  { key: AUDIO_ASSET_KEYS.EP1_INTERIORES, file: 'ep1_sesc_interiores.wav' },
-  { key: AUDIO_ASSET_KEYS.EP1_QUADRA, file: 'ep1_quadra_energia.wav' },
-  { key: AUDIO_ASSET_KEYS.EP1_CAPELA, file: 'ep1_capela_sagrada.wav' },
-  { key: AUDIO_ASSET_KEYS.EP1_CORROMPIDO, file: 'ep1_sesc_corrompido.wav' },
-  { key: AUDIO_ASSET_KEYS.EP1_ESCARAMUCA, file: 'ep1_combate_escaramuca.wav' },
-  { key: AUDIO_ASSET_KEYS.EP1_GRIMORIO, file: 'ep1_grimorio_mv.wav' },
-  { key: AUDIO_ASSET_KEYS.EP1_DUELO, file: 'ep1_duelo_interno.wav' },
-  { key: AUDIO_ASSET_KEYS.EP1_COLAPSO, file: 'ep1_colapso_fuga.wav' },
-  { key: AUDIO_ASSET_KEYS.EP1_EPILOGO, file: 'ep1_vitoria_epilogo.wav' },
+  { key: AUDIO_ASSET_KEYS.EP1_INTERIORES, file: 'ep1_sesc_interiores.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP1_QUADRA, file: 'ep1_quadra_energia.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP1_CAPELA, file: 'ep1_capela_sagrada.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP1_CORROMPIDO, file: 'ep1_sesc_corrompido.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP1_ESCARAMUCA, file: 'ep1_combate_escaramuca.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP1_GRIMORIO, file: 'ep1_grimorio_mv.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP1_DUELO, file: 'ep1_duelo_interno.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP1_COLAPSO, file: 'ep1_colapso_fuga.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP1_EPILOGO, file: 'ep1_vitoria_epilogo.ogg' },
 ]);
 
 /** Mapeamento de cada asset do Episódio 2 (Acrelândia) para seu arquivo em `assets/audio/` */
 export const EP2_AUDIO_MANIFEST = Object.freeze([
-  { key: AUDIO_ASSET_KEYS.EP2_PRACA_CINZAS, file: 'ep2_praca_cinzas.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_LUTO_SOBREVIVENTES, file: 'ep2_luto_sobreviventes.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_MERCADO_RESISTENCIA, file: 'ep2_mercado_resistencia.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_ESCOLA_ECOS, file: 'ep2_escola_ecos.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_PACTO_MV, file: 'ep2_pacto_mv.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_COMBATE_BOTS, file: 'ep2_combate_bots.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_SABOTAGEM_URGENCIA, file: 'ep2_sabotagem_urgencia.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_TEMPLO_FORJA, file: 'ep2_templo_forja.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_BOSS_MEDEIROS_FORJA, file: 'ep2_boss_medeiros_forja.wav' },
-  { key: AUDIO_ASSET_KEYS.EP2_SACRIFICIO_ESTRADA, file: 'ep2_sacrificio_estrada.wav' },
+  { key: AUDIO_ASSET_KEYS.EP2_PRACA_CINZAS, file: 'ep2_praca_cinzas.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_LUTO_SOBREVIVENTES, file: 'ep2_luto_sobreviventes.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_MERCADO_RESISTENCIA, file: 'ep2_mercado_resistencia.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_ESCOLA_ECOS, file: 'ep2_escola_ecos.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_PACTO_MV, file: 'ep2_pacto_mv.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_COMBATE_BOTS, file: 'ep2_combate_bots.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_SABOTAGEM_URGENCIA, file: 'ep2_sabotagem_urgencia.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_TEMPLO_FORJA, file: 'ep2_templo_forja.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_BOSS_MEDEIROS_FORJA, file: 'ep2_boss_medeiros_forja.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP2_SACRIFICIO_ESTRADA, file: 'ep2_sacrificio_estrada.ogg' },
 ]);
 
-/** Mapeamento de cada asset do Episódio 3 (A Frota do Arquiteto v2.7) para `assets/audio/` */
+/** Mapeamento de cada asset do Episódio 3 (Frota + Cânion das Teias) para `assets/audio/` */
 export const EP3_AUDIO_MANIFEST = Object.freeze([
-  { key: AUDIO_ASSET_KEYS.EP3_FRONTEIRA_FROTA, file: 'ep3_fronteira_frota.wav' },
-  { key: AUDIO_ASSET_KEYS.EP3_BOMBARDEIO_ORBITAL, file: 'ep3_bombardeio_orbital.wav' },
-  { key: AUDIO_ASSET_KEYS.EP3_PORTO_FORJA_LIPE, file: 'ep3_porto_forja_lipe.wav' },
-  { key: AUDIO_ASSET_KEYS.EP3_TRAICAO_CONFISSAO, file: 'ep3_traicao_confissao.wav' },
-  { key: AUDIO_ASSET_KEYS.EP3_DUELO_ACEROLA_MV, file: 'ep3_duelo_acerola_mv.wav' },
-  { key: AUDIO_ASSET_KEYS.EP3_RENASCIMENTO_JASON, file: 'ep3_renascimento_jason.wav' },
-  { key: AUDIO_ASSET_KEYS.EP3_PONTE_CANION, file: 'ep3_ponte_canion.wav' },
-  { key: AUDIO_ASSET_KEYS.EP3_CANION_TEIAS, file: 'ep3_canion_teias.wav' },
+  { key: AUDIO_ASSET_KEYS.EP3_FRONTEIRA_FROTA, file: 'ep3_fronteira_frota.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3_BOMBARDEIO_ORBITAL, file: 'ep3_bombardeio_orbital.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3_PORTO_FORJA_LIPE, file: 'ep3_porto_forja_lipe.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3_TRAICAO_CONFISSAO, file: 'ep3_traicao_confissao.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3_DUELO_ACEROLA_MV, file: 'ep3_duelo_acerola_mv.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3_RENASCIMENTO_JASON, file: 'ep3_renascimento_jason.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3_PONTE_CANION, file: 'ep3_ponte_canion.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3_CANION_TEIAS, file: 'ep3_canion_teias.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3C_FENDA_FOGUEIRA, file: 'ep3c_fenda_fogueira.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3C_PILARES_MEDO, file: 'ep3c_pilares_medo.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP3C_BOSS_MV_CANION, file: 'ep3c_boss_mv_canion.ogg' },
 ]);
 
 /** Mapeamento de cada asset do Episódio 4 (A Guerra Civil em Santina) para `assets/audio/` */
 export const EP4_AUDIO_MANIFEST = Object.freeze([
-  { key: AUDIO_ASSET_KEYS.EP4_SANTINA_GUERRA, file: 'ep4_santina_guerra.wav' },
-  { key: AUDIO_ASSET_KEYS.EP4_CATACUMBAS_EXECUCAO, file: 'ep4_catacumbas_execucao.wav' },
-  { key: AUDIO_ASSET_KEYS.EP4_BATALHA_COALIZAO, file: 'ep4_batalha_coalizao.wav' },
-  { key: AUDIO_ASSET_KEYS.EP4_BOSS_MV_USURPADOR, file: 'ep4_boss_mv_usurpador.wav' },
-  { key: AUDIO_ASSET_KEYS.EP4_BOSS_ARQUITETO_TRONO, file: 'ep4_boss_arquiteto_trono.wav' },
+  { key: AUDIO_ASSET_KEYS.EP4_SANTINA_GUERRA, file: 'ep4_santina_guerra.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP4_CATACUMBAS_EXECUCAO, file: 'ep4_catacumbas_execucao.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP4_BATALHA_COALIZAO, file: 'ep4_batalha_coalizao.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP4_BOSS_MV_USURPADOR, file: 'ep4_boss_mv_usurpador.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP4_BOSS_ARQUITETO_TRONO, file: 'ep4_boss_arquiteto_trono.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP4_PALACIO_TRONO, file: 'ep4_palacio_trono.ogg' },
 ]);
 
 /** Mapeamento de cada asset do Episódio 5 (O Último Dia do Multiverso) para `assets/audio/` */
 export const EP5_AUDIO_MANIFEST = Object.freeze([
-  { key: AUDIO_ASSET_KEYS.EP5_SESC_CONVERGENTE, file: 'ep5_sesc_convergente.wav' },
-  { key: AUDIO_ASSET_KEYS.EP5_SENTINELAS_OMEGA, file: 'ep5_sentinelas_omega.wav' },
-  { key: AUDIO_ASSET_KEYS.EP5_BOSS_ARQUITETO_SUPREMO, file: 'ep5_boss_arquiteto_supremo.wav' },
-  { key: AUDIO_ASSET_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO, file: 'ep5_boss_mv_admin_supremo.wav' },
-  { key: AUDIO_ASSET_KEYS.EP5_DUELO_FINAL_DZ_MV, file: 'ep5_duelo_final_dz_mv.wav' },
-  { key: AUDIO_ASSET_KEYS.EP5_GRAND_FINALE_EPILOGO, file: 'ep5_grand_finale_epilogo.wav' },
+  { key: AUDIO_ASSET_KEYS.EP5_SESC_CONVERGENTE, file: 'ep5_sesc_convergente.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP5_SENTINELAS_OMEGA, file: 'ep5_sentinelas_omega.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP5_BOSS_ARQUITETO_SUPREMO, file: 'ep5_boss_arquiteto_supremo.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP5_BOSS_MV_ADMIN_SUPREMO, file: 'ep5_boss_mv_admin_supremo.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP5_DUELO_FINAL_DZ_MV, file: 'ep5_duelo_final_dz_mv.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP5_GRAND_FINALE_EPILOGO, file: 'ep5_grand_finale_epilogo.ogg' },
+  { key: AUDIO_ASSET_KEYS.EP5_IPE_AMARELO_CLIMAX, file: 'ep5_ipe_amarelo_climax.ogg' },
 ]);
 
 /** Índice reverso assetKey -> nome de arquivo para streaming/recarregamento automático sob demanda */
@@ -174,12 +184,16 @@ export const TRACK_KEYS = Object.freeze({
   EP3_RENASCIMENTO_JASON: 'bgm_ep3_renascimento_jason',
   EP3_PONTE_CANION: 'bgm_ep3_ponte_canion',
   EP3_CANION_TEIAS: 'bgm_ep3_canion_teias',
+  EP3C_FENDA_FOGUEIRA: 'bgm_ep3c_fenda_fogueira',
+  EP3C_PILARES_MEDO: 'bgm_ep3c_pilares_medo',
+  EP3C_BOSS_MV_CANION: 'bgm_ep3c_boss_mv_canion',
   // Episódio 4 — A Guerra Civil em Santina (v2.0)
   EP4_SANTINA_GUERRA: 'bgm_ep4_santina_guerra',
   EP4_CATACUMBAS_EXECUCAO: 'bgm_ep4_catacumbas_execucao',
   EP4_BATALHA_COALIZAO: 'bgm_ep4_batalha_coalizao',
   EP4_BOSS_MV_USURPADOR: 'bgm_ep4_boss_mv_usurpador',
   EP4_BOSS_ARQUITETO_TRONO: 'bgm_ep4_boss_arquiteto_trono',
+  EP4_PALACIO_TRONO: 'bgm_ep4_palacio_trono',
   // Episódio 5 — O Último Dia do Multiverso: O Grande Final (v3.0)
   EP5_SESC_CONVERGENTE: 'bgm_ep5_sesc_convergente',
   EP5_SENTINELAS_OMEGA: 'bgm_ep5_sentinelas_omega',
@@ -187,6 +201,7 @@ export const TRACK_KEYS = Object.freeze({
   EP5_BOSS_MV_ADMIN_SUPREMO: 'bgm_ep5_boss_mv_admin_supremo',
   EP5_DUELO_FINAL_DZ_MV: 'bgm_ep5_duelo_final_dz_mv',
   EP5_GRAND_FINALE_EPILOGO: 'bgm_ep5_grand_finale_epilogo',
+  EP5_IPE_AMARELO_CLIMAX: 'bgm_ep5_ipe_amarelo_climax',
 });
 
 /** Nomes dos marcadores nativos (`sound.addMarker`) */
@@ -443,6 +458,32 @@ export const TRACK_CATALOG = Object.freeze({
     type: 'loop',
     defaultFadeMs: 1500,
   }),
+  // Novas faixas originais (Ep. 3 Cânion, Ep. 4 Trono, Ep. 5 Ipê Amarelo)
+  [TRACK_KEYS.EP3C_FENDA_FOGUEIRA]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP3C_FENDA_FOGUEIRA,
+    type: 'loop',
+    defaultFadeMs: 1200,
+  }),
+  [TRACK_KEYS.EP3C_PILARES_MEDO]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP3C_PILARES_MEDO,
+    type: 'loop',
+    defaultFadeMs: 650,
+  }),
+  [TRACK_KEYS.EP3C_BOSS_MV_CANION]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP3C_BOSS_MV_CANION,
+    type: 'loop',
+    defaultFadeMs: 420,
+  }),
+  [TRACK_KEYS.EP4_PALACIO_TRONO]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP4_PALACIO_TRONO,
+    type: 'loop',
+    defaultFadeMs: 1200,
+  }),
+  [TRACK_KEYS.EP5_IPE_AMARELO_CLIMAX]: Object.freeze({
+    assetKey: AUDIO_ASSET_KEYS.EP5_IPE_AMARELO_CLIMAX,
+    type: 'loop',
+    defaultFadeMs: 1300,
+  }),
 });
 
 const DEFAULT_OPTIONS = Object.freeze({
@@ -574,11 +615,11 @@ export class MultiverseAudioManager {
       }
     });
 
-    // No Episódio 5, garante também `ep2_luto_sobreviventes.wav` em cache para a Cena 11 (pós-decapitação)
+    // No Episódio 5, garante também `ep2_luto_sobreviventes.ogg` em cache para a Cena 11 (pós-decapitação)
     if (episode === 'ep5' && !scene.cache?.audio?.exists(AUDIO_ASSET_KEYS.EP2_LUTO_SOBREVIVENTES)) {
       scene.load.audio(
         AUDIO_ASSET_KEYS.EP2_LUTO_SOBREVIVENTES,
-        `${cleanBase}/ep2_luto_sobreviventes.wav`
+        `${cleanBase}/ep2_luto_sobreviventes.ogg`
       );
       queued += 1;
     }

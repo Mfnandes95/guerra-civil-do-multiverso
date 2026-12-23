@@ -8,7 +8,7 @@
  * luz volumétrica, partículas e destruição progressiva).
  */
 
-import { DEPTH_LAYERS } from '../rendering/RenderLayers.js';
+import { DEPTH_LAYERS, computeEntityDepth } from '../rendering/RenderLayers.js';
 import { SescPatioRenderer } from './SescPatioRenderer.js';
 import {
   T,
@@ -116,6 +116,30 @@ function findRectangles(grid, targetId) {
   return rects;
 }
 
+function extractTreesFromGrid(grid, mapId) {
+  const trees = [];
+  if (mapId === 'sesc_norte_jardim') {
+    findRectangles(grid, ID.IPE_MARKER).forEach((blk) => {
+      trees.push({ x: blk.x + blk.w / 2, base: blk.y + blk.h - 2, variant: 'figueira' });
+    });
+    findRectangles(grid, ID.TRUNK).forEach((blk) => {
+      trees.push({ x: blk.x + blk.w / 2, base: blk.y + blk.h - 1, variant: blk.c > 16 ? 'ipe' : 'green' });
+    });
+  } else if (mapId === 'sesc_patio_central') {
+    findRectangles(grid, ID.TRUNK).forEach((blk) => {
+      trees.push({ x: blk.x + blk.w / 2, base: blk.y + blk.h - 1, variant: 'green' });
+    });
+  } else if (mapId === 'piscina_sesc' || mapId === 'horta_sesc') {
+    findRectangles(grid, ID.TRUNK).forEach((blk) => {
+      trees.push({ x: blk.x + blk.w / 2, base: blk.y + blk.h - 1, variant: 'green' });
+    });
+    findRectangles(grid, ID.IPE_MARKER).forEach((blk) => {
+      trees.push({ x: blk.x + blk.w / 2, base: blk.y + blk.h - 1, variant: 'ipe' });
+    });
+  }
+  return trees;
+}
+
 function spawnCanopies(scene, group, trees, invaded = false) {
   ensureSharedAuxTextures(scene);
   trees.forEach((t, i) => {
@@ -126,11 +150,13 @@ function spawnCanopies(scene, group, trees, invaded = false) {
         : (i % 2 === 0 ? AUX_KEYS.CANOPY_GREEN_A : AUX_KEYS.CANOPY_GREEN_B);
     const dw = t.variant === 'figueira' ? 104 : 72;
     const dh = t.variant === 'figueira' ? 84 : 60;
+    // Y-Sorting real pela base do tronco: personagem atrás (y < base) passa por baixo da copa;
+    // personagem na frente (y > base) é desenhado por cima!
     const canopy = scene.add
       .image(t.x, t.base - (t.variant === 'figueira' ? 10 : 6), key)
       .setOrigin(0.5, 1)
       .setDisplaySize(dw, dh)
-      .setDepth(DEPTH_LAYERS.OVERHEAD_CANOPY);
+      .setDepth(computeEntityDepth(t.base));
     if (invaded) canopy.setTint(t.variant === 'ipe' ? 0xd4b6e8 : 0xc8b2e8);
     group.add(canopy);
     scene.tweens.add({
@@ -1049,8 +1075,99 @@ function renderTerraco(ctx, grid, invaded) {
   return trees;
 }
 
+// Mapa de artes ilustradas 800px otimizadas (mesmo padrão 16-bit HD com contorno do Episódio 2)
+const ILLUSTRATED_EP1_MAP = Object.freeze({
+  sesc_patio_central: 'bg_sesc_patio',
+  sesc_norte_jardim: 'bg_sesc_norte_jardim',
+  area_coberta: 'bg_area_coberta',
+  quadra_sesc: 'bg_quadra_sesc',
+  corredores_bloco_a: 'bg_corredores_bloco_a',
+  biblioteca: 'bg_biblioteca_sesc',
+  piscina_sesc: 'bg_piscina_sesc',
+  horta_sesc: 'bg_horta_sesc',
+  capela_patio: 'bg_capela_patio',
+  sala_aula_1: 'bg_sala_aula',
+  sala_aula_2: 'bg_sala_aula',
+  sala_aula_103: 'bg_sala_aula',
+  sala_aula_104: 'bg_sala_aula',
+  sala_aula_105: 'bg_sala_aula',
+});
+
+/**
+ * Gera uma camada transparente 2x de destruição fiel ao roteiro para sobrepor às artes
+ * ilustradas do Episódio 1 durante a Invasão (Ato II–IV) e Fenda/Ponte no Bloco A.
+ */
+function ensureIllustratedDestructionOverlay(scene, mapId, W, H, flags = {}) {
+  const bridgeTag = mapId === 'corredores_bloco_a' && flags.ponteDesenhada ? '_bridge' : '';
+  const key = `ep1_dest_ov_${mapId}${bridgeTag}`;
+  if (scene.textures.exists(key)) return key;
+
+  const { tex, ctx } = makeCanvas(scene, key, W, H);
+  ctx.clearRect(0, 0, W, H);
+
+  if (mapId === 'sesc_patio_central') {
+    drawCrater(ctx, 272, 232, 24, 101);
+    drawCrater(ctx, 444, 106, 17, 91);
+    drawRubblePile(ctx, 212, 200, 102, true);
+    drawRubblePile(ctx, 366, 258, 103, true);
+    drawGlassShards(ctx, 240, 182, 14, 104, false);
+    drawVoidCrack(ctx, 128, 210, 74, 0.35, 105, true);
+    drawVoidCrack(ctx, 310, 194, 78, 2.5, 106, true);
+    drawDestructionPass(ctx, W, H, { seed: 109, craters: 1, cracks: 4, rubble: 2, papers: 2, safeMargin: 44 });
+  } else if (mapId === 'biblioteca') {
+    // Viga de concreto caída no corredor central (Cena 18 Trecho 2!)
+    ctx.save();
+    ctx.translate(192, 186);
+    ctx.rotate(-0.18);
+    rect(ctx, -44, -6, 88, 12, 'rgba(0,0,0,0.38)');
+    rect(ctx, -44, -8, 88, 11, '#8c867e');
+    rect(ctx, -44, -8, 88, 2, '#b8b2a8');
+    ctx.restore();
+    drawScatteredPapers(ctx, 192, 160, 14, 208);
+    drawScatteredPapers(ctx, 92, 128, 10, 209);
+    drawDestructionPass(ctx, W, H, { seed: 208, craters: 1, cracks: 5, rubble: 3, papers: 3, safeMargin: 32 });
+  } else if (mapId === 'corredores_bloco_a') {
+    // Fenda dimensional na coluna 14 + Ponte de Rascunho desenhada pelo caderno do Lima
+    const cx = 14 * T;
+    if (!flags.lipeIntroDone) {
+      rect(ctx, cx - 2, 4 * T, T + 4, 9 * T, 'rgba(20,6,32,0.92)');
+      ctx.strokeStyle = '#e8a8ff';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(cx - 2, 4 * T, T + 4, 9 * T);
+      if (flags.ponteDesenhada) {
+        const by = 6 * T;
+        const bh = 3 * T;
+        rect(ctx, cx - 6, by, T + 12, bh, 'rgba(92,225,230,0.38)');
+        rect(ctx, cx - 4, by + 2, T + 8, bh - 4, '#f4f8ff');
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 0.8;
+        for (let ly = by + 6; ly < by + bh - 4; ly += 6) {
+          ctx.beginPath(); ctx.moveTo(cx - 3, ly); ctx.lineTo(cx + T + 3, ly); ctx.stroke();
+        }
+        ctx.strokeStyle = '#0ea5e9';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(cx - 4, by + 2, T + 8, bh - 4);
+      }
+    }
+    drawDestructionPass(ctx, W, H, { seed: 207, craters: 1, cracks: 4, rubble: 3, papers: 4, safeMargin: 42 });
+  } else if (mapId === 'quadra_sesc') {
+    drawCrater(ctx, W / 2, H / 2 + 8, 22, 205);
+    drawDestructionPass(ctx, W, H, { seed: 205, craters: 1, cracks: 5, rubble: 3, safeMargin: 34 });
+  } else if (mapId === 'capela_patio') {
+    drawGlassShards(ctx, 64, 96, 14, 215, true);
+    drawGlassShards(ctx, 256, 96, 14, 216, true);
+    drawDestructionPass(ctx, W, H, { seed: 215, craters: 0, cracks: 5, rubble: 2, safeMargin: 30 });
+  } else {
+    const seed = mapId.split('').reduce((a, c) => a + c.charCodeAt(0), 31);
+    drawDestructionPass(ctx, W, H, { seed, craters: 1, cracks: 4, rubble: 3, papers: CLASSROOM_IDS.has(mapId) ? 3 : 0, safeMargin: 32 });
+  }
+
+  finishCanvas(tex);
+  return key;
+}
+
 // ===========================================================================
-// API Pública Unificada
+// API Pública Unificada (Padrão Híbrido Ilustrado 800px + Destruição & Atmosfera Vivas)
 // ===========================================================================
 export const SescEpisode1Renderer = {
   handles(mapId) {
@@ -1058,13 +1175,49 @@ export const SescEpisode1Renderer = {
   },
 
   build(scene, group, mapData, { isInvaded = false, flags = {} } = {}) {
-    if (mapData.id === 'sesc_patio_central') {
-      return SescPatioRenderer.build(scene, group, { isInvaded });
-    }
-
     const grid = mapData.grid;
     const W = grid[0].length * T;
     const H = grid.length * T;
+
+    // 1) Se o mapa possui arte ilustrada 800px otimizada (padrão visual idêntico ao Ep. 2):
+    const illustratedKey = ILLUSTRATED_EP1_MAP[mapData.id];
+    if (illustratedKey && scene.textures.exists(illustratedKey)) {
+      const ground = scene.add
+        .image(0, 0, illustratedKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(W, H)
+        .setDepth(DEPTH_LAYERS.GROUND);
+      if (isInvaded) {
+        ground.setTint(0xc8b2e6);
+      }
+      group.add(ground);
+
+      // Camada de destruição dinâmica conforme o avanço do roteiro!
+      if (isInvaded) {
+        const destKey = ensureIllustratedDestructionOverlay(scene, mapData.id, W, H, flags);
+        const destImg = scene.add
+          .image(0, 0, destKey)
+          .setOrigin(0, 0)
+          .setDisplaySize(W, H)
+          .setDepth(DEPTH_LAYERS.GROUND_DETAIL + 1);
+        group.add(destImg);
+      }
+
+      attachAtmosphereFX(scene, group, W, H, {
+        isExterior: Boolean(mapData.isExterior),
+        isInvaded,
+        hasYellowPetals: mapData.id === 'sesc_norte_jardim' || mapData.id === 'horta_sesc',
+        hasWaterShimmer: mapData.id === 'piscina_sesc' || mapData.id === 'sesc_norte_jardim',
+        hasStainedGlass: mapData.id === 'capela_patio',
+      });
+
+      return { ground };
+    }
+
+    // 2) Interiores extras sem JPG (Cantina, Vestiário, Ateliê, Teatro, Terraço): procedural 2x
+    if (mapData.id === 'sesc_patio_central') {
+      return SescPatioRenderer.build(scene, group, { isInvaded });
+    }
     const bridgeTag = mapData.id === 'corredores_bloco_a' && flags.ponteDesenhada ? '_bridge' : '';
     const stateTag = isInvaded ? 'invaded' : 'intact';
     const texKey = `ep1_proc_${mapData.id}_${stateTag}${bridgeTag}`;

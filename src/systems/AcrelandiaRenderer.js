@@ -7,6 +7,7 @@
  */
 
 import { SescPatioRenderer } from './SescPatioRenderer.js';
+import { AUX_KEYS, ensureSharedAuxTextures, stampLiveBattleDamage } from './SescArtKit.js';
 
 export const AcrelandiaRenderer = {
   /**
@@ -769,9 +770,12 @@ export const AcrelandiaRenderer = {
   // PRÓLOGO — PÁTIO DO SESC EM COLAPSO (USA O CENÁRIO PROCEDURAL SescPatioRenderer DO EP. 1)
   // =========================================================================
   drawSescPatioColapso(scene, addGfx, objs, W, H) {
+    const texKey = scene.textures.exists('bg_sesc_patio')
+      ? 'bg_sesc_patio'
+      : SescPatioRenderer.ensureGroundTexture(scene, true);
     {
       const bg = scene.add
-        .image(0, 0, SescPatioRenderer.ensureGroundTexture(scene, true))
+        .image(0, 0, texKey)
         .setOrigin(0, 0)
         .setDisplaySize(W, H)
         .setTint(0xb588d8)
@@ -1353,6 +1357,107 @@ export const AcrelandiaRenderer = {
     } else if (mapId === 'ep2_esgoto_mercado') {
       // Lamparina quente sobre a bancada do Armeiro da Resistência
       addPulseGlow(210, 118, 24, 0xfbbf24, 0.22, 0.10, 1.14, 620);
+    }
+
+    // =========================================================================
+    // CAMADAS VIVAS DE IMERSÃO (Partículas, feixes volumétricos, faíscas e reatividade)
+    // =========================================================================
+    ensureSharedAuxTextures(scene);
+    const addEmitter = (x, y, key, cfg, depth = 4400) => {
+      const em = scene.add.particles(x, y, key, cfg).setDepth(depth);
+      objs.push(em);
+      return em;
+    };
+
+    if (mapId === 'ep2_praca_central' || mapId === 'ep2_praca_guerra') {
+      // Brasas e fumaça subindo dos carros/fogueiras em chamas
+      [[140, 44], [110, 114]].forEach(([fx, fy]) => {
+        addEmitter(Math.round(fx * s), Math.round(fy * s), AUX_KEYS.MOTE, {
+          lifespan: { min: 1100, max: 2200 },
+          speedX: { min: -8, max: 8 },
+          speedY: { min: -26, max: -10 },
+          scale: { start: 1.0, end: 2.2 },
+          alpha: { start: 0.75, end: 0 },
+          frequency: 260,
+          blendMode: 'ADD',
+          tint: [0xff7b24, 0xfbbf24, 0xef4444],
+        });
+      });
+    } else if (mapId === 'ep2_igreja_abrigo' || mapId === 'ep2_poco_caverna') {
+      // Feixes volumétricos diagonais de luz entrando pelo teto/boca do poço
+      const shafts = scene.add.graphics().setDepth(4380);
+      shafts.setBlendMode(Phaser.BlendModes.ADD);
+      const col = mapId === 'ep2_poco_caverna' ? 0x72efdd : 0xffe8a3;
+      [[W * 0.36, 0], [W * 0.56, 0]].forEach(([sx]) => {
+        shafts.fillStyle(col, 0.08);
+        shafts.fillPoints([
+          { x: sx, y: 0 }, { x: sx + 38, y: 0 }, { x: sx + 96, y: H * 0.72 }, { x: sx + 42, y: H * 0.72 },
+        ], true);
+      });
+      objs.push(shafts);
+      addEmitter(0, 0, AUX_KEYS.MOTE, {
+        x: { min: W * 0.25, max: W * 0.78 },
+        y: { min: 10, max: H * 0.75 },
+        lifespan: 4200,
+        speedX: { min: -3, max: 3 },
+        speedY: { min: -7, max: -2 },
+        scale: { start: 0.7, end: 1.4 },
+        alpha: { values: [0, 0.75, 0] },
+        frequency: 360,
+        blendMode: 'ADD',
+        tint: col,
+      });
+    } else if (mapId === 'ep2_subestacao' || mapId === 'ep2_mercado') {
+      const spots = mapId === 'ep2_subestacao'
+        ? [[94, 86], [290, 86], [76, 148], [308, 148]]
+        : [[224, 106], [268, 138]];
+      spots.forEach(([tx, ty]) => {
+        addEmitter(Math.round(tx * s), Math.round(ty * s), AUX_KEYS.SPARK, {
+          lifespan: { min: 200, max: 420 },
+          speed: { min: 20, max: 58 },
+          angle: { min: 0, max: 360 },
+          scale: { start: 1.15, end: 0 },
+          alpha: { start: 1, end: 0 },
+          frequency: 1100,
+          quantity: 4,
+          blendMode: 'ADD',
+          tint: 0x38bdf8,
+        });
+      });
+    } else if (mapId === 'ep2_prefeitura_sala' || mapId === 'ep2_torre_forja' || mapId === 'ep2_prefeitura_saguao') {
+      // Brasas da forja subindo + energia violeta no Salão do Trono
+      addEmitter(0, 0, AUX_KEYS.MOTE, {
+        x: { min: 24, max: W - 24 },
+        y: { min: H * 0.35, max: H - 10 },
+        lifespan: 3400,
+        speedX: { min: -6, max: 6 },
+        speedY: { min: -28, max: -12 },
+        scale: { start: 0.9, end: 1.6 },
+        alpha: { values: [0, 0.85, 0] },
+        frequency: 220,
+        blendMode: 'ADD',
+        tint: mapId === 'ep2_prefeitura_sala' ? [0xc084fc, 0xff6b24, 0x818cf8] : [0xff6b24, 0xfbbf24],
+      });
+    } else if (mapId === 'ep2_prefeitura_porao' || mapId === 'ep2_prefeitura_galeria') {
+      // Reatividade ao roteiro: se o gerador já foi destruído, solta faíscas de curto-circuito!
+      const isEast = mapId === 'ep2_prefeitura_porao';
+      const destroyed = isEast ? Boolean(scene.ep2?.genEastDestroyed) : Boolean(scene.ep2?.genWestDestroyed);
+      if (destroyed) {
+        const gx = Math.round((isEast ? 258 : 126) * s);
+        const gy = Math.round(112 * s);
+        stampLiveBattleDamage(scene, { add: (o) => objs.push(o) }, gx, gy + 12, 'crater');
+        addEmitter(gx, gy, AUX_KEYS.SPARK, {
+          lifespan: { min: 240, max: 460 },
+          speed: { min: 22, max: 66 },
+          angle: { min: 190, max: 350 },
+          gravityY: 90,
+          scale: { start: 1.2, end: 0 },
+          frequency: 650,
+          quantity: 5,
+          blendMode: 'ADD',
+          tint: [0xff6b24, 0x38bdf8, 0xffffff],
+        });
+      }
     }
   },
 

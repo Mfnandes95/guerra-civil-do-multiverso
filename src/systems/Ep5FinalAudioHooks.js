@@ -33,7 +33,7 @@ export function resolveEp5MapTrack(mapId, ep5State = {}) {
   if (mapId === 'ep5_sesc_patio_central') {
     return ep5State?.ep5FinalComplete
       ? TRACK_KEYS.EP5_GRAND_FINALE_EPILOGO
-      : TRACK_KEYS.MISTERIO;
+      : TRACK_KEYS.EP5_IPE_AMARELO_CLIMAX;
   }
 
   if (

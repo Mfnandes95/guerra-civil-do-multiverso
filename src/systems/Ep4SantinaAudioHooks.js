@@ -30,7 +30,7 @@ export function preloadEpisode4Background(scene, basePath = '../assets/audio') {
  */
 export function resolveEp4MapTrack(mapId, ep4State = {}) {
   if (mapId === 'ep4_trono_arquiteto') {
-    return TRACK_KEYS.MISTERIO;
+    return TRACK_KEYS.EP4_PALACIO_TRONO;
   }
 
   if (mapId === 'ep4_ponte_catacumbas' || mapId === 'ep4_catacumbas_santina') {

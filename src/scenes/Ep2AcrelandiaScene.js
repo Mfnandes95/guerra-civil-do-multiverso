@@ -74,6 +74,8 @@ import {
   TempleExtractionMinigame,
 } from '../systems/Ep2Minigames.js';
 import { AcrelandiaRenderer } from '../systems/AcrelandiaRenderer.js';
+import { AtmosphereSystem } from '../systems/AtmosphereSystem.js';
+import { ObjectiveCompass } from '../systems/ObjectiveCompass.js';
 import { AcrelandiaWorldState } from '../systems/AcrelandiaWorldState.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { AUDIO_EVENTS, MultiverseAudioManager } from '../systems/MultiverseAudioManager.js';
@@ -192,6 +194,14 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
     this.setupKeys();
     this.createHud();
+    this.atmosphere = new AtmosphereSystem(this);
+    this.objectiveCompass = new ObjectiveCompass(this);
+    this.events.once('shutdown', () => {
+      this.atmosphere?.destroy?.();
+      this.atmosphere = null;
+      this.objectiveCompass?.destroy?.();
+      this.objectiveCompass = null;
+    });
     this.watcher.createPersistentWatcherWidget(() => {
       if (!this.inCutscene && !this.isPaused) {
         UIBuilder.showToast(this, `O Vigia: ${this.worldState.getObjectiveSummary()}`, 0xdbeeff, 54);
@@ -277,7 +287,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
 
     this.hudPortrait = this.add
       .sprite(12, 12, 'portraits_ep1', 0)
-      .setScale(0.62)
+      .setDisplaySize(19, 19)
       .setScrollFactor(0)
       .setDepth(d + 2);
 
@@ -338,7 +348,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
   refreshHud() {
     if (!this.player) return;
     const h = this.player.getActiveHero();
-    this.hudPortrait.setTexture('portraits_ep1', h.portraitFrame ?? 0);
+    this.hudPortrait.setTexture('portraits_ep1', h.portraitFrame ?? 0).setDisplaySize(19, 19);
     this.hudHpTxt.setText(`${h.hp}`);
 
     this.hudBarsGfx.clear();
@@ -670,6 +680,38 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       // Hospital, Delegacia e demais interiores
       this.spawnAtmosphereAsh(0xb8c8d8, 8, false);
     }
+    if (this.atmosphere) {
+      const ep2Preset = mapId === 'ep2_sesc_patio' || mapId === 'ep2_prefeitura_sala' || mapId === 'ep2_torre_forja'
+        ? 'invasao'
+        : mapId === 'ep2_mercado' || mapId === 'ep2_esgoto_mercado' || mapId === 'ep2_poco_caverna'
+          ? 'noite'
+          : mapId === 'ep2_igreja_abrigo'
+            ? 'capela_vitral'
+            : ['ep2_praca_central', 'ep2_praca_guerra', 'ep2_bairro_norte', 'ep2_avenida_sul', 'ep2_estacao_onibus'].includes(mapId)
+              ? 'cinzas'
+              : 'interior_quente';
+      const isExt = ['ep2_sesc_patio', 'ep2_praca_central', 'ep2_praca_guerra', 'ep2_bairro_norte', 'ep2_avenida_sul', 'ep2_estacao_onibus'].includes(mapId);
+      const localLights = [];
+      const waterZones = [];
+      if (mapId === 'ep2_praca_central' || mapId === 'ep2_praca_guerra') {
+        localLights.push({ x: sx(92), y: sy(44), radius: 52, color: [56, 189, 248], alpha: 0.24 });
+        localLights.push({ x: sx(184), y: sy(100), radius: 46, color: [140, 224, 255], alpha: 0.2 });
+        waterZones.push({ x: sx(184), y: sy(100), w: sx(44), h: sy(32) });
+      } else if (mapId === 'ep2_igreja_abrigo') {
+        localLights.push({ x: sx(192), y: sy(82), radius: 64, color: [255, 214, 118], alpha: 0.28 });
+      } else if (mapId === 'ep2_prefeitura_sala') {
+        localLights.push({ x: sx(192), y: sy(46), radius: 78, color: [168, 85, 247], alpha: 0.3 });
+      }
+      this.atmosphere.configure({
+        preset: ep2Preset,
+        worldW,
+        worldH,
+        localLights,
+        waterZones,
+        treeZones: isExt ? [{ x: worldW * 0.3, y: worldH * 0.4, radius: 120 }, { x: worldW * 0.7, y: worldH * 0.5, radius: 120 }] : [],
+        cloudShadows: isExt,
+      });
+    }
     AudioSystem.setMusicRate(this, 1.0);
     AudioSystem.playMusic(this, resolveEp2MapTrack(mapId, this.ep2));
 
@@ -690,23 +732,31 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     }));
     this.transitionCooldownUntil = this.time.now + 380;
 
-    // Marcadores visuais 16-bit sutis em todas as entradas e saídas
+    // Marcadores visuais 16-bit com seta + rótulo do destino (e barreira visual roxa quando selado!)
     this.entrances.forEach((ent) => {
       const cx = ent.x + ent.w / 2;
       const cy = ent.y + ent.h / 2;
-      const pad = this.add.rectangle(cx, cy, Math.min(ent.w, 42), Math.min(ent.h, 20), PALETTE.BRIGHT_GOLD, 0.16).setDepth(4500);
-      pad.setStrokeStyle(1, PALETTE.BRIGHT_GOLD, 0.55);
+      const sealReason = this.getEntranceSealReason(ent);
+      const isSealed = Boolean(sealReason);
+      const col = isSealed ? PALETTE.BRIGHT_RED : PALETTE.BRIGHT_GOLD;
+      const pad = this.add.rectangle(cx, cy, Math.min(ent.w, 46), Math.min(ent.h, 22), col, isSealed ? 0.32 : 0.16).setDepth(4500);
+      pad.setStrokeStyle(isSealed ? 1.5 : 1, isSealed ? PALETTE.NEON_VIOLET : PALETTE.BRIGHT_GOLD, 0.75);
       const arrow = ent.dir === 'up' ? '^' : ent.dir === 'down' ? 'v' : ent.dir === 'left' ? '<' : '>';
-      const marker = UIBuilder.createText(this, cx, cy - 4, arrow, {
-        color: PALETTE.BRIGHT_GOLD,
-        originX: 0.5,
+      const shortLabel = (ent.label || '').replace(/^Voltar (ao|à) |^Sair para |^Subir (ao|para a) /i, '').split(' (')[0].slice(0, 18);
+      const markerText = isSealed ? `[SELADO] ${shortLabel}` : (shortLabel ? `${arrow} ${shortLabel}` : arrow);
+      const ox = ent.dir === 'left' ? 0 : ent.dir === 'right' ? 1 : 0.5;
+      const tx = ent.dir === 'left' ? ent.x + 4 : ent.dir === 'right' ? ent.x + ent.w - 4 : cx;
+      const ty = ent.dir === 'up' ? ent.y + 4 : ent.dir === 'down' ? ent.y + ent.h - 14 : cy - 4;
+      const marker = UIBuilder.createText(this, tx, ty, markerText, {
+        color: isSealed ? PALETTE.BRIGHT_RED : PALETTE.BRIGHT_GOLD,
+        originX: ox,
         depth: 4510,
         scrollFactor: 1,
       });
       this.tweens.add({
         targets: [pad, marker.main],
-        alpha: { from: 0.35, to: 0.9 },
-        duration: 750,
+        alpha: { from: 0.45, to: 0.95 },
+        duration: isSealed ? 520 : 850,
         yoyo: true,
         repeat: -1,
       });
@@ -2220,7 +2270,7 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     const hero = this.player.getActiveHero();
     const portrait = this.add
       .sprite(topX + 22, topY + 32, 'portraits_ep1', hero.portraitFrame ?? 0)
-      .setScale(0.95)
+      .setDisplaySize(32, 32)
       .setScrollFactor(0)
       .setDepth(d + 3);
 
@@ -2357,6 +2407,27 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
     const dtSec = delta / 1000;
     this.updateParallax(delta);
     this.multiverseCam?.update(time, delta);
+    this.atmosphere?.update(time, delta);
+    if (this.objectiveCompass && this.currentMapId) {
+      const e2 = this.ep2 || {};
+      let targetMapId = null;
+      let targetLabel = '';
+      if (!e2.cena04CapelaAlvesDone) { targetMapId = 'ep2_igreja_abrigo'; targetLabel = 'CAPELA'; }
+      else if (!e2.cena05LipePracaDone) { targetMapId = 'ep2_praca_central'; targetLabel = 'LIPE PRACA'; }
+      else if (!e2.cena06MercadoBoletoDone || !e2.cena09TelhadoCustoDone) { targetMapId = 'ep2_mercado'; targetLabel = 'MERCADO'; }
+      else if (!e2.genWestDestroyed) { targetMapId = 'ep2_prefeitura_galeria'; targetLabel = 'GER. OESTE'; }
+      else if (!e2.genEastDestroyed) { targetMapId = 'ep2_prefeitura_porao'; targetLabel = 'GER. LESTE'; }
+      else if (!e2.antecamaraCleared) { targetMapId = 'ep2_torre_forja'; targetLabel = 'ANTECAMARA'; }
+      else if (!e2.medeirosForjaDefeated) { targetMapId = 'ep2_prefeitura_sala'; targetLabel = 'MEDEIROS'; }
+      this.objectiveCompass.update(delta, {
+        hidden: Boolean(this.inBattle || this.inCutscene || this.isPaused || this.inModal || DialogSystem.isOpen),
+        maps: EP2_MAPS,
+        currentMapId: this.currentMapId,
+        entrances: this.entrances || [],
+        targetMapId,
+        targetLabel,
+      });
+    }
 
     this.ashParticles.forEach((p) => {
       p.x += p._vx * dtSec;
@@ -2496,59 +2567,16 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
         this.player.sprite.y >= d.y && this.player.sprite.y <= d.y + d.h
       );
       if (hitDoor) {
-        if ((hitDoor.targetMap === 'ep2_hospital' || hitDoor.targetMap === 'ep2_avenida_sul') && !this.ep2.cena04CapelaAlvesDone) {
+        const sealReason = this.getEntranceSealReason(hitDoor);
+        if (sealReason) {
           if (!this._lastDoorWarnAt || time > this._lastDoorWarnAt) {
             this._lastDoorWarnAt = time + 2000;
-            UIBuilder.showToast(this, 'Cruze a Praça até a Capela em Ruínas (Leste) primeiro!', PALETTE.ORANGE, 50);
+            UIBuilder.showToast(this, sealReason, PALETTE.ORANGE, 52);
           }
           if (hitDoor.dir === 'right') this.player.sprite.x = Math.min(this.player.sprite.x, hitDoor.x - 6);
-          if (hitDoor.dir === 'down') this.player.sprite.y = Math.min(this.player.sprite.y, hitDoor.y - 6);
-          return;
-        }
-        if ((hitDoor.targetMap === 'ep2_mercado' || hitDoor.targetMap === 'ep2_bairro_norte') && !this.ep2.cena05LipePracaDone) {
-          if (!this._lastDoorWarnAt || time > this._lastDoorWarnAt) {
-            this._lastDoorWarnAt = time + 2000;
-            UIBuilder.showToast(this, 'Passe primeiro na Capela em Ruínas (Leste) e encontre Lipe na Praça!', PALETTE.ORANGE, 50);
-          }
           if (hitDoor.dir === 'left') this.player.sprite.x = Math.max(this.player.sprite.x, hitDoor.x + hitDoor.w + 4);
+          if (hitDoor.dir === 'down') this.player.sprite.y = Math.min(this.player.sprite.y, hitDoor.y - 6);
           if (hitDoor.dir === 'up') this.player.sprite.y = Math.max(this.player.sprite.y, hitDoor.y + hitDoor.h + 4);
-          return;
-        }
-        if (hitDoor.targetMap === 'ep2_prefeitura_saguao' && !this.ep2.cena09TelhadoCustoDone) {
-          if (!this._lastDoorWarnAt || time > this._lastDoorWarnAt) {
-            this._lastDoorWarnAt = time + 2000;
-            UIBuilder.showToast(this, 'Templo-Pirâmide bloqueado! Conclua o Mercado Negro e o Telhado primeiro!', PALETTE.ORANGE, 50);
-          }
-          this.player.sprite.y = Math.max(this.player.sprite.y, hitDoor.y + hitDoor.h + 4);
-          return;
-        }
-        if (hitDoor.targetMap === 'ep2_torre_forja' && this.worldState.getGeneratorsDone() < 2) {
-          if (!this._lastDoorWarnAt || time > this._lastDoorWarnAt) {
-            this._lastDoorWarnAt = time + 2000;
-            UIBuilder.showToast(
-              this,
-              `Antecâmara selada! Destrua os 2 Geradores da Forja (${this.worldState.getGeneratorsDone()}/2 — Oeste e Leste)!`,
-              PALETTE.BRIGHT_RED,
-              52
-            );
-          }
-          this.player.sprite.y = Math.max(this.player.sprite.y, hitDoor.y + hitDoor.h + 4);
-          return;
-        }
-        if (hitDoor.targetMap === 'ep2_prefeitura_sala' && !this.ep2.antecamaraCleared) {
-          if (!this._lastDoorWarnAt || time > this._lastDoorWarnAt) {
-            this._lastDoorWarnAt = time + 2000;
-            UIBuilder.showToast(this, 'Derrote o Guardião Supremo da Antecâmara antes de enfrentar Medeiros!', PALETTE.BRIGHT_RED, 52);
-          }
-          this.player.sprite.y = Math.max(this.player.sprite.y, hitDoor.y + hitDoor.h + 4);
-          return;
-        }
-        if (hitDoor.targetMap === 'ep2_esgoto_mercado' && !this.ep2.cena06MercadoBoletoDone) {
-          if (!this._lastDoorWarnAt || time > this._lastDoorWarnAt) {
-            this._lastDoorWarnAt = time + 2000;
-            UIBuilder.showToast(this, 'Liberte Boleto no Mercado Negro antes de descer aos Túneis!', PALETTE.ORANGE, 50);
-          }
-          this.player.sprite.y = Math.min(this.player.sprite.y, hitDoor.y - 6);
           return;
         }
         this.transitionToMap(hitDoor.targetMap, hitDoor.targetX, hitDoor.targetY, hitDoor.targetFacing);
@@ -2576,5 +2604,27 @@ export class Ep2AcrelandiaScene extends Phaser.Scene {
       this.isInteracting = true;
       this.handleInteract(near).finally(() => { this.isInteracting = false; });
     }
+  }
+
+  /**
+   * Centraliza as travas narrativas do Episódio 2 (libera exploração da cidade cedo,
+   * mantendo selos visuais apenas nos marcos essenciais da história).
+   */
+  getEntranceSealReason(ent) {
+    if (!ent) return null;
+    const t = ent.targetMap;
+    if (t === 'ep2_mercado' && !this.ep2.cena05LipePracaDone) {
+      return 'Mercado selado! Passe pela Capela em Ruínas e fale com Lipe na Praça!';
+    }
+    if (t === 'ep2_prefeitura_saguao' && !this.ep2.cena09TelhadoCustoDone) {
+      return 'Templo-Pirâmide selado! Conclua o Mercado Negro e o Telhado primeiro!';
+    }
+    if (t === 'ep2_torre_forja' && this.worldState.getGeneratorsDone() < 2) {
+      return `Antecâmara selada! Destrua os 2 Geradores da Forja (${this.worldState.getGeneratorsDone()}/2 — Oeste e Leste)!`;
+    }
+    if (t === 'ep2_prefeitura_sala' && !this.ep2.antecamaraCleared) {
+      return 'Derrote o Guardião Supremo da Antecâmara antes de enfrentar Medeiros!';
+    }
+    return null;
   }
 }

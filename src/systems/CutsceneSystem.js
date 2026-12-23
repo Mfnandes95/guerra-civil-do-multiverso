@@ -1,20 +1,22 @@
 /**
  * CutsceneSystem: Motor cinematográfico 16-bit SNES do Episódio 1 ("O Último Dia no Sesc" — PDF v2.4).
- * Dirige todas as sequências narrativas das 23 cenas:
- * - Cenas 01 & 02: Dimensão do Vigia + Estacionamento (ônibus azul, tropeço, caderno com coroa de 6 pontas)
- * - Cena 09: Grande Escadaria (Turma reunida, Boleto alerta sobre a 7ª ponta, O Vigia congela o tempo)
+ * Remodelado no mesmo padrão 2x supersampled dos cenários (Ep1CutsceneArt) com Y-sorting correto
+ * (computeEntityDepth), proteção try/finally e encenação completa das 23 cenas:
+ * - Cenas 01 & 02: Dimensão do Vigia + Estacionamento (ônibus azul 2x + caderno com 6 pontas faiscando)
+ * - Cena 09: Grande Escadaria (7 amigos reunidos, Boleto, O Vigia congela o tempo)
  * - Cena 10: O Céu se Parte (obsidiana-roxo, trovão reverso, folhas sobem, O Arquiteto desce O Fragmento)
- * - Cena 12: Lipe, o Mago (35 anos, não jogável; vórtice roxo, TOC! no tempo, choque nos óculos de Acerola)
- * - Cena 13: Subsolo / Vestiário (mesa de ping-pong, memória fotográfica de Mv sobre o vão de 3cm)
- * - Cena 14: Armário / Almoxarifado (5 upgrades + caixa de latão -> STATE_MV_AMMO = 3)
+ * - Cena 12: Lipe, o Mago (vórtice roxo, TOC! no tempo, choque elétrico nos óculos de Acerola)
+ * - Cena 13: Subsolo / Vestiário (integrado à mesa de ping-pong real do cenário remodelado)
+ * - Cena 14: Armário / Almoxarifado (encenação completa dos 7 amigos equipando os 5 upgrades)
  * - Cena 15: Corredor — O Vigia translúcido e Acerola atravessando-o sem vê-lo nem ouvi-lo
- * - Cena 16: Chegada de Medeiros (terno branco + coroa neon de 6 pontas + Soldados do Vazio)
- * - Cena 19: Acrelândia, Praça do Caos (cinzas, Acerola sem piada, gato siamês, página com 3º vulto apagado)
- * - Cenas 20, 21, 22 e 23: 4 Pós-Créditos (Arquiteto wireframe verde, Lipe, Boleto c/ 7ª Ponta, 3º Degrau + Caneta)
+ * - Cena 16: Chegada de Medeiros (pilar de luz, coroa neon de 6 pontas flutuando + formação de Soldados do Vazio)
+ * - Cena 19: Acrelândia, Praça do Caos (todos os 7 amigos, cinzas/brasas, close 2x no caderno rasurado)
+ * - Cenas 20–23: 4 Pós-Créditos 2x (Arquiteto wireframe, Lipe/Frasco, Beco Chuvoso/Boleto, 3º Degrau/Caneta)
  */
 
 import { letterbox, wrapCutscenes } from './Cinema.js';
 import { PALETTE, GAME_WIDTH, GAME_HEIGHT } from '../data/palette.js';
+import { computeEntityDepth } from '../rendering/RenderLayers.js';
 import {
   CENA01_VIGIA_ABERTURA,
   CENA02_ESTACIONAMENTO,
@@ -37,6 +39,13 @@ import { AudioSystem } from './AudioSystem.js';
 import { DialogSystem } from './DialogSystem.js';
 import { UIBuilder, centerX } from './UIBuilder.js';
 import { Ep1SpriteGenerator } from './Ep1SpriteGenerator.js';
+import { Ep1CutsceneArt, CUTSCENE_ART_KEYS } from './Ep1CutsceneArt.js';
+import { AUX_KEYS, ensureSharedAuxTextures } from './SescArtKit.js';
+
+const DEPTH_FULL_BG = 10940;   // Abaixo do letterbox (11000) para manter as barras de cinema visíveis
+const DEPTH_FULL_MID = 10955;
+const DEPTH_FULL_FX = 10970;
+const DEPTH_CARD = 11200;
 
 class CutsceneSystemClass {
   constructor() {
@@ -63,6 +72,7 @@ class CutsceneSystemClass {
       const dist = Math.hypot(dx, dy);
       if (dist < 2) {
         sprite.setPosition(targetX, targetY);
+        sprite.setDepth(computeEntityDepth(targetY));
         resolve();
         return;
       }
@@ -84,7 +94,7 @@ class CutsceneSystemClass {
         x: targetX,
         y: targetY,
         duration,
-        onUpdate: () => sprite.setDepth(sprite.y),
+        onUpdate: () => sprite.setDepth(computeEntityDepth(sprite.y)),
         onComplete: () => {
           if (scene.anims.exists(idleAnim)) sprite.play(idleAnim, true);
           resolve();
@@ -93,111 +103,138 @@ class CutsceneSystemClass {
     });
   }
 
-  drawCosmicSilverEye(scene, cx, cy, depth = 11220) {
+  drawCosmicSilverEye(scene, cx, cy, depth = DEPTH_FULL_FX) {
     const gfx = scene.add.graphics().setScrollFactor(0).setDepth(depth);
-    gfx.fillStyle(0xdbeeff, 0.16);
-    gfx.fillEllipse(cx, cy, 88, 38);
+    gfx.fillStyle(0xdbeeff, 0.14);
+    gfx.fillEllipse(cx, cy, 98, 42);
     gfx.lineStyle(2, 0xe8f4ff, 0.95);
-    gfx.strokeEllipse(cx, cy, 62, 24);
-    gfx.fillStyle(0x75c4f0, 0.85);
-    gfx.fillCircle(cx, cy, 10);
+    gfx.strokeEllipse(cx, cy, 66, 26);
+    gfx.fillStyle(0x75c4f0, 0.88);
+    gfx.fillCircle(cx, cy, 11);
     gfx.fillStyle(0xffffff, 1);
     gfx.fillCircle(cx, cy, 5);
     return gfx;
   }
 
+  spawnArtBackdrop(scene, artKey, depth = DEPTH_FULL_BG, { kenBurns = true } = {}) {
+    Ep1CutsceneArt.ensure(scene, artKey);
+    const img = scene.add
+      .image(GAME_WIDTH / 2, GAME_HEIGHT / 2, artKey)
+      .setOrigin(0.5, 0.5)
+      .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+      .setScrollFactor(0)
+      .setDepth(depth);
+    if (kenBurns) {
+      scene.tweens.add({
+        targets: img,
+        scaleX: img.scaleX * 1.045,
+        scaleY: img.scaleY * 1.045,
+        duration: 9500,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+      });
+    }
+    return img;
+  }
+
+  drawFloatingNeonCrown(scene, x, y, depth) {
+    const g = scene.add.graphics().setDepth(depth);
+    g.lineStyle(3.5, 0x38bdf8, 0.45);
+    const trace = () => {
+      g.beginPath();
+      g.moveTo(-14, 4);
+      g.lineTo(-12, -8);
+      g.lineTo(-6, -1);
+      g.lineTo(0, -11);
+      g.lineTo(6, -1);
+      g.lineTo(12, -8);
+      g.lineTo(14, 4);
+      g.closePath();
+      g.strokePath();
+    };
+    trace();
+    g.lineStyle(1.4, 0xe0f2fe, 0.98);
+    trace();
+    g.setPosition(x, y);
+    scene.tweens.add({ targets: g, y: y - 4, yoyo: true, repeat: -1, duration: 680, ease: 'Sine.easeInOut' });
+    return g;
+  }
+
   // ===========================================================================
-  // CENAS 01 & 02 — DIMENSÃO DO VIGIA + ESTACIONAMENTO (ÔNIBUS & CADERNO)
+  // CENAS 01 & 02 — DIMENSÃO DO VIGIA + ESTACIONAMENTO (ÔNIBUS 2x & CADERNO)
   // ===========================================================================
   async playPrologueComicIntro(scene, hero) {
     Ep1SpriteGenerator.ensureAll(scene);
+    ensureSharedAuxTextures(scene);
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
     scene.setHudVisible?.(false);
-    // Abertura cósmica de O Cronista / O Vigia: mantém/inicia o Marker 1 (`bgm_misterio`)
-    AudioSystem.playMusic(scene, 'title');
 
-    const bg = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 1)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(11200);
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    // Silêncio inicial tenso na tela preta + Olho prateado de O Vigia (só para o jogador)
-    await this.wait(scene, 1100);
-    const eye = this.drawCosmicSilverEye(scene, centerX(), 68, 11214);
-    eye.setScale(1, 0.05);
-    scene.tweens.add({ targets: eye, scaleY: 1, duration: 750, ease: 'Sine.easeOut' });
-    await this.wait(scene, 850);
+    try {
+      AudioSystem.playMusic(scene, 'title');
 
-    await DialogSystem.show(scene, CENA01_VIGIA_ABERTURA);
+      const bg = track(scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 1)
+        .setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH_FULL_BG));
 
-    // Corte seco: som de freio/suspensão de ônibus azul desbotado!
-    eye.destroy();
-    AudioSystem.playHeavy(scene);
-    scene.cameras.main.shake(220, 0.01);
-    scene.cameras.main.flash(180, 255, 220, 160);
+      // Silêncio inicial tenso + Olho prateado de O Vigia (só para o jogador)
+      await this.wait(scene, 950);
+      const eye = track(this.drawCosmicSilverEye(scene, centerX(), 76, DEPTH_FULL_FX));
+      eye.setScale(1, 0.05);
+      scene.tweens.add({ targets: eye, scaleY: 1, duration: 750, ease: 'Sine.easeOut' });
+      await this.wait(scene, 820);
 
-    // Ilustração 16-bit do Estacionamento: ônibus azul desbotado + caderno aberto na coroa de 6 pontas
-    const artGfx = scene.add.graphics().setScrollFactor(0).setDepth(11212);
-    artGfx.fillStyle(0x2a2438, 1);
-    artGfx.fillRect(0, 0, GAME_WIDTH, 168);
-    // Céu alaranjado de fim de tarde em Acrelândia
-    artGfx.fillStyle(0xd96b38, 0.85);
-    artGfx.fillRect(0, 0, GAME_WIDTH, 86);
-    artGfx.fillStyle(0xf5a623, 0.65);
-    artGfx.fillRect(0, 44, GAME_WIDTH, 42);
-    // Ônibus azul desbotado saindo à esquerda
-    artGfx.fillStyle(0x3a5f8a, 1);
-    artGfx.fillRect(16, 62, 138, 52);
-    artGfx.fillStyle(0x8be9fd, 0.85);
-    artGfx.fillRect(26, 72, 26, 18);
-    artGfx.fillRect(58, 72, 26, 18);
-    artGfx.fillRect(90, 72, 26, 18);
-    artGfx.fillStyle(0x16161d, 1);
-    artGfx.fillCircle(44, 114, 10);
-    artGfx.fillCircle(124, 114, 10);
-    // Caderno espiral preto caído aberto no meio-fio (Coroa de 6 pontas faiscando!)
-    const cx = centerX() + 68;
-    artGfx.fillStyle(0x14141f, 1);
-    artGfx.fillRect(cx - 48, 74, 96, 66);
-    artGfx.fillStyle(0xf5f0e1, 1);
-    artGfx.fillRect(cx - 42, 79, 84, 56);
-    artGfx.lineStyle(2, 0x1b1c2e, 1);
-    artGfx.beginPath();
-    artGfx.moveTo(cx - 30, 122);
-    artGfx.lineTo(cx - 24, 92);
-    artGfx.lineTo(cx - 14, 108);
-    artGfx.lineTo(cx - 6, 88);
-    artGfx.lineTo(cx + 2, 108);
-    artGfx.lineTo(cx + 10, 90);
-    artGfx.lineTo(cx + 18, 122);
-    artGfx.closePath();
-    artGfx.strokePath();
-    // Vão vazio da 7ª ponta + faísca azul
-    artGfx.lineStyle(1, PALETTE.CYAN, 0.95);
-    artGfx.strokeRect(cx + 19, 92, 12, 26);
+      await DialogSystem.show(scene, CENA01_VIGIA_ABERTURA);
 
-    await DialogSystem.show(scene, CENA02_ESTACIONAMENTO);
-    artGfx.destroy();
+      // Corte seco: som de freio/suspensão do ônibus azul desbotado!
+      eye.destroy();
+      AudioSystem.playHeavy(scene);
+      scene.cameras.main.shake(220, 0.01);
+      scene.cameras.main.flash(180, 255, 220, 160);
 
-    // Cartão oficial do Episódio 1
-    AudioSystem.playPage(scene);
-    const epSub = UIBuilder.createText(scene, centerX(), 90, 'GUERRA CIVIL DO MULTIVERSO — EPISÓDIO 1', {
-      color: PALETTE.CYAN, originX: 0.5, depth: 11222,
-    });
-    const epTitle = UIBuilder.createText(scene, centerX(), 110, 'O ÚLTIMO DIA NO SESC', {
-      size: 16, color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11222,
-    });
-    await this.wait(scene, 1700);
-    epSub.destroy();
-    epTitle.destroy();
+      // Ilustração 2x do Estacionamento (ônibus azul + caderno com coroa de 6 pontas)
+      const art = track(this.spawnArtBackdrop(scene, CUTSCENE_ART_KEYS.ESTACIONAMENTO, DEPTH_FULL_MID));
+      // Faíscas ciano saindo do vão da 7ª ponta do caderno!
+      const sparks = track(scene.add.particles(GAME_WIDTH * 0.72 + 44, 108, AUX_KEYS.SPARK, {
+        lifespan: { min: 450, max: 900 },
+        speed: { min: 8, max: 26 },
+        angle: { min: 210, max: 330 },
+        scale: { start: 1.1, end: 0 },
+        alpha: { start: 0.95, end: 0 },
+        frequency: 240,
+        blendMode: 'ADD',
+        tint: 0x5ce1e6,
+      }).setScrollFactor(0).setDepth(DEPTH_FULL_FX));
 
-    await new Promise((res) => {
-      scene.tweens.add({ targets: bg, alpha: 0, duration: 380, onComplete: () => { bg.destroy(); res(); } });
-    });
+      await DialogSystem.show(scene, CENA02_ESTACIONAMENTO);
+      sparks.destroy();
+      art.destroy();
 
-    scene.setHudVisible?.(true);
-    hero?.setCutsceneLock?.(false);
-    scene.cameras.main.startFollow(hero.sprite, true, 0.16, 0.16);
-    this.isPlaying = false;
+      // Cartão oficial do Episódio 1
+      AudioSystem.playPage(scene);
+      const epSub = track(UIBuilder.createText(scene, centerX(), 90, 'GUERRA CIVIL DO MULTIVERSO — EPISÓDIO 1', {
+        color: PALETTE.CYAN, originX: 0.5, depth: DEPTH_CARD,
+      }));
+      const epTitle = track(UIBuilder.createText(scene, centerX(), 110, 'O ÚLTIMO DIA NO SESC', {
+        size: 16, color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: DEPTH_CARD,
+      }));
+      await this.wait(scene, 1650);
+      epSub.destroy();
+      epTitle.destroy();
+
+      await new Promise((res) => {
+        scene.tweens.add({ targets: bg, alpha: 0, duration: 380, onComplete: () => { bg.destroy(); res(); } });
+      });
+    } finally {
+      cleanup.forEach((o) => { if (o?.active !== false) o.destroy?.(); });
+      scene.setHudVisible?.(true);
+      hero?.setCutsceneLock?.(false);
+      if (hero?.sprite) scene.cameras.main.startFollow(hero.sprite, true, 0.16, 0.16);
+      this.isPlaying = false;
+    }
   }
 
   // ===========================================================================
@@ -208,12 +245,9 @@ class CutsceneSystemClass {
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
     const cam = scene.cameras.main;
-    const bars = this.createLetterbox(scene);
-    AudioSystem.playMusic(scene, 'calm');
 
     const cx = 272;
     const cy = 224;
-    // Oculta NPCs/aliados pré-existentes no mapa para não duplicar personagens na reunião dos 7!
     const hiddenVisuals = [];
     const hideObj = (obj) => {
       if (obj && obj.visible) {
@@ -221,61 +255,68 @@ class CutsceneSystemClass {
         obj.setVisible(false);
       }
     };
-    (scene.npcs || []).forEach((n) => {
-      hideObj(n.sprite);
-      hideObj(n.badge);
-      hideObj(n.shadow);
-    });
-    (scene.allies || []).forEach((a) => {
-      hideObj(a.sprite);
-      hideObj(a.shadow);
-    });
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    cam.stopFollow();
-    await this.moveActor(scene, hero.sprite, cx, cy + 20, 95, 'marcelo_lima');
-    hero.setDirection('up');
-    hero.playAction('idle');
-    cam.pan(cx, cy, 420, 'Sine.easeInOut');
+    try {
+      AudioSystem.playMusic(scene, 'calm');
+      (scene.npcs || []).forEach((n) => { hideObj(n.sprite); hideObj(n.badge); hideObj(n.shadow); });
+      (scene.allies || []).forEach((a) => { hideObj(a.sprite); hideObj(a.shadow); });
 
-    // Céu alaranjado de fim de tarde em Acrelândia
-    const sunsetVeil = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xf5842c, 0.16)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(10450);
+      cam.stopFollow();
+      await this.moveActor(scene, hero.sprite, cx, cy + 20, 95, 'marcelo_lima');
+      hero.setDirection('up');
+      hero.playAction('idle');
+      cam.pan(cx, cy, 420, 'Sine.easeInOut');
 
-    // Exatamente os 7 amigos reunidos na Praça Central (Marcelo Lima + 6 companheiros)
-    const mates = [
-      scene.add.sprite(cx - 56, cy + 6, 'hero_mv', 0).setOrigin(0.5, 0.85).setDepth(cy + 6),
-      scene.add.sprite(cx - 34, cy - 2, 'hero_jason', 0).setOrigin(0.5, 0.85).setDepth(cy - 2),
-      scene.add.sprite(cx - 14, cy - 8, 'hero_acerola', 0).setOrigin(0.5, 0.85).setDepth(cy - 8),
-      scene.add.sprite(cx + 16, cy - 8, 'hero_andrey', 0).setOrigin(0.5, 0.85).setDepth(cy - 8),
-      scene.add.sprite(cx + 36, cy - 2, 'hero_alves', 0).setOrigin(0.5, 0.85).setDepth(cy - 2),
-      scene.add.sprite(cx + 56, cy + 6, 'hero_marya', 0).setOrigin(0.5, 0.85).setDepth(cy + 6),
-    ];
+      const sunsetVeil = track(scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xf5842c, 0.14)
+        .setOrigin(0, 0).setScrollFactor(0).setDepth(10450));
 
-    // Boleto passa empurrando o carrinho de lixo com duas vassouras amarradas
-    const boleto = scene.add.sprite(cx - 110, cy + 32, 'npc_boleto', 0).setOrigin(0.5, 0.85).setDepth(cy + 32);
-    await this.moveActor(scene, boleto, cx - 18, cy + 32, 70, 'npc_boleto');
+      // Exatamente os 7 amigos reunidos na Praça Central (com computeEntityDepth!)
+      const mateSpecs = [
+        [-56, 6, 'hero_mv'],
+        [-34, -2, 'hero_jason'],
+        [-14, -8, 'hero_acerola'],
+        [16, -8, 'hero_andrey'],
+        [36, -2, 'hero_alves'],
+        [56, 6, 'hero_marya'],
+      ];
+      mateSpecs.forEach(([dx, dy, key]) => {
+        track(scene.add.sprite(cx + dx, cy + dy, key, 0)
+          .setOrigin(0.5, 0.85)
+          .setDepth(computeEntityDepth(cy + dy)));
+      });
 
-    await DialogSystem.show(scene, CENA09_ESCADARIA_PARTE1);
-    await this.moveActor(scene, boleto, cx + 128, cy + 32, 75, 'npc_boleto');
-    boleto.destroy();
+      // Boleto passa empurrando o carrinho de lixo
+      const boleto = track(scene.add.sprite(cx - 110, cy + 32, 'npc_boleto', 0)
+        .setOrigin(0.5, 0.85)
+        .setDepth(computeEntityDepth(cy + 32)));
+      await this.moveActor(scene, boleto, cx - 18, cy + 32, 70, 'npc_boleto');
 
-    await DialogSystem.show(scene, CENA09_ESCADARIA_PLANOS);
+      await DialogSystem.show(scene, CENA09_ESCADARIA_PARTE1);
+      await this.moveActor(scene, boleto, cx + 128, cy + 32, 75, 'npc_boleto');
+      boleto.destroy();
 
-    // O Vigia congela o tempo momentaneamente (só para o jogador)
-    const freezeTint = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xa8d5ff, 0.22)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(10460);
-    AudioSystem.playSave(scene);
-    await DialogSystem.show(scene, CENA09_VIGIA_FREEZE);
+      await DialogSystem.show(scene, CENA09_ESCADARIA_PLANOS);
 
-    freezeTint.destroy();
-    sunsetVeil.destroy();
-    mates.forEach((m) => m.destroy());
-    hiddenVisuals.forEach((obj) => {
-      if (obj?.active) obj.setVisible(true);
-    });
-    await bars.close();
-    hero?.setCutsceneLock?.(false);
-    this.isPlaying = false;
+      // O Vigia congela o tempo momentaneamente (só para o jogador) + olho cósmico sutil
+      const freezeTint = track(scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xa8d5ff, 0.22)
+        .setOrigin(0, 0).setScrollFactor(0).setDepth(10460));
+      const freezeEye = track(this.drawCosmicSilverEye(scene, centerX(), 52, 10470));
+      freezeEye.setAlpha(0.65);
+      AudioSystem.playSave(scene);
+      await DialogSystem.show(scene, CENA09_VIGIA_FREEZE);
+
+      freezeEye.destroy();
+      freezeTint.destroy();
+      sunsetVeil.destroy();
+    } finally {
+      cleanup.forEach((o) => { if (o?.active !== false) o.destroy?.(); });
+      hiddenVisuals.forEach((obj) => { if (obj?.active) obj.setVisible(true); });
+      if (hero?.sprite) cam.startFollow(hero.sprite, true, 0.16, 0.16);
+      hero?.setCutsceneLock?.(false);
+      this.isPlaying = false;
+    }
   }
 
   // ===========================================================================
@@ -286,256 +327,281 @@ class CutsceneSystemClass {
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
     const cam = scene.cameras.main;
-    const bars = this.createLetterbox(scene);
 
     const cx = 272;
     const cy = 224;
-    cam.stopFollow();
-    cam.pan(cx, cy, 380, 'Sine.easeInOut');
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    // Céu vira roxo-obsidiana bruscamente + trovão reverso + folhas e detritos sobem!
-    AudioSystem.playMirrorBreak(scene);
-    AudioSystem.playMusic(scene, 'architect');
-    cam.flash(360, 210, 120, 255);
-    cam.shake(620, 0.02);
+    try {
+      cam.stopFollow();
+      cam.pan(cx, cy, 380, 'Sine.easeInOut');
 
-    const purpleVeil = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x16072b, 0.56)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(10500);
+      AudioSystem.playMirrorBreak(scene);
+      AudioSystem.playMusic(scene, 'architect');
+      cam.flash(360, 210, 120, 255);
+      cam.shake(620, 0.02);
 
-    // Relâmpago vertical rasgando o céu em ziguezague
-    const boltGfx = scene.add.graphics().setDepth(10545);
-    boltGfx.lineStyle(5, PALETTE.NEON_VIOLET, 0.75);
-    boltGfx.beginPath();
-    boltGfx.moveTo(cx, cy - 130);
-    boltGfx.lineTo(cx - 14, cy - 92);
-    boltGfx.lineTo(cx + 12, cy - 64);
-    boltGfx.lineTo(cx - 8, cy - 36);
-    boltGfx.lineTo(cx + 4, cy - 10);
-    boltGfx.strokePath();
-    boltGfx.lineStyle(2, 0xffffff, 0.95);
-    boltGfx.strokePath();
-    scene.tweens.add({ targets: boltGfx, alpha: 0, duration: 520, onComplete: () => boltGfx.destroy() });
+      track(scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x16072b, 0.54)
+        .setOrigin(0, 0).setScrollFactor(0).setDepth(10500));
 
-    // Folhas e pedras subindo contra a gravidade com rotação
-    for (let i = 0; i < 24; i += 1) {
-      const isRock = i % 3 === 0;
-      const piece = scene.add.rectangle(
-        cx - 125 + i * 11,
-        cy + 46 + (i % 4) * 12,
-        isRock ? 5 : 4,
-        isRock ? 4 : 3,
-        isRock ? 0x64748b : PALETTE.BRIGHT_GREEN,
-        0.92
-      ).setDepth(10510);
-      scene.tweens.add({
-        targets: piece,
-        y: cy - 110 - (i % 3) * 16,
-        angle: (i % 2 === 0 ? 1 : -1) * 260,
-        alpha: 0,
-        duration: 1350 + (i % 4) * 180,
-        delay: (i % 5) * 60,
-        onComplete: () => piece.destroy(),
-      });
+      // Relâmpago vertical rasgando o céu
+      const boltGfx = track(scene.add.graphics().setDepth(10545));
+      boltGfx.lineStyle(5, PALETTE.NEON_VIOLET, 0.78);
+      boltGfx.beginPath();
+      boltGfx.moveTo(cx, cy - 130);
+      boltGfx.lineTo(cx - 14, cy - 92);
+      boltGfx.lineTo(cx + 12, cy - 64);
+      boltGfx.lineTo(cx - 8, cy - 36);
+      boltGfx.lineTo(cx + 4, cy - 10);
+      boltGfx.strokePath();
+      boltGfx.lineStyle(2, 0xffffff, 0.95);
+      boltGfx.strokePath();
+      scene.tweens.add({ targets: boltGfx, alpha: 0, duration: 520, onComplete: () => boltGfx.destroy() });
+
+      // Folhas e pedras subindo contra a gravidade
+      for (let i = 0; i < 24; i += 1) {
+        const isRock = i % 3 === 0;
+        const piece = scene.add.rectangle(
+          cx - 125 + i * 11,
+          cy + 46 + (i % 4) * 12,
+          isRock ? 5 : 4,
+          isRock ? 4 : 3,
+          isRock ? 0x64748b : PALETTE.BRIGHT_GREEN,
+          0.92
+        ).setDepth(10510);
+        scene.tweens.add({
+          targets: piece,
+          y: cy - 110 - (i % 3) * 16,
+          angle: (i % 2 === 0 ? 1 : -1) * 260,
+          alpha: 0,
+          duration: 1350 + (i % 4) * 180,
+          delay: (i % 5) * 60,
+          onComplete: () => piece.destroy(),
+        });
+      }
+
+      const riftOuter = track(scene.add.ellipse(cx, cy - 46, 10, 74, PALETTE.NEON_VIOLET, 0.45).setDepth(10548));
+      const rift = track(scene.add.rectangle(cx, cy - 46, 4, 68, 0xffffff, 0.95).setDepth(10550));
+      scene.tweens.add({ targets: riftOuter, scaleX: 5.5, duration: 420, ease: 'Back.easeOut' });
+      scene.tweens.add({ targets: rift, width: 26, duration: 380 });
+
+      const arquitetoAura = track(scene.add.circle(cx, cy - 46, 26, PALETTE.NEON_VIOLET, 0.32).setDepth(10595));
+      scene.tweens.add({ targets: arquitetoAura, scale: 1.4, alpha: 0.14, yoyo: true, repeat: -1, duration: 460 });
+
+      const arquiteto = track(scene.add.sprite(cx, cy - 50, 'arquiteto_vision', 0).setDepth(10600).setAlpha(0));
+      if (scene.anims.exists('arquiteto_vision_idle')) arquiteto.play('arquiteto_vision_idle');
+      scene.tweens.add({ targets: arquiteto, alpha: 1, duration: 480 });
+      await this.wait(scene, 560);
+
+      // O Arquiteto arremessa O Fragmento de concreto e vergalhões com queda violenta!
+      const bossDrop = track(scene.add.sprite(cx, cy - 108, 'boss_fragmento', 0).setDepth(10605).setScale(1.15));
+      if (scene.anims.exists('boss_fragmento_idle')) bossDrop.play('boss_fragmento_idle');
+      scene.tweens.add({ targets: bossDrop, y: cy - 14, duration: 360, ease: 'Cubic.easeIn' });
+      await this.wait(scene, 360);
+
+      AudioSystem.playExplosion(scene);
+      cam.shake(460, 0.022);
+      cam.flash(220, 255, 190, 120);
+      scene.stampArenaDamage?.(cx, cy - 4, 'slam');
+
+      const shock = scene.add.circle(cx, cy - 6, 12, PALETTE.NEON_VIOLET, 0).setDepth(10602);
+      shock.setStrokeStyle(3, 0xe879f9, 0.95);
+      scene.tweens.add({ targets: shock, scale: 6.5, alpha: 0, duration: 520, onComplete: () => shock.destroy() });
+
+      await DialogSystem.show(scene, CENA10_CEU_SE_PARTE);
+
+      AudioSystem.playExplosion(scene);
+      cam.shake(380, 0.018);
+
+      const card = track(UIBuilder.drawPanel(scene, centerX() - 126, 82, 252, 54, {
+        borderColor: PALETTE.NEON_VIOLET, depth: DEPTH_CARD,
+      }));
+      const c1 = track(UIBuilder.createText(scene, centerX(), 94, 'CAPÍTULO 2', {
+        color: PALETTE.CYAN, originX: 0.5, depth: DEPTH_CARD + 2,
+      }));
+      const c2 = track(UIBuilder.createText(scene, centerX(), 112, 'O FIM DO SEMESTRE', {
+        color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: DEPTH_CARD + 2,
+      }));
+      await this.wait(scene, 1450);
+      card.destroy();
+      c1.destroy();
+      c2.destroy();
+    } finally {
+      cleanup.forEach((o) => { if (o?.active !== false) o.destroy?.(); });
+      hero?.setCutsceneLock?.(false);
+      if (hero?.sprite) cam.startFollow(hero.sprite, true, 0.16, 0.16);
+      this.isPlaying = false;
     }
-
-    const riftOuter = scene.add.ellipse(cx, cy - 46, 10, 74, PALETTE.NEON_VIOLET, 0.45).setDepth(10548);
-    const rift = scene.add.rectangle(cx, cy - 46, 4, 68, 0xffffff, 0.95).setDepth(10550);
-    scene.tweens.add({ targets: riftOuter, scaleX: 5.5, duration: 420, ease: 'Back.easeOut' });
-    scene.tweens.add({ targets: rift, width: 26, duration: 380 });
-
-    const arquitetoAura = scene.add.circle(cx, cy - 46, 26, PALETTE.NEON_VIOLET, 0.32).setDepth(10595);
-    scene.tweens.add({ targets: arquitetoAura, scale: 1.4, alpha: 0.14, yoyo: true, repeat: -1, duration: 460 });
-
-    const arquiteto = scene.add.sprite(cx, cy - 50, 'arquiteto_vision', 0).setDepth(10600).setAlpha(0);
-    if (scene.anims.exists('arquiteto_vision_idle')) arquiteto.play('arquiteto_vision_idle');
-    scene.tweens.add({ targets: arquiteto, alpha: 1, duration: 480 });
-    await this.wait(scene, 560);
-
-    // O Arquiteto arremessa O Fragmento de concreto e vergalhões com queda violenta e cratera!
-    const bossDrop = scene.add.sprite(cx, cy - 108, 'boss_fragmento', 0).setDepth(10605).setScale(1.15);
-    if (scene.anims.exists('boss_fragmento_idle')) bossDrop.play('boss_fragmento_idle');
-    scene.tweens.add({ targets: bossDrop, y: cy - 14, duration: 360, ease: 'Cubic.easeIn' });
-    await this.wait(scene, 360);
-
-    AudioSystem.playExplosion(scene);
-    cam.shake(460, 0.022);
-    cam.flash(220, 255, 190, 120);
-
-    // Cratera rachada + onda de choque + estilhaços de concreto
-    const crater = scene.add.graphics().setDepth(10590);
-    crater.fillStyle(0x0b0a12, 0.85);
-    crater.fillEllipse(cx, cy - 4, 56, 20);
-    crater.lineStyle(2, PALETTE.NEON_VIOLET, 0.85);
-    crater.strokeEllipse(cx, cy - 4, 58, 22);
-    const shock = scene.add.circle(cx, cy - 6, 12, PALETTE.NEON_VIOLET, 0).setDepth(10602);
-    shock.setStrokeStyle(3, 0xe879f9, 0.95);
-    scene.tweens.add({ targets: shock, scale: 6.5, alpha: 0, duration: 520, onComplete: () => shock.destroy() });
-    for (let s = 0; s < 14; s += 1) {
-      const ang = (s / 14) * Math.PI * 2;
-      const chunk = scene.add.rectangle(cx, cy - 6, 5, 4, s % 2 ? 0x94a3b8 : 0x475569, 1).setDepth(10608);
-      scene.tweens.add({
-        targets: chunk,
-        x: cx + Math.cos(ang) * (44 + (s % 3) * 18),
-        y: cy - 6 + Math.sin(ang) * (24 + (s % 3) * 10),
-        angle: 220,
-        alpha: 0,
-        duration: 540,
-        ease: 'Quad.easeOut',
-        onComplete: () => chunk.destroy(),
-      });
-    }
-
-    await DialogSystem.show(scene, CENA10_CEU_SE_PARTE);
-
-    AudioSystem.playExplosion(scene);
-    cam.shake(380, 0.018);
-
-    // Cartão de Capítulo 2
-    const card = UIBuilder.drawPanel(scene, centerX() - 126, 82, 252, 54, {
-      borderColor: PALETTE.NEON_VIOLET, depth: 11200,
-    });
-    const c1 = UIBuilder.createText(scene, centerX(), 94, 'CAPÍTULO 2', {
-      color: PALETTE.CYAN, originX: 0.5, depth: 11202,
-    });
-    const c2 = UIBuilder.createText(scene, centerX(), 112, 'O FIM DO SEMESTRE', {
-      color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11202,
-    });
-    await this.wait(scene, 1450);
-
-    card.destroy();
-    c1.destroy();
-    c2.destroy();
-    crater.destroy();
-    arquitetoAura.destroy();
-    arquiteto.destroy();
-    riftOuter.destroy();
-    rift.destroy();
-    bossDrop.destroy();
-    purpleVeil.destroy();
-
-    hero?.setCutsceneLock?.(false);
-    cam.startFollow(hero.sprite, true, 0.16, 0.16);
-    await bars.close();
-    this.isPlaying = false;
   }
 
   // ===========================================================================
-  // CENA 12 — LIPE, O MAGO (35 ANOS — NÃO JOGÁVEL)
+  // CENA 12 — LIPE, O MAGO (VÓRTICE ROXO, TOC! & CHOQUE NOS ÓCULOS DO ACEROLA)
   // ===========================================================================
   async playLipeEntranceCutscene(scene, hero) {
     Ep1SpriteGenerator.ensureAll(scene);
+    ensureSharedAuxTextures(scene);
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
-    const bars = this.createLetterbox(scene);
     const cam = scene.cameras.main;
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    const px = hero.sprite.x;
-    const py = hero.sprite.y;
+    try {
+      const px = hero.sprite.x;
+      const py = hero.sprite.y;
 
-    // Tempo congela + vórtice de fogo roxo!
-    const freezeVeil = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x2a0f4d, 0.34)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(10500);
-    const vortex = scene.add.circle(px, py - 34, 24, PALETTE.NEON_VIOLET, 0.55).setDepth(10510);
-    vortex.setStrokeStyle(2, 0xe879f9, 0.95);
-    scene.tweens.add({ targets: vortex, scale: 1.35, alpha: 0.25, yoyo: true, repeat: -1, duration: 360 });
+      track(scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x2a0f4d, 0.34)
+        .setOrigin(0, 0).setScrollFactor(0).setDepth(10500));
+      const vortex = track(scene.add.circle(px, py - 34, 24, PALETTE.NEON_VIOLET, 0.55).setDepth(computeEntityDepth(py - 36)));
+      vortex.setStrokeStyle(2, 0xe879f9, 0.95);
+      scene.tweens.add({ targets: vortex, scale: 1.35, alpha: 0.25, yoyo: true, repeat: -1, duration: 360 });
 
-    AudioSystem.playPact(scene);
-    AudioSystem.playMusic(scene, 'corrupted');
-    cam.flash(220, 195, 110, 255);
-    const lipe = scene.add.sprite(px, py - 32, 'npc_lipe', 0).setOrigin(0.5, 0.85).setDepth(10520);
-    const acerola = scene.add.sprite(px - 34, py + 4, 'hero_acerola', 0).setOrigin(0.5, 0.85).setDepth(py + 4);
-    const marya = scene.add.sprite(px + 34, py + 4, 'hero_marya', 0).setOrigin(0.5, 0.85).setDepth(py + 4);
+      AudioSystem.playPact(scene);
+      AudioSystem.playMusic(scene, 'corrupted');
+      cam.flash(220, 195, 110, 255);
 
-    // TOC! do cajado chamuscado
-    await this.wait(scene, 420);
-    AudioSystem.playHeavy(scene);
-    cam.shake(160, 0.008);
+      track(scene.add.sprite(px, py - 32, 'npc_lipe', 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(py - 32)));
+      const acerola = track(scene.add.sprite(px - 34, py + 4, 'hero_acerola', 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(py + 4)));
+      track(scene.add.sprite(px + 34, py + 4, 'hero_marya', 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(py + 4)));
 
-    await DialogSystem.show(scene, CENA12_LIPE_MAGO);
+      // TOC! do cajado chamuscado + onda de choque & faísca elétrica nos óculos do Acerola
+      await this.wait(scene, 420);
+      AudioSystem.playHeavy(scene);
+      cam.shake(160, 0.008);
+      const ring = scene.add.circle(px, py - 24, 10, 0xc084fc, 0).setDepth(computeEntityDepth(py + 10));
+      ring.setStrokeStyle(2, 0xe879f9, 0.9);
+      scene.tweens.add({ targets: ring, scale: 4.5, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
 
-    // Lipe desaparece no vórtice roxo
-    AudioSystem.playPact(scene);
-    cam.flash(200, 180, 90, 255);
-    lipe.destroy();
-    acerola.destroy();
-    marya.destroy();
-    vortex.destroy();
-    freezeVeil.destroy();
+      const glassSpark = scene.add.particles(acerola.x, acerola.y - 16, AUX_KEYS.SPARK, {
+        lifespan: 340,
+        speed: { min: 18, max: 48 },
+        angle: { min: 0, max: 360 },
+        scale: { start: 1.2, end: 0 },
+        blendMode: 'ADD',
+        tint: 0x38bdf8,
+        emitting: false,
+      }).setDepth(computeEntityDepth(py + 20));
+      glassSpark.explode(10);
+      scene.time.delayedCall(450, () => glassSpark.destroy());
 
-    await bars.close();
-    hero?.setCutsceneLock?.(false);
-    this.isPlaying = false;
+      await DialogSystem.show(scene, CENA12_LIPE_MAGO);
+
+      AudioSystem.playPact(scene);
+      cam.flash(200, 180, 90, 255);
+    } finally {
+      cleanup.forEach((o) => { if (o?.active !== false) o.destroy?.(); });
+      hero?.setCutsceneLock?.(false);
+      this.isPlaying = false;
+    }
   }
 
   // ===========================================================================
-  // CENA 13 — SUBSOLO / VESTIÁRIO (MESA DE PING-PONG & A 7ª PONTA)
+  // CENA 13 — SUBSOLO / VESTIÁRIO (INTEGRADA À MESA REAL DO CENÁRIO)
   // ===========================================================================
   async playSubsoloPingPongCutscene(scene, hero) {
     Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
-    const bars = this.createLetterbox(scene);
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    // Mesa de ping-pong verde no centro do Vestiário
-    const cx = 144;
-    const cy = 112;
-    const tableGfx = scene.add.graphics().setDepth(cy - 6);
-    tableGfx.fillStyle(0x166534, 1);
-    tableGfx.fillRect(cx - 34, cy - 16, 68, 32);
-    tableGfx.lineStyle(1, 0xffffff, 0.9);
-    tableGfx.strokeRect(cx - 34, cy - 16, 68, 32);
-    tableGfx.lineBetween(cx, cy - 16, cx, cy + 16);
+    try {
+      // Usa a mesa de ping-pong real do Vestiário remodelado (centro em x=144, y=107) — sem duplicar!
+      const cx = 144;
+      const cy = 108;
+      // Foco de luz sobre a mesa durante a estratégia da 7ª ponta
+      track(scene.add.ellipse(cx, cy, 118, 66, 0xfff4c4, 0.14).setDepth(computeEntityDepth(cy - 40)));
 
-    const mates = [
-      scene.add.sprite(cx - 44, cy, 'hero_mv', 0).setOrigin(0.5, 0.85).setDepth(cy + 2),
-      scene.add.sprite(cx + 44, cy, 'hero_andrey', 0).setOrigin(0.5, 0.85).setDepth(cy + 2),
-      scene.add.sprite(cx - 24, cy + 26, 'hero_jason', 0).setOrigin(0.5, 0.85).setDepth(cy + 26),
-      scene.add.sprite(cx + 24, cy + 26, 'hero_marya', 0).setOrigin(0.5, 0.85).setDepth(cy + 26),
-    ];
+      const mateSpecs = [
+        [-40, -2, 'hero_mv'],
+        [40, -2, 'hero_andrey'],
+        [-24, 24, 'hero_jason'],
+        [24, 24, 'hero_marya'],
+        [0, -24, 'hero_alves'],
+      ];
+      mateSpecs.forEach(([dx, dy, key]) => {
+        track(scene.add.sprite(cx + dx, cy + dy, key, 0)
+          .setOrigin(0.5, 0.85)
+          .setDepth(computeEntityDepth(cy + dy)));
+      });
 
-    await DialogSystem.show(scene, CENA13_SUBSOLO_PINGPONG);
-
-    tableGfx.destroy();
-    mates.forEach((m) => m.destroy());
-    await bars.close();
-    hero?.setCutsceneLock?.(false);
-    this.isPlaying = false;
+      await DialogSystem.show(scene, CENA13_SUBSOLO_PINGPONG);
+    } finally {
+      cleanup.forEach((o) => { if (o?.active !== false) o.destroy?.(); });
+      hero?.setCutsceneLock?.(false);
+      this.isPlaying = false;
+    }
   }
 
   // ===========================================================================
-  // CENA 14 — ARMÁRIO / ALMOXARIFADO (5 UPGRADES + STATE_MV_AMMO = 3)
+  // CENA 14 — ARMÁRIO / ALMOXARIFADO (ENCENAÇÃO DOS 5 UPGRADES + MV 3 MUNIÇÕES)
   // ===========================================================================
   async playArmarioUpgradesCutscene(scene, hero) {
     Ep1SpriteGenerator.ensureAll(scene);
+    ensureSharedAuxTextures(scene);
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
-    const bars = this.createLetterbox(scene);
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    AudioSystem.playSave(scene);
-    scene.cameras.main.flash(220, 255, 220, 100);
-    await DialogSystem.show(scene, CENA14_ARMARIO_UPGRADES);
+    try {
+      const cx = 160;
+      const cy = 112;
+      const crew = [
+        { x: cx - 56, y: cy + 8, key: 'hero_jason', col: 0x4ade80 },
+        { x: cx - 28, y: cy - 6, key: 'hero_acerola', col: 0xfb923c },
+        { x: cx + 28, y: cy - 6, key: 'hero_andrey', col: 0x38bdf8 },
+        { x: cx + 56, y: cy + 8, key: 'hero_marya', col: 0x67e8f9 },
+        { x: cx, y: cy + 28, key: 'hero_mv', col: 0xc084fc },
+      ];
+      crew.forEach((c) => {
+        track(scene.add.sprite(c.x, c.y, c.key, 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(c.y)));
+      });
 
-    const card = UIBuilder.drawPanel(scene, centerX() - 146, 66, 292, 86, {
-      borderColor: PALETTE.BRIGHT_GOLD, depth: 11200,
-    });
-    const t1 = UIBuilder.createText(scene, centerX(), 76, 'EQUIPAMENTOS DO ARMÁRIO EQUIPADOS!', {
-      color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11202,
-    });
-    const t2 = UIBuilder.createText(
-      scene,
-      centerX(),
-      94,
-      'Jason: Luvas Chumbo | Acerola: +40% Armadura\nAndrey: Martelo Juiz | Marya: Chicote Alta Tensão\nMv: Caixa de Latão (3 Munições)',
-      { color: PALETTE.CYAN, originX: 0.5, depth: 11202 }
-    );
-    await this.wait(scene, 2200);
-    card.destroy();
-    t1.destroy();
-    t2.destroy();
+      AudioSystem.playSave(scene);
+      scene.cameras.main.flash(200, 255, 220, 100);
+      await DialogSystem.show(scene, CENA14_ARMARIO_UPGRADES);
 
-    await bars.close();
-    hero?.setCutsceneLock?.(false);
-    this.isPlaying = false;
+      // Brilho individual de equipamento em cada amigo!
+      for (const c of crew) {
+        const p = scene.add.particles(c.x, c.y - 10, AUX_KEYS.SPARK, {
+          lifespan: 420,
+          speed: { min: 16, max: 52 },
+          angle: { min: 0, max: 360 },
+          scale: { start: 1.2, end: 0 },
+          blendMode: 'ADD',
+          tint: c.col,
+          emitting: false,
+        }).setDepth(computeEntityDepth(c.y + 30));
+        p.explode(10);
+        scene.time.delayedCall(500, () => p.destroy());
+        AudioSystem.playConfirm(scene);
+        await this.wait(scene, 140);
+      }
+
+      const card = track(UIBuilder.drawPanel(scene, centerX() - 146, 66, 292, 86, {
+        borderColor: PALETTE.BRIGHT_GOLD, depth: DEPTH_CARD,
+      }));
+      const t1 = track(UIBuilder.createText(scene, centerX(), 76, 'EQUIPAMENTOS DO ARMÁRIO EQUIPADOS!', {
+        color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: DEPTH_CARD + 2,
+      }));
+      const t2 = track(UIBuilder.createText(
+        scene,
+        centerX(),
+        94,
+        'Jason: Luvas Chumbo | Acerola: +40% Armadura\nAndrey: Martelo Juiz | Marya: Chicote Alta Tensão\nMv: Caixa de Latão (3 Munições)',
+        { color: PALETTE.CYAN, originX: 0.5, depth: DEPTH_CARD + 2 }
+      ));
+      await this.wait(scene, 2200);
+      card.destroy();
+      t1.destroy();
+      t2.destroy();
+    } finally {
+      cleanup.forEach((o) => { if (o?.active !== false) o.destroy?.(); });
+      hero?.setCutsceneLock?.(false);
+      this.isPlaying = false;
+    }
   }
 
   // ===========================================================================
@@ -545,314 +611,266 @@ class CutsceneSystemClass {
     Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
-    const bars = this.createLetterbox(scene);
-    AudioSystem.playMusic(scene, 'mystery');
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    const cx = hero.sprite.x;
-    const cy = hero.sprite.y;
+    try {
+      AudioSystem.playMusic(scene, 'mystery');
+      // Clampa posição dentro da área aberta do corredor para Acerola nunca atravessar parede
+      const cx = Phaser.Math.Clamp(hero.sprite.x, 118, 340);
+      const cy = Phaser.Math.Clamp(hero.sprite.y, 108, 178);
 
-    // O Vigia flutua translúcido no meio do corredor — invisível a todos os personagens
-    const vigiaGhost = scene.add.sprite(cx, cy - 18, 'hero_vigia', 0)
-      .setOrigin(0.5, 0.85).setAlpha(0.45).setTint(0xdbeeff).setDepth(cy - 18);
-    scene.tweens.add({ targets: vigiaGhost, y: cy - 23, yoyo: true, repeat: -1, duration: 900 });
+      const vigiaAura = track(scene.add.circle(cx, cy - 22, 18, 0xdbeeff, 0.16).setDepth(computeEntityDepth(cy - 20)));
+      scene.tweens.add({ targets: vigiaAura, scale: 1.25, alpha: 0.06, yoyo: true, repeat: -1, duration: 900 });
 
-    // Acerola anda de costas atravessando o peito translúcido de O Vigia sem sentir nada!
-    const acerola = scene.add.sprite(cx - 56, cy - 14, 'hero_acerola', 0)
-      .setOrigin(0.5, 0.85).setDepth(cy - 14);
-    await this.moveActor(scene, acerola, cx + 6, cy - 14, 72, 'hero_acerola');
+      const vigiaGhost = track(scene.add.sprite(cx, cy - 18, 'hero_vigia', 0)
+        .setOrigin(0.5, 0.85).setAlpha(0.48).setTint(0xdbeeff).setDepth(computeEntityDepth(cy - 18)));
+      scene.tweens.add({ targets: vigiaGhost, y: cy - 23, yoyo: true, repeat: -1, duration: 900 });
 
-    await DialogSystem.show(scene, CENA15_CORREDOR_VIGIA);
+      const acerola = track(scene.add.sprite(cx - 56, cy - 14, 'hero_acerola', 0)
+        .setOrigin(0.5, 0.85).setDepth(computeEntityDepth(cy - 14)));
+      await this.moveActor(scene, acerola, cx + 10, cy - 14, 72, 'hero_acerola');
 
-    vigiaGhost.destroy();
-    acerola.destroy();
-    await bars.close();
-    hero?.setCutsceneLock?.(false);
-    this.isPlaying = false;
+      await DialogSystem.show(scene, CENA15_CORREDOR_VIGIA);
+    } finally {
+      cleanup.forEach((o) => { if (o?.active !== false) o.destroy?.(); });
+      hero?.setCutsceneLock?.(false);
+      this.isPlaying = false;
+    }
   }
 
   // ===========================================================================
-  // CENA 16 — PÁTIO CENTRAL: CHEGADA DE MEDEIROS & SOLDADOS DO VAZIO
+  // CENA 16 — PÁTIO CENTRAL: CHEGADA DE MEDEIROS (COROA NEON & SOLDADOS DO VAZIO)
   // ===========================================================================
   async playMedeirosArrivalCutscene(scene, hero) {
     Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
-    const bars = this.createLetterbox(scene);
     const cam = scene.cameras.main;
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    const cx = 272;
-    const cy = 186;
-    cam.stopFollow();
-    cam.pan(cx, cy, 420, 'Sine.easeInOut');
-    AudioSystem.playMusic(scene, 'boss');
+    try {
+      const cx = 272;
+      const cy = 186;
+      cam.stopFollow();
+      cam.pan(cx, cy, 420, 'Sine.easeInOut');
+      AudioSystem.playMusic(scene, 'boss');
 
-    const milkyGlow = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xdbeeff, 0.14)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(10450);
+      track(scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xdbeeff, 0.14)
+        .setOrigin(0, 0).setScrollFactor(0).setDepth(10450));
 
-    const medeiros = scene.add.sprite(cx, cy - 12, 'boss_medeiros', 0)
-      .setOrigin(0.5, 0.85).setScale(1.25).setDepth(cy);
-    const guards = [
-      scene.add.sprite(cx - 54, cy + 4, 'enemy_soldado_vazio', 0).setOrigin(0.5, 0.85).setDepth(cy + 4),
-      scene.add.sprite(cx + 54, cy + 4, 'enemy_soldado_vazio', 0).setOrigin(0.5, 0.85).setDepth(cy + 4),
-    ];
+      // Pilar de luz branco-ciano na descida de Medeiros
+      const beam = track(scene.add.rectangle(cx, cy - 40, 38, 220, 0xe0f2fe, 0.65).setDepth(computeEntityDepth(cy + 20)));
+      cam.flash(260, 220, 245, 255);
+      AudioSystem.playMirrorBreak(scene);
+      scene.tweens.add({ targets: beam, alpha: 0, scaleX: 2.2, duration: 540 });
 
-    await DialogSystem.show(scene, CENA16_MEDEIROS_CHEGADA);
+      const medeiros = track(scene.add.sprite(cx, cy - 64, 'boss_medeiros', 0)
+        .setOrigin(0.5, 0.85).setScale(1.25).setDepth(computeEntityDepth(cy)));
+      scene.tweens.add({ targets: medeiros, y: cy - 10, duration: 420, ease: 'Cubic.easeOut' });
+      await this.wait(scene, 420);
+      cam.shake(180, 0.01);
 
-    milkyGlow.destroy();
-    medeiros.destroy();
-    guards.forEach((g) => g.destroy());
-    cam.startFollow(hero.sprite, true, 0.16, 0.16);
-    await bars.close();
-    hero?.setCutsceneLock?.(false);
-    this.isPlaying = false;
+      // Coroa neon de 6 pontas flutuando sobre a cabeça de Medeiros!
+      track(this.drawFloatingNeonCrown(scene, cx, cy - 42, computeEntityDepth(cy + 8)));
+
+      // Formação de 6 Soldados do Vazio cercando o pátio
+      const guardPos = [
+        [-74, -4], [-48, 12], [-96, 18],
+        [74, -4], [48, 12], [96, 18],
+      ];
+      guardPos.forEach(([dx, dy], idx) => {
+        const g = track(scene.add.sprite(cx + dx, cy + dy, 'enemy_soldado_vazio', 0)
+          .setOrigin(0.5, 0.85).setAlpha(0).setDepth(computeEntityDepth(cy + dy)));
+        scene.tweens.add({ targets: g, alpha: 1, duration: 260, delay: idx * 55 });
+      });
+      await this.wait(scene, 420);
+
+      await DialogSystem.show(scene, CENA16_MEDEIROS_CHEGADA);
+    } finally {
+      cleanup.forEach((o) => { if (o?.active !== false) o.destroy?.(); });
+      if (hero?.sprite) cam.startFollow(hero.sprite, true, 0.16, 0.16);
+      hero?.setCutsceneLock?.(false);
+      this.isPlaying = false;
+    }
   }
 
   // ===========================================================================
-  // CENA 19 — ACRELÂNDIA, PRAÇA DO CAOS (CINZAS, GATO & 3º VULTO APAGADO)
+  // CENA 19 — ACRELÂNDIA, PRAÇA DO CAOS (7 AMIGOS + CLOSE 2x NO CADERNO)
   // ===========================================================================
   async playChapter1EndingCutscene(scene, hero) {
     Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
     hero?.setCutsceneLock?.(true);
     scene.setHudVisible?.(false);
-    AudioSystem.playMusic(scene, 'epilogue');
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    const bg = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x16141c, 1)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(11200);
+    try {
+      AudioSystem.playMusic(scene, 'epilogue');
+      track(this.spawnArtBackdrop(scene, CUTSCENE_ART_KEYS.PRACA_CAOS, DEPTH_FULL_BG));
 
-    // Ilustração 16-bit da Praça do Caos em Acrelândia + cinzas e brasas animadas
-    const gfx = scene.add.graphics().setScrollFactor(0).setDepth(11205);
-    gfx.fillStyle(0x211929, 1);
-    gfx.fillRect(0, 0, GAME_WIDTH, 118);
-    gfx.fillStyle(0x6b241c, 0.65);
-    gfx.fillRect(0, 62, GAME_WIDTH, 56); // horizonte queimando
-    gfx.fillStyle(0x14121b, 1);
-    // Silhuetas de prédios destruídos no horizonte
-    gfx.fillRect(14, 78, 34, 40);
-    gfx.fillRect(62, 66, 28, 52);
-    gfx.fillRect(298, 72, 42, 46);
-    gfx.fillRect(354, 84, 38, 34);
-    gfx.fillStyle(0x23242e, 1);
-    gfx.fillRect(0, 118, GAME_WIDTH, 122); // asfalto rachado
-    gfx.lineStyle(1, 0x0d0e14, 0.9);
-    gfx.lineBetween(48, 134, 146, 152);
-    gfx.lineBetween(240, 128, 368, 156);
-
-    const embers = [];
-    for (let e = 0; e < 22; e += 1) {
-      const isEmber = e % 3 === 0;
-      const p = scene.add.rectangle(
-        (e * 37) % GAME_WIDTH,
-        (e * 19) % 150,
-        isEmber ? 2 : 3,
-        2,
-        isEmber ? 0xff6b35 : 0xcbd5e1,
-        isEmber ? 0.85 : 0.55
-      ).setScrollFactor(0).setDepth(11212);
-      scene.tweens.add({
-        targets: p,
-        y: p.y + 42,
-        x: p.x - 14,
-        alpha: 0.1,
-        duration: 1500 + (e % 4) * 350,
-        repeat: -1,
-      });
-      embers.push(p);
-    }
-
-    const acerola = scene.add.sprite(centerX() - 78, 132, 'hero_acerola', 0).setScrollFactor(0).setDepth(11210);
-    const mv = scene.add.sprite(centerX() - 28, 132, 'hero_mv', 0).setScrollFactor(0).setDepth(11210);
-    const lima = scene.add.sprite(centerX() + 22, 132, 'marcelo_lima', 0).setScrollFactor(0).setDepth(11210);
-    const alves = scene.add.sprite(centerX() + 72, 132, 'hero_alves', 0).setScrollFactor(0).setDepth(11210);
-
-    await DialogSystem.show(scene, CENA19_PRACA_DO_CAOS.slice(0, 4));
-
-    // Close no caderno aberto: 7 silhuetas na estrada de terra vermelha — 3ª da esquerda violentamente apagada!
-    const pageGfx = scene.add.graphics().setScrollFactor(0).setDepth(11215);
-    const cx = centerX();
-    pageGfx.fillStyle(0xf2ead7, 1);
-    pageGfx.fillRect(cx - 108, 22, 216, 124);
-    pageGfx.lineStyle(2, 0x16161d, 1);
-    pageGfx.strokeRect(cx - 108, 22, 216, 124);
-    // Estrada de terra vermelha rumo ao horizonte em chamas
-    pageGfx.fillStyle(0x9e3b24, 0.85);
-    pageGfx.fillTriangle(cx, 54, cx - 86, 144, cx + 86, 144);
-    pageGfx.fillStyle(0xff6b35, 0.8);
-    pageGfx.fillRect(cx - 104, 26, 208, 28);
-    // 7 silhuetas — a 3ª da esquerda (índice 2) está borrada/rasurada!
-    for (let i = 0; i < 7; i += 1) {
-      const sx = cx - 72 + i * 24;
-      if (i === 2) {
-        pageGfx.fillStyle(0x111111, 0.92);
-        pageGfx.fillRect(sx - 6, 78, 14, 34);
-        pageGfx.lineStyle(2, PALETTE.BRIGHT_RED, 0.95);
-        pageGfx.lineBetween(sx - 9, 76, sx + 11, 114);
-        pageGfx.lineBetween(sx + 11, 76, sx - 9, 114);
-      } else {
-        pageGfx.fillStyle(0x1b1c2e, 1);
-        pageGfx.fillRect(sx - 4, 84, 8, 24);
-        pageGfx.fillCircle(sx, 80, 4);
+      // Cinzas e brasas animadas
+      for (let e = 0; e < 26; e += 1) {
+        const isEmber = e % 3 === 0;
+        const p = track(scene.add.rectangle(
+          (e * 37) % GAME_WIDTH,
+          (e * 19) % 150,
+          isEmber ? 2 : 3,
+          2,
+          isEmber ? 0xff6b35 : 0xcbd5e1,
+          isEmber ? 0.85 : 0.55
+        ).setScrollFactor(0).setDepth(DEPTH_FULL_FX));
+        scene.tweens.add({
+          targets: p,
+          y: p.y + 42,
+          x: p.x - 14,
+          alpha: 0.1,
+          duration: 1500 + (e % 4) * 350,
+          repeat: -1,
+        });
       }
+
+      // Todos os 7 amigos sobreviventes na Praça do Caos!
+      const sevenKeys = ['hero_acerola', 'hero_jason', 'hero_mv', 'marcelo_lima', 'hero_marya', 'hero_andrey', 'hero_alves'];
+      sevenKeys.forEach((key, idx) => {
+        track(scene.add.sprite(centerX() - 108 + idx * 36, 134 + (idx % 2) * 3, key, 0)
+          .setOrigin(0.5, 0.85).setScrollFactor(0).setDepth(DEPTH_FULL_MID + idx));
+      });
+
+      await DialogSystem.show(scene, CENA19_PRACA_DO_CAOS.slice(0, 4));
+
+      // Close 2x no caderno aberto: 7 silhuetas na estrada vermelha — 3ª violentamente apagada!
+      const pageImg = track(this.spawnArtBackdrop(scene, CUTSCENE_ART_KEYS.CADERNO_APAGADO, DEPTH_FULL_FX + 2));
+      pageImg.setAlpha(0);
+      scene.tweens.add({ targets: pageImg, alpha: 1, duration: 360 });
+      const erasePulse = track(scene.add.circle(centerX() - 26, 112, 16, PALETTE.BRIGHT_RED, 0.28)
+        .setScrollFactor(0).setDepth(DEPTH_FULL_FX + 4));
+      scene.tweens.add({ targets: erasePulse, scale: 1.45, alpha: 0.05, yoyo: true, repeat: -1, duration: 540 });
+
+      await DialogSystem.show(scene, CENA19_PRACA_DO_CAOS.slice(4));
+    } finally {
+      cleanup.forEach((o) => {
+        if (o) {
+          scene.tweens?.killTweensOf?.(o);
+          if (o.active !== false) o.destroy?.();
+        }
+      });
+      hero?.setCutsceneLock?.(false);
+      this.isPlaying = false;
     }
-    const erasePulse = scene.add.circle(cx - 24, 95, 16, PALETTE.BRIGHT_RED, 0.25).setScrollFactor(0).setDepth(11216);
-    scene.tweens.add({ targets: erasePulse, scale: 1.4, alpha: 0.05, yoyo: true, repeat: -1, duration: 540 });
-
-    await DialogSystem.show(scene, CENA19_PRACA_DO_CAOS.slice(4));
-
-    erasePulse.destroy();
-    embers.forEach((p) => { scene.tweens.killTweensOf(p); p.destroy(); });
-    pageGfx.destroy();
-    acerola.destroy();
-    mv.destroy();
-    lima.destroy();
-    alves.destroy();
-    gfx.destroy();
-    bg.destroy();
-    hero?.setCutsceneLock?.(false);
-    this.isPlaying = false;
   }
 
   // ===========================================================================
-  // PÓS-CRÉDITOS OFICIAIS — CENAS 20, 21, 22 E 23
+  // PÓS-CRÉDITOS OFICIAIS — CENAS 20, 21, 22 E 23 (ILUSTRAÇÕES 2x)
   // ===========================================================================
   async playPostCreditsArchitectCutscene(scene) {
     Ep1SpriteGenerator.ensureAll(scene);
     this.isPlaying = true;
     scene.setHudVisible?.(false);
-    AudioSystem.stopMusic();
+    const cleanup = [];
+    const track = (o) => { if (o) cleanup.push(o); return o; };
 
-    const blackScreen = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 1)
-      .setOrigin(0, 0).setScrollFactor(0).setDepth(11300);
+    try {
+      AudioSystem.stopMusic();
 
-    // Cartão rápido de transição para os Pós-Créditos
-    const credTxt = UIBuilder.createText(scene, centerX(), 110, 'PÓS-CRÉDITOS — GUERRA CIVIL DO MULTIVERSO', {
-      color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11310,
-    });
-    await this.wait(scene, 1300);
-    credTxt.destroy();
+      const blackScreen = track(scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 1)
+        .setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH_FULL_BG - 5));
 
-    AudioSystem.playMusic(scene, 'mystery');
+      const credTxt = track(UIBuilder.createText(scene, centerX(), 110, 'PÓS-CRÉDITOS — GUERRA CIVIL DO MULTIVERSO', {
+        color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: DEPTH_CARD,
+      }));
+      await this.wait(scene, 1300);
+      credTxt.destroy();
 
-    // -------------------------------------------------------------------------
-    // CENA 20 — O ARQUITETO (Vazio Wireframe 3D Verde + Holograma do Sesc)
-    // -------------------------------------------------------------------------
-    const wireGfx = scene.add.graphics().setScrollFactor(0).setDepth(11305);
-    wireGfx.lineStyle(1, 0x22c55e, 0.55);
-    for (let x = 0; x <= GAME_WIDTH; x += 28) wireGfx.lineBetween(x, 0, centerX(), 120);
-    for (let y = 24; y <= 160; y += 22) wireGfx.lineBetween(0, y, GAME_WIDTH, y);
-    wireGfx.strokeRect(centerX() - 48, 52, 96, 52); // holograma wireframe do Sesc
+      AudioSystem.playMusic(scene, 'mystery');
 
-    const arquiteto = scene.add.sprite(centerX(), 88, 'arquiteto_vision', 0)
-      .setScale(1.7).setScrollFactor(0).setDepth(11308);
-    if (scene.anims.exists('arquiteto_vision_idle')) arquiteto.play('arquiteto_vision_idle');
+      // CENA 20 — O ARQUITETO (Wireframe 3D Verde + Holograma do Sesc)
+      const wireBg = track(this.spawnArtBackdrop(scene, CUTSCENE_ART_KEYS.ARQUITETO_WIRE, DEPTH_FULL_BG));
+      const arquiteto = track(scene.add.sprite(centerX(), 90, 'arquiteto_vision', 0)
+        .setScale(1.7).setScrollFactor(0).setDepth(DEPTH_FULL_MID));
+      if (scene.anims.exists('arquiteto_vision_idle')) arquiteto.play('arquiteto_vision_idle');
 
-    await DialogSystem.show(scene, CENA20_POS_ARQUITETO);
-    AudioSystem.playMirrorBreak(scene);
-    wireGfx.destroy();
-    arquiteto.destroy();
+      await DialogSystem.show(scene, CENA20_POS_ARQUITETO);
+      AudioSystem.playMirrorBreak(scene);
+      wireBg.destroy();
+      arquiteto.destroy();
 
-    // -------------------------------------------------------------------------
-    // CENA 21 — LIPE, O MAGO (Vórtice Roxo + Frasco com Terra Vermelha do Sesc)
-    // -------------------------------------------------------------------------
-    const lipeGfx = scene.add.graphics().setScrollFactor(0).setDepth(11305);
-    lipeGfx.fillStyle(0x2e1065, 0.8);
-    lipeGfx.fillCircle(centerX(), 86, 68);
-    lipeGfx.lineStyle(2, 0xc084fc, 0.9);
-    lipeGfx.strokeCircle(centerX(), 86, 54);
-    // Frasco com terra vermelha do campo do Sesc
-    lipeGfx.fillStyle(0xb91c1c, 1);
-    lipeGfx.fillRect(centerX() + 34, 86, 12, 16);
-    lipeGfx.lineStyle(1, 0xffffff, 0.9);
-    lipeGfx.strokeRect(centerX() + 34, 78, 12, 24);
+      // CENA 21 — LIPE, O MAGO (Vórtice Roxo + Frasco com Terra Vermelha)
+      const lipeBg = track(this.spawnArtBackdrop(scene, CUTSCENE_ART_KEYS.LIPE_VORTEX, DEPTH_FULL_BG));
+      const lipeSpr = track(scene.add.sprite(centerX() - 16, 98, 'npc_lipe', 0)
+        .setScale(2.1).setScrollFactor(0).setDepth(DEPTH_FULL_MID));
+      await DialogSystem.show(scene, CENA21_POS_LIPE);
+      lipeBg.destroy();
+      lipeSpr.destroy();
 
-    const lipeSpr = scene.add.sprite(centerX() - 12, 96, 'npc_lipe', 0)
-      .setScale(2.1).setScrollFactor(0).setDepth(11308);
-    await DialogSystem.show(scene, CENA21_POS_LIPE);
-    lipeGfx.destroy();
-    lipeSpr.destroy();
+      // CENA 22 — BECO CHUVOSO: BOLETO COM A 7ª PONTA DA COROA (NEON ROXO)
+      const alleyBg = track(this.spawnArtBackdrop(scene, CUTSCENE_ART_KEYS.BECO_BOLETO, DEPTH_FULL_BG));
+      const rainDrops = [];
+      for (let r = 0; r < 28; r += 1) {
+        const rx = (r * 23) % GAME_WIDTH;
+        const ry = (r * 17) % 140;
+        const drop = track(scene.add.rectangle(rx, ry, 1, 14, 0x7dd3fc, 0.55)
+          .setAngle(20).setScrollFactor(0).setDepth(DEPTH_FULL_FX));
+        scene.tweens.add({
+          targets: drop,
+          x: rx - 18,
+          y: ry + 48,
+          alpha: 0.1,
+          duration: 420 + (r % 4) * 90,
+          repeat: -1,
+        });
+        rainDrops.push(drop);
+      }
 
-    // -------------------------------------------------------------------------
-    // CENA 22 — O BECO CHUVOSO: BOLETO COM A SÉTIMA PONTA DA COROA (NEON ROXO)
-    // -------------------------------------------------------------------------
-    const alleyGfx = scene.add.graphics().setScrollFactor(0).setDepth(11305);
-    alleyGfx.fillStyle(0x0b1120, 1);
-    alleyGfx.fillRect(0, 0, GAME_WIDTH, 168);
-    // Paredes do beco e poça refletindo neon roxo no asfalto
-    alleyGfx.fillStyle(0x161d31, 1);
-    alleyGfx.fillRect(0, 22, 86, 130);
-    alleyGfx.fillRect(GAME_WIDTH - 86, 22, 86, 130);
-    alleyGfx.fillStyle(0x1e1b2e, 1);
-    alleyGfx.fillRect(0, 126, GAME_WIDTH, 42);
-    alleyGfx.fillStyle(0xa855f7, 0.28);
-    alleyGfx.fillEllipse(centerX() + 34, 142, 68, 12);
+      const shardHalo = track(scene.add.circle(centerX() + 42, 84, 22, 0xa855f7, 0.35).setScrollFactor(0).setDepth(DEPTH_FULL_MID));
+      const shardTri = track(scene.add.triangle(centerX() + 42, 84, 0, 28, 12, 0, 24, 28, 0xa855f7, 1)
+        .setStrokeStyle(2, 0xf0abfc, 1).setScrollFactor(0).setDepth(DEPTH_FULL_MID + 2));
+      scene.tweens.add({ targets: [shardHalo, shardTri], y: '-=6', yoyo: true, repeat: -1, duration: 680, ease: 'Sine.easeInOut' });
+      scene.tweens.add({ targets: shardHalo, scale: 1.35, alpha: 0.15, yoyo: true, repeat: -1, duration: 680 });
 
-    // Chuva diagonal animada em Acrelândia
-    const rainDrops = [];
-    for (let r = 0; r < 26; r += 1) {
-      const rx = (r * 23) % GAME_WIDTH;
-      const ry = (r * 17) % 140;
-      const drop = scene.add.rectangle(rx, ry, 1, 14, 0x7dd3fc, 0.55)
-        .setAngle(20).setScrollFactor(0).setDepth(11309);
-      scene.tweens.add({
-        targets: drop,
-        x: rx - 18,
-        y: ry + 48,
-        alpha: 0.1,
-        duration: 420 + (r % 4) * 90,
-        repeat: -1,
+      const boletoSpr = track(scene.add.sprite(centerX() - 8, 102, 'npc_boleto', 0)
+        .setScale(2.1).setScrollFactor(0).setDepth(DEPTH_FULL_MID + 2));
+      await DialogSystem.show(scene, CENA22_POS_BOLETO);
+      rainDrops.forEach((d) => { scene.tweens.killTweensOf(d); d.destroy(); });
+      shardHalo.destroy();
+      shardTri.destroy();
+      alleyBg.destroy();
+      boletoSpr.destroy();
+
+      // CENA 23 — 3º DEGRAU / LAJE DA PRAÇA CENTRAL + CANETA GASTA ROLANDO
+      AudioSystem.stopMusic();
+      const lajeBg = track(this.spawnArtBackdrop(scene, CUTSCENE_ART_KEYS.LAJE_VAZIO, DEPTH_FULL_BG));
+      const pen = track(scene.add.rectangle(centerX() - 22, 91, 22, 3, PALETTE.CYAN, 1)
+        .setScrollFactor(0).setDepth(DEPTH_FULL_FX));
+      scene.tweens.add({ targets: pen, x: centerX() + 78, y: 128, angle: 45, alpha: 0, duration: 2600 });
+
+      await DialogSystem.show(scene, CENA23_POS_ESCADARIA);
+      lajeBg.destroy();
+      pen.destroy();
+
+      // Cartão Final Oficial do Episódio 1
+      const endSub = track(UIBuilder.createText(scene, centerX(), 94, 'GUERRA CIVIL DO MULTIVERSO', {
+        color: PALETTE.CYAN, originX: 0.5, depth: DEPTH_CARD,
+      }));
+      const endCard = track(UIBuilder.createText(scene, centerX(), 114, 'FIM DO EPISÓDIO 1', {
+        size: 16, color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: DEPTH_CARD,
+      }));
+      await this.wait(scene, 2200);
+      endSub.destroy();
+      endCard.destroy();
+      blackScreen.destroy();
+    } finally {
+      cleanup.forEach((o) => {
+        if (o) {
+          scene.tweens?.killTweensOf?.(o);
+          if (o.active !== false) o.destroy?.();
+        }
       });
-      rainDrops.push(drop);
+      scene.setHudVisible?.(true);
+      this.isPlaying = false;
     }
-
-    // Sétima Ponta da Coroa levitando com halo neon pulsante
-    const shardHalo = scene.add.circle(centerX() + 42, 84, 22, 0xa855f7, 0.35).setScrollFactor(0).setDepth(11307);
-    const shardTri = scene.add.triangle(centerX() + 42, 84, 0, 28, 12, 0, 24, 28, 0xa855f7, 1)
-      .setStrokeStyle(2, 0xf0abfc, 1).setScrollFactor(0).setDepth(11308);
-    scene.tweens.add({ targets: [shardHalo, shardTri], y: '-=6', yoyo: true, repeat: -1, duration: 680, ease: 'Sine.easeInOut' });
-    scene.tweens.add({ targets: shardHalo, scale: 1.35, alpha: 0.15, yoyo: true, repeat: -1, duration: 680 });
-
-    const boletoSpr = scene.add.sprite(centerX() - 8, 102, 'npc_boleto', 0)
-      .setScale(2.1).setScrollFactor(0).setDepth(11308);
-    await DialogSystem.show(scene, CENA22_POS_BOLETO);
-    rainDrops.forEach((d) => { scene.tweens.killTweensOf(d); d.destroy(); });
-    shardHalo.destroy();
-    shardTri.destroy();
-    alleyGfx.destroy();
-    boletoSpr.destroy();
-
-    // -------------------------------------------------------------------------
-    // CENA 23 — A PRAÇA CENTRAL (Laje de Pedra + Caneta Gasta rolando no vazio)
-    // -------------------------------------------------------------------------
-    AudioSystem.stopMusic();
-    const stepGfx = scene.add.graphics().setScrollFactor(0).setDepth(11305);
-    // Fragmento solitário da laje da Praça Central flutuando no vazio escuro
-    stepGfx.fillStyle(0x64748b, 1);
-    stepGfx.fillRect(centerX() - 62, 92, 124, 18);
-    stepGfx.fillStyle(0x94a3b8, 1);
-    stepGfx.fillRect(centerX() - 62, 92, 124, 5);
-    // Caneta metálica gasta do Lima rolando para a borda
-    const pen = scene.add.rectangle(centerX() - 20, 88, 22, 3, PALETTE.CYAN, 1)
-      .setScrollFactor(0).setDepth(11309);
-    scene.tweens.add({ targets: pen, x: centerX() + 76, y: 124, angle: 45, alpha: 0, duration: 2600 });
-
-    await DialogSystem.show(scene, CENA23_POS_ESCADARIA);
-    stepGfx.destroy();
-    pen.destroy();
-
-    // Cartão Final Oficial do Episódio 1
-    const endSub = UIBuilder.createText(scene, centerX(), 94, 'GUERRA CIVIL DO MULTIVERSO', {
-      color: PALETTE.CYAN, originX: 0.5, depth: 11320,
-    });
-    const endCard = UIBuilder.createText(scene, centerX(), 114, 'FIM DO EPISÓDIO 1', {
-      size: 16, color: PALETTE.BRIGHT_GOLD, originX: 0.5, depth: 11320,
-    });
-    await this.wait(scene, 2200);
-
-    endSub.destroy();
-    endCard.destroy();
-    blackScreen.destroy();
-    scene.setHudVisible?.(true);
-    this.isPlaying = false;
   }
 }
 

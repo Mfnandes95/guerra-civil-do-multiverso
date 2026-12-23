@@ -24,6 +24,9 @@ import { CutsceneSystem } from '../systems/CutsceneSystem.js';
 import { Cap1QuestController } from '../systems/Cap1QuestController.js';
 import { SescRoomRenderer } from '../systems/SescRoomRenderer.js';
 import { SescEpisode1Renderer } from '../systems/SescEpisode1Renderer.js';
+import { AtmosphereSystem } from '../systems/AtmosphereSystem.js';
+import { NPCBehaviorSystem } from '../systems/NPCBehaviorSystem.js';
+import { ObjectiveCompass } from '../systems/ObjectiveCompass.js';
 import { Ep1SpriteGenerator } from '../systems/Ep1SpriteGenerator.js';
 import { VigiaSystem, TriggerVigiaTutorial } from '../systems/VigiaSystem.js';
 import { BaseCharacter } from '../entities/BaseCharacter.js';
@@ -137,6 +140,15 @@ export class SescExploreScene extends Phaser.Scene {
     });
 
     this.createHud();
+    this.atmosphere = new AtmosphereSystem(this);
+    this.npcBehavior = new NPCBehaviorSystem(this);
+    this.objectiveCompass = new ObjectiveCompass(this);
+    this.events.once('shutdown', () => {
+      this.atmosphere?.destroy?.();
+      this.atmosphere = null;
+      this.objectiveCompass?.destroy?.();
+      this.objectiveCompass = null;
+    });
 
     const startMap = state.areaId && SESC_MAPS[state.areaId] ? state.areaId : 'sesc_patio_central';
     const startX = state.position?.x ?? 248;
@@ -237,20 +249,35 @@ export class SescExploreScene extends Phaser.Scene {
     const d = 10000;
 
     this.hudBg = this.add
-      .rectangle(0, 0, GAME_WIDTH, 24, PALETTE.DARK_NAVY, 0.88)
+      .rectangle(0, 0, GAME_WIDTH, 25, PALETTE.DARK_NAVY, 0.72)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(d);
 
+    // Caixas de painel (backdrops) dedicadas nos cantos superiores esq/dir para 100% de legibilidade
+    this.hudLeftPanel = this.add
+      .rectangle(2, 2, 114, 21, 0x070a14, 0.86)
+      .setOrigin(0, 0)
+      .setStrokeStyle(1, PALETTE.BRIGHT_GOLD, 0.45)
+      .setScrollFactor(0)
+      .setDepth(d + 1);
+
+    this.hudRightPanel = this.add
+      .rectangle(GAME_WIDTH - 2, 2, 186, 21, 0x070a14, 0.86)
+      .setOrigin(1, 0)
+      .setStrokeStyle(1, PALETTE.CYAN, 0.42)
+      .setScrollFactor(0)
+      .setDepth(d + 1);
+
     this.hudLine = this.add
-      .rectangle(0, 24, GAME_WIDTH, 1, PALETTE.BRIGHT_GOLD, 0.48)
+      .rectangle(0, 25, GAME_WIDTH, 1, PALETTE.BRIGHT_GOLD, 0.48)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(d);
 
     this.hudPortrait = this.add
       .sprite(12, 12, 'portraits_ep1', 0)
-      .setScale(0.62)
+      .setDisplaySize(19, 19)
       .setScrollFactor(0)
       .setDepth(d + 2);
 
@@ -275,6 +302,8 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.hudObjects = [
       this.hudBg,
+      this.hudLeftPanel,
+      this.hudRightPanel,
       this.hudLine,
       this.hudPortrait,
       this.hudHpTxt,
@@ -321,7 +350,7 @@ export class SescExploreScene extends Phaser.Scene {
     if (!this.player) return;
 
     const def = this.player.getActiveDef();
-    this.hudPortrait.setTexture('portraits_ep1', def.portraitFrame ?? 0);
+    this.hudPortrait.setTexture('portraits_ep1', def.portraitFrame ?? 0).setDisplaySize(19, 19);
     this.hudHpTxt.setText(`${this.player.hp}`);
 
     this.hudBarsGfx.clear();
@@ -513,24 +542,63 @@ export class SescExploreScene extends Phaser.Scene {
       this.mapGroup.add(aura);
     }
 
-    // Iluminação atmosférica (Entardecer no Prólogo / Crepúsculo Roxo na Invasão)
-    if (mapData.isExterior) {
-      const sunTint = isInvaded ? PALETTE.BRIGHT_PURPLE : PALETTE.BRIGHT_GOLD;
-      const atmo = this.add
-        .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, sunTint, isInvaded ? 0.1 : 0.05)
-        .setOrigin(0, 0)
-        .setScrollFactor(0)
-        .setDepth(DEPTH_LAYERS.ATMOSPHERE + 300);
-      this.mapGroup.add(atmo);
+    // Atmosfera 32-bit (Suikoden II / BoF IV): raios de sol, nuvens, vinheta, luzes locais e partículas (max 60)
+    if (this.atmosphere) {
+      const preset = isInvaded
+        ? 'invasao'
+        : mapData.id === 'capela_patio'
+          ? 'capela_vitral'
+          : mapData.id === 'sesc_patio_central'
+            ? 'entardecer'
+            : mapData.isExterior
+              ? 'manha_ensolarada'
+              : 'interior_quente';
+
+      const treeZones = [];
+      const waterZones = [];
+      const localLights = [];
+
+      if (mapData.id === 'sesc_norte_jardim') {
+        treeZones.push({ x: 108, y: 112, radius: 64, yellowOnly: true });
+        treeZones.push({ x: 356, y: 64, radius: 52, yellowOnly: true });
+        waterZones.push({ x: 344, y: 120, w: 46, h: 36 });
+        localLights.push({ x: 344, y: 120, radius: 52, color: [150, 232, 255], alpha: 0.24 });
+      } else if (mapData.id === 'sesc_patio_central') {
+        treeZones.push({ x: 168, y: 204, radius: 56 });
+        treeZones.push({ x: 452, y: 220, radius: 52 });
+        localLights.push({ x: 240, y: 176, radius: 48, color: isInvaded ? [192, 132, 252] : [255, 224, 150], alpha: 0.22 });
+        if (isInvaded) localLights.push({ x: 272, y: 184, radius: 68, color: [168, 85, 247], alpha: 0.3 });
+      } else if (mapData.id === 'piscina_sesc') {
+        treeZones.push({ x: 312, y: 40, radius: 48, yellowOnly: true });
+        waterZones.push({ x: 216, y: 152, w: 132, h: 86 });
+        localLights.push({ x: 216, y: 152, radius: 74, color: [120, 226, 255], alpha: 0.22 });
+      } else if (mapData.id === 'horta_sesc') {
+        treeZones.push({ x: 328, y: 44, radius: 52, yellowOnly: true });
+        waterZones.push({ x: 176, y: 128, w: 36, h: 32 });
+        localLights.push({ x: 176, y: 128, radius: 44, color: [150, 232, 255], alpha: 0.22 });
+      } else if (mapData.id === 'capela_patio') {
+        localLights.push({ x: 160, y: 74, radius: 64, color: [255, 224, 130], alpha: 0.28 });
+      }
+
+      this.atmosphere.configure({
+        preset,
+        worldW,
+        worldH,
+        treeZones,
+        waterZones,
+        localLights,
+        cloudShadows: Boolean(mapData.isExterior),
+      });
     }
 
-    // Placas indicativas do campus (Camada 2 com Y-sorting)
+    // Placas indicativas do campus (Camada 2 com Y-sorting + proteção contra sobreposição com a HUD superior)
     (mapData.signs || []).forEach((s) => {
-      const signSpr = this.add.sprite(s.x, s.y, 'props_objects', 4).setDepth(computeEntityDepth(s.y));
-      const txt = UIBuilder.createText(this, s.x, s.y - 16, s.text, {
+      const safeY = Math.max(s.y, 44);
+      const signSpr = this.add.sprite(s.x, safeY, 'props_objects', 4).setDepth(computeEntityDepth(safeY));
+      const txt = UIBuilder.createText(this, s.x, safeY - 14, s.text, {
         color: PALETTE.CREAM,
         originX: 0.5,
-        depth: computeEntityDepth(s.y, 0, 5),
+        depth: computeEntityDepth(safeY, 0, 5),
         scrollFactor: 1,
       });
       this.mapGroup.add(signSpr);
@@ -601,7 +669,9 @@ export class SescExploreScene extends Phaser.Scene {
 
   clearDynamicEntities() {
     this.npcs.forEach((n) => {
+      this.npcBehavior?.cleanupNpc(n);
       n.sprite?.destroy?.();
+      n.shadow?.destroy?.();
       n.badge?.destroy?.();
     });
     this.npcs = [];
@@ -749,7 +819,10 @@ export class SescExploreScene extends Phaser.Scene {
 
   spawnStoryNpc(id, name, spriteKey, x, y, showBadge = false) {
     const safe = this.findSafeWalkablePos(x, y);
-    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(safe.y));
+    const shadow = this.add.ellipse(safe.x, safe.y + 1, 14, 6, 0x000000, 0.28).setDepth(computeEntityDepth(safe.y, 0, -2));
+    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setDepth(computeEntityDepth(safe.y));
+    const is32 = (sprite.frame?.height || 32) >= 40;
+    sprite.setOrigin(0.5, is32 ? 0.90 : 0.85);
     if (this.anims.exists(`${spriteKey}_down_idle`)) {
       sprite.play(`${spriteKey}_down_idle`);
     } else if (this.anims.exists(`${spriteKey}_idle`)) {
@@ -758,47 +831,68 @@ export class SescExploreScene extends Phaser.Scene {
 
     let badge = null;
     if (showBadge) {
-      badge = this.add.sprite(safe.x, safe.y - 36, 'props_objects', 7).setDepth(computeEntityDepth(safe.y, 0, 10));
+      badge = this.add.sprite(safe.x, safe.y - 38, 'props_objects', 7).setDepth(computeEntityDepth(safe.y, 0, 10));
       this.tweens.add({ targets: badge, y: badge.y - 3, yoyo: true, repeat: -1, duration: 480 });
     }
 
-    this.npcs.push({ id, name, kind: 'story', sprite, badge, lines: null });
+    const npc = { id, name, kind: 'story', sprite, shadow, badge, lines: null };
+    this.npcBehavior?.attach(npc);
+    this.npcs.push(npc);
   }
 
   spawnDecorativeNpc(spriteKey, x, y) {
     const safe = this.findSafeWalkablePos(x, y);
-    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(safe.y));
+    const shadow = this.add.ellipse(safe.x, safe.y + 1, 14, 6, 0x000000, 0.28).setDepth(computeEntityDepth(safe.y, 0, -2));
+    const sprite = this.add.sprite(safe.x, safe.y, spriteKey, 0).setDepth(computeEntityDepth(safe.y));
+    const is32 = (sprite.frame?.height || 32) >= 40;
+    sprite.setOrigin(0.5, is32 ? 0.90 : 0.85);
     if (this.anims.exists(`${spriteKey}_down_idle`)) {
       sprite.play(`${spriteKey}_down_idle`);
     }
-    this.npcs.push({ id: `deco_${spriteKey}_${x}`, name: '', kind: 'deco', sprite });
+    const npc = { id: `deco_${spriteKey}_${x}`, name: '', kind: 'deco', sprite, shadow };
+    this.npcBehavior?.attach(npc);
+    this.npcs.push(npc);
   }
 
   spawnRandomNpc(cfg) {
     const safe = this.findSafeWalkablePos(cfg.x, cfg.y);
     const startFrame = (cfg.variant || 0) * 4;
-    const sprite = this.add.sprite(safe.x, safe.y, 'npc_random', startFrame).setOrigin(0.5, 0.85).setDepth(computeEntityDepth(safe.y));
+    const shadow = this.add.ellipse(safe.x, safe.y + 1, 14, 6, 0x000000, 0.28).setDepth(computeEntityDepth(safe.y, 0, -2));
+    const sprite = this.add.sprite(safe.x, safe.y, 'npc_random', startFrame).setDepth(computeEntityDepth(safe.y));
+    const is32 = (sprite.frame?.height || 32) >= 40;
+    sprite.setOrigin(0.5, is32 ? 0.90 : 0.85);
     const idleAnim = `npc_random_${cfg.variant || 0}_down`;
     if (this.anims.exists(idleAnim)) sprite.play(idleAnim);
 
     const safePatrol = (cfg.patrol || []).map((pt) => this.findSafeWalkablePos(pt.x, pt.y));
 
-    this.npcs.push({
+    const npc = {
       id: cfg.id,
       name: cfg.name,
       kind: 'random',
       variant: cfg.variant || 0,
       sprite,
+      shadow,
       lines: cfg.lines,
       patrol: safePatrol,
       patrolIdx: 0,
       waitUntil: 0,
-    });
+    };
+    this.npcBehavior?.attach(npc, cfg);
+    this.npcs.push(npc);
   }
 
   updatePatrollingNpcs(time, delta) {
+    if (this.npcBehavior) {
+      this.npcBehavior.update(time, delta, this.npcs, this.player, DialogSystem.isOpen || this.isInteracting);
+      return;
+    }
     const dt = delta / 1000;
     this.npcs.forEach((n) => {
+      if (n.shadow?.active && n.sprite?.active) {
+        n.shadow.setPosition(n.sprite.x, n.sprite.y + 1);
+        n.shadow.setDepth(computeEntityDepth(n.sprite.y, 0, -2));
+      }
       if (n.kind !== 'random' || !n.patrol || n.patrol.length < 2 || !n.sprite?.active) return;
       syncEntityDepth(n.sprite);
       if (time < n.waitUntil) return;
@@ -888,13 +982,22 @@ export class SescExploreScene extends Phaser.Scene {
     try {
       if (target.kind === 'npc') {
         const npc = target.ref;
-        if (npc.kind === 'story') {
-          await Cap1QuestController.handleStoryNpcInteract(this, npc.id);
-        } else if (npc.lines) {
-          await DialogSystem.show(this, npc.lines);
+        this.npcBehavior?.beginInteraction(npc);
+        try {
+          if (npc.kind === 'story') {
+            await Cap1QuestController.handleStoryNpcInteract(this, npc.id);
+            this.refreshHud();
+            this.rebuildMapEntitiesOnly();
+          } else {
+            const dlg = this.npcBehavior ? this.npcBehavior.resolveDialogue(npc, this.saveState) : npc.lines;
+            if (dlg && dlg.length > 0) {
+              await DialogSystem.show(this, dlg);
+            }
+            this.refreshHud();
+          }
+        } finally {
+          this.npcBehavior?.endInteraction(npc);
         }
-        this.refreshHud();
-        this.rebuildMapEntitiesOnly();
         return;
       }
 
@@ -1362,6 +1465,36 @@ export class SescExploreScene extends Phaser.Scene {
 
     this.updateParallax(delta);
     this.multiverseCam?.update(time, delta);
+    this.atmosphere?.update(time, delta);
+    if (this.objectiveCompass && this.currentMap) {
+      const f = this.saveState?.flags || {};
+      let targetMapId = null;
+      let targetLabel = '';
+      if (!f.prologueCompleted) {
+        if (!f.questMvCatDone) { targetMapId = 'sesc_norte_jardim'; targetLabel = 'FIGUEIRA (MV)'; }
+        else if (!f.questQuadraPenaltyDone) { targetMapId = 'quadra_sesc'; targetLabel = 'QUADRA'; }
+        else if (!f.questClariceDone) { targetMapId = 'biblioteca'; targetLabel = 'BIBLIOTECA'; }
+        else if (!f.questAlvesDone) { targetMapId = 'capela_patio'; targetLabel = 'CAPELA'; }
+        else if (!f.questMaryaDone) { targetMapId = 'sesc_patio_central'; targetLabel = 'MARYA'; }
+        else { targetMapId = 'sesc_patio_central'; targetLabel = 'ESCADARIA'; }
+      } else if (!f.chapter1Complete) {
+        if (!f.lipeIntroDone) { targetMapId = 'sesc_patio_central'; targetLabel = 'FRAGMENTO'; }
+        else if (!f.subsoloReuniaoDone) { targetMapId = 'vestiario'; targetLabel = 'VESTIARIO'; }
+        else if (!f.armarioUpgradesDone) { targetMapId = 'deposito_materiais'; targetLabel = 'DEPOSITO'; }
+        else if (!f.corredorVigiaSeen) { targetMapId = 'corredores_bloco_a'; targetLabel = 'BLOCO A'; }
+        else if (!f.medeirosDefeated) { targetMapId = 'sesc_patio_central'; targetLabel = 'MEDEIROS'; }
+      }
+      const storyNpc = this.npcs?.find((n) => n.kind === 'story' && n.badge && n.sprite?.active);
+      this.objectiveCompass.update(delta, {
+        hidden: Boolean(this.inBattle || this.inMinigame || this.isPaused || this.inModal || DialogSystem.isOpen || CutsceneSystem.isPlaying),
+        maps: SESC_MAPS,
+        currentMapId: this.currentMap.id,
+        entrances: this.currentMap.entrances || [],
+        targetMapId,
+        targetLabel,
+        localTarget: storyNpc ? { x: storyNpc.sprite.x, y: storyNpc.sprite.y } : null,
+      });
+    }
 
     if (
       this.isPaused ||
@@ -1545,6 +1678,7 @@ export class SescExploreScene extends Phaser.Scene {
 
     const portrait = this.add
       .sprite(topX + 26, topY + 30, 'portraits_ep1', activeDef.portraitFrame ?? 0)
+      .setDisplaySize(34, 34)
       .setScrollFactor(0)
       .setDepth(d + 3);
 

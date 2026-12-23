@@ -41,6 +41,13 @@ export const EP5_SESC_MAPS = {
     title: 'Sesc Convergente — A Catraca',
     theme: 'catraca',
     grid: makeRectGrid(24, 14, { top: [10, 13], left: [5, 8], right: [5, 8], bottom: [10, 13] }),
+    obstacles: [
+      { x: 180, y: 92, w: 24, h: 26 },   // Máquina de Salgadinho Mola B4 (interactable 192,122 logo abaixo)
+      { x: 16, y: 16, w: 122, h: 52 },   // Espaço cósmico e mural NO
+      { x: 246, y: 16, w: 122, h: 52 },  // Espaço cósmico e jardineira NE
+      { x: 16, y: 156, w: 122, h: 52 },  // Catracas e borda SO
+      { x: 246, y: 156, w: 122, h: 52 }, // Banco e borda SE
+    ],
     entrances: [
       { x: 0, y: 80, w: 20, h: 64, dir: 'left', targetMap: 'ep5_sesc_quadra', targetX: 344, targetY: 112, targetFacing: 'left' },
       { x: 364, y: 80, w: 20, h: 64, dir: 'right', targetMap: 'ep5_sesc_biblioteca', targetX: 40, targetY: 112, targetFacing: 'right' },
@@ -48,7 +55,7 @@ export const EP5_SESC_MAPS = {
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep5_sesc_patio_central', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ PÁTIO CENTRAL (3 SELOS)' },
+      { x: 192, y: 38, text: '^ PÁTIO CENTRAL (3 SELOS)' },
       { x: 76, y: 108, text: '< QUADRA (SELO 1)' },
       { x: 298, y: 108, text: 'BIBLIOTECA (SELO 2) >' },
       { x: 192, y: 196, text: 'v FIGUEIRA (SELO 3)' },
@@ -64,6 +71,11 @@ export const EP5_SESC_MAPS = {
     title: 'Setor 1 — Quadra Poliesportiva',
     theme: 'quadra',
     grid: makeRectGrid(24, 14, { right: [5, 8] }),
+    obstacles: [
+      { x: 16, y: 16, w: 352, h: 34 },  // Arquibancada superior e espaço norte
+      { x: 16, y: 176, w: 352, h: 32 }, // Arquibancada inferior e borda sul
+      { x: 16, y: 50, w: 36, h: 126 },  // Alambrado e tabela oeste
+    ],
     entrances: [
       { x: 364, y: 80, w: 20, h: 64, dir: 'right', targetMap: 'ep5_sesc_catraca', targetX: 40, targetY: 112, targetFacing: 'right' },
     ],
@@ -81,6 +93,12 @@ export const EP5_SESC_MAPS = {
     title: 'Setor 2 — Biblioteca & Capela',
     theme: 'biblioteca',
     grid: makeRectGrid(24, 14, { left: [5, 8] }),
+    obstacles: [
+      { x: 16, y: 16, w: 352, h: 36 },  // Estantes e parede do vitral ao norte
+      { x: 16, y: 178, w: 352, h: 30 }, // Borda inferior da ilha flutuante
+      { x: 324, y: 88, w: 36, h: 48 },  // Altar do Selo 2 a leste (mantém 288,112 livre)
+      { x: 144, y: 88, w: 24, h: 16 },  // Mesa central da biblioteca
+    ],
     entrances: [
       { x: 0, y: 80, w: 20, h: 64, dir: 'left', targetMap: 'ep5_sesc_catraca', targetX: 344, targetY: 112, targetFacing: 'left' },
     ],
@@ -98,11 +116,18 @@ export const EP5_SESC_MAPS = {
     title: 'Setor 3 — Banco Curvo & Figueira',
     theme: 'figueira',
     grid: makeRectGrid(24, 14, { top: [10, 13] }),
+    obstacles: [
+      { x: 16, y: 16, w: 132, h: 66 },  // Espaço cósmico e muro com Banco Curvo NO
+      { x: 256, y: 24, w: 108, h: 92 }, // Tronco e copa densa da Figueira NE
+      { x: 90, y: 134, w: 14, h: 24 },  // Bebedouro de pedra SO (mantém 112,134 livre)
+      { x: 16, y: 176, w: 100, h: 32 }, // Borda inferior SO
+      { x: 274, y: 176, w: 94, h: 32 }, // Borda inferior SE
+    ],
     entrances: [
       { x: 160, y: 0, w: 64, h: 20, dir: 'up', targetMap: 'ep5_sesc_catraca', targetX: 192, targetY: 186, targetFacing: 'up' },
     ],
     signs: [
-      { x: 192, y: 24, text: '^ CATRACA DO VAZIO' },
+      { x: 192, y: 38, text: '^ CATRACA DO VAZIO' },
     ],
     interactables: [
       { id: 'selo_3_figueira', type: 'selo_memoria', seloKey: 'selo3FigueiraDone', x: 192, y: 146, frame: 5, prompt: '[E] Quebrar Selo 3 da Memória (Figueira)' },
@@ -115,6 +140,13 @@ export const EP5_SESC_MAPS = {
     title: 'Pátio Central — O Último Dia',
     theme: 'patio_final',
     grid: makeRectGrid(24, 14, { bottom: [10, 13] }),
+    obstacles: [
+      { x: 16, y: 16, w: 92, h: 66 },   // Espaço cósmico NO fora da ilha
+      { x: 276, y: 16, w: 92, h: 66 },  // Espaço cósmico NE fora da ilha
+      { x: 176, y: 24, w: 32, h: 34 },  // Tronco sagrado do Ipê Amarelo (mantém 192,74 livre)
+      { x: 16, y: 178, w: 120, h: 30 }, // Borda inferior SO ao lado do portão
+      { x: 248, y: 178, w: 120, h: 30 }, // Borda inferior SE ao lado do portão
+    ],
     entrances: [
       { x: 160, y: 204, w: 64, h: 20, dir: 'down', targetMap: 'ep5_sesc_catraca', targetX: 192, targetY: 38, targetFacing: 'down' },
     ],

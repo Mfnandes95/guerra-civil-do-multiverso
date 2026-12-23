@@ -5,6 +5,7 @@
  */
 
 import { PALETTE } from '../data/palette.js';
+import { Character32BitRenderer } from './Character32BitRenderer.js';
 
 function createPixelSprite(scene, key, drawFn, size = 32) {
   if (scene.textures.exists(key)) return;
@@ -123,7 +124,209 @@ function drawSpiderHeroBase(ctx, cfg) {
 
 export const AranhaversoRenderer = {
   ensureEp3Sprites(scene) {
+    // =========================================================================
+    // TODAS AS 11 VARIANTES & CHEFES ESPELHO EM PIXEL ART 32-BIT (32x40 SEL-OUT)
+    // =========================================================================
+    const mk32 = (key, cfg, overlayFn = null) =>
+      Character32BitRenderer.generateSingle32BitSprite(scene, key, cfg, overlayFn);
+
     // 1. Patrulha de Aranhas (guardas stealth táticos)
+    mk32('ep3_patrulha', {
+      skin: '#2e1a42', skinHi: '#4a2b69', skinShade: '#190d26',
+      hair: '#1f1030', hairHi: '#3d2259', hairStyle: 'short', eyeColor: '#ff4d5a',
+      shirt: '#2e1a42', shirtHi: '#4a2b69', shirtShade: '#190d26', collar: '#ff3b5c',
+      pants: '#1a1026', pantsShade: '#0d0714', shoes: '#110b1a', shoeTrim: '#ff3b5c',
+    }, (c) => {
+      // Ombreiras táticas + emblema aranha carmesim
+      px(c, 8, 16, 3, 2, '#5c3b7a');
+      px(c, 21, 16, 3, 2, '#5c3b7a');
+      px(c, 14, 19, 4, 3, '#ff3b5c');
+      px(c, 15, 20, 2, 1, '#ffc2cc');
+    });
+
+    // 2. Aranha-2099 (Miguel — traje azul futurista + capa de teia vermelha)
+    mk32('ep3_aranha_2099', {
+      skin: '#16285c', skinHi: '#274494', skinShade: '#0d193b',
+      hair: '#0f1c42', hairHi: '#1e3a8a', hairStyle: 'short', eyeColor: '#ff3355',
+      cape: '#7f1d1d',
+      shirt: '#16285c', shirtHi: '#274494', shirtShade: '#0d193b', collar: '#ff3355',
+      pants: '#101d45', pantsShade: '#09112b', shoes: '#0c1533', shoeTrim: '#ff3355',
+    }, (c) => {
+      // Símbolo caveira-aranha vermelho no peito + lâminas nos antebraços
+      px(c, 13, 18, 6, 4, '#dc2626');
+      px(c, 14, 19, 4, 2, '#ff8fa3');
+      px(c, 15, 22, 2, 2, '#dc2626');
+      px(c, 6, 22, 3, 3, '#ff3355');
+      px(c, 23, 22, 3, 3, '#ff3355');
+    });
+
+    // 3. Aranha-Punk (Hobie — moicano + colete jeans/tachas + guitarra elétrica)
+    mk32('ep3_aranha_punk', {
+      skin: '#1d2238', skinHi: '#30395c', skinShade: '#111424',
+      hair: '#18181b', hairHi: '#ff3b5c', hairStyle: 'spiky', eyeColor: '#ffffff',
+      shirt: '#1f3a6b', shirtHi: '#345ba3', shirtShade: '#132445', collar: '#facc15',
+      pants: '#1c1917', pantsShade: '#0c0a09', shoes: '#7f1d1d', shoeTrim: '#facc15',
+    }, (c) => {
+      // Moicano punk espinhoso + tachas douradas + guitarra elétrica nas costas
+      px(c, 14, 0, 4, 5, '#dc2626');
+      px(c, 15, 1, 2, 3, '#facc15');
+      px(c, 10, 17, 1, 1, '#facc15');
+      px(c, 21, 17, 1, 1, '#facc15');
+      px(c, 24, 11, 2, 12, '#78350f');
+      px(c, 22, 22, 7, 6, '#991b1b');
+      px(c, 23, 23, 5, 4, '#dc2626');
+      px(c, 24, 24, 2, 2, '#f8fafc');
+    });
+
+    // 4. Dz-Aranha (Variante do Marcelo Lima — DRAGÃO 32-BIT com uniforme Aranha!)
+    mk32('ep3_boss_lima_aranha', {
+      isDragon: true,
+      skin: '#8fa3b8', skinHi: '#b8cbe0', skinShade: '#5d6e82',
+      hair: '#3a4a5e', hairHi: '#627894', eyeColor: '#ff3b5c',
+      wingMembrane: '#7f1d1d',
+      shirt: '#991b1b', shirtHi: '#dc2626', shirtShade: '#5c0f0f', collar: '#1e3a8a',
+      pants: '#1e3a8a', pantsShade: '#122459', shoes: '#7f1d1d', shoeTrim: '#38bdf8',
+      accent: '#38bdf8',
+    }, (c) => {
+      // Linhas de teia no peito + emblema da aranha preto/ciano
+      px(c, 13, 18, 6, 4, '#0f172a');
+      px(c, 14, 19, 4, 2, '#1e293b');
+      px(c, 15, 19, 2, 2, '#38bdf8');
+      px(c, 12, 19, 1, 1, '#0f172a');
+      px(c, 19, 19, 1, 1, '#0f172a');
+    });
+
+    // 5. Mv-Armadura / Comandante da Vanguarda (armadura imperial 32-bit + coroa + canhão)
+    mk32('ep3_boss_mv_armadura', {
+      skin: '#30234d', skinHi: '#4c3878', skinShade: '#1a122e',
+      hair: '#1e1633', hairHi: '#4c1d95', hairStyle: 'spiky', eyeColor: '#e879f9',
+      crown: true, cape: '#3b0764',
+      shirt: '#2e1c4d', shirtHi: '#58378f', shirtShade: '#190e2b', collar: '#fbbf24',
+      pants: '#1b142e', pantsShade: '#0f0a1c', shoes: '#140f24', shoeTrim: '#fbbf24',
+    }, (c) => {
+      // Ombreiras imperiais douradas + núcleo do Grimório no peito + canhão blindado
+      px(c, 7, 15, 4, 3, '#b45309');
+      px(c, 8, 15, 3, 2, '#fbbf24');
+      px(c, 21, 15, 4, 3, '#b45309');
+      px(c, 21, 15, 3, 2, '#fbbf24');
+      px(c, 14, 18, 4, 4, '#7c3aed');
+      px(c, 15, 19, 2, 2, '#f0abfc');
+      // Canhão blindado acoplado ao braço direito
+      px(c, 22, 19, 8, 6, '#1e1b4b');
+      px(c, 23, 20, 6, 4, '#4c1d95');
+      px(c, 25, 20, 1, 4, '#fbbf24');
+      px(c, 29, 20, 2, 4, '#e879f9');
+      px(c, 30, 21, 1, 2, '#ffffff');
+    });
+
+    // 6. Marya-Energia (traje ciano/violeta + arcos energéticos nos braços)
+    mk32('ep3_boss_marya_energia', {
+      skin: '#e8b38a', skinHi: '#fad0ae', skinShade: '#bc8157',
+      hair: '#2b1b47', hairHi: '#6d28d9', hairStyle: 'long', eyeColor: '#38bdf8',
+      shirt: '#1e3a8a', shirtHi: '#38bdf8', shirtShade: '#112254', collar: '#e0f2fe',
+      pants: '#172554', pantsShade: '#0d1636', shoes: '#0f172a', shoeTrim: '#38bdf8',
+    }, (c) => {
+      // Chicote e arcos de energia ciano-violeta nas duas mãos
+      px(c, 5, 19, 3, 8, '#0284c7');
+      px(c, 6, 20, 2, 6, '#38bdf8');
+      px(c, 6, 21, 1, 4, '#ffffff');
+      px(c, 24, 19, 3, 8, '#7c3aed');
+      px(c, 24, 20, 2, 6, '#e879f9');
+      px(c, 25, 21, 1, 3, '#ffffff');
+    });
+
+    // 7. Alves-Espada (manto sagrado dourado/branco + espada longa de luz 32-bit)
+    mk32('ep3_boss_alves_espada', {
+      skin: '#d99e73', skinHi: '#f0bb93', skinShade: '#a86e46',
+      hair: '#29201b', hairHi: '#4a3b32', hairStyle: 'short', eyeColor: '#fbbf24',
+      cape: '#cbd5e1',
+      shirt: '#e2e8f0', shirtHi: '#ffffff', shirtShade: '#94a3b8', collar: '#fbbf24',
+      pants: '#334155', pantsShade: '#1e293b', shoes: '#451a03', shoeTrim: '#fbbf24',
+    }, (c) => {
+      // Espada de luz dourada com guarda cruzada e brilho no fio
+      px(c, 25, 6, 3, 17, '#b45309');
+      px(c, 25, 7, 2, 15, '#fbbf24');
+      px(c, 26, 8, 1, 13, '#fef9c3');
+      px(c, 23, 22, 7, 2, '#92400e');
+      px(c, 24, 22, 5, 1, '#fbbf24');
+      px(c, 25, 24, 2, 3, '#451a03');
+    });
+
+    // 8. Acerola-Manopla (jaqueta flamejante + manopla mecânica elétrica 32-bit)
+    mk32('ep3_boss_acerola_manopla', {
+      skin: '#e0a980', skinHi: '#f5c7a3', skinShade: '#b07a52',
+      hair: '#261812', hairHi: '#4f3224', hairStyle: 'messy', eyeColor: '#facc15',
+      glasses: true,
+      shirt: '#b91c1c', shirtHi: '#ef4444', shirtShade: '#7f1d1d', collar: '#facc15',
+      pants: '#1f2937', pantsShade: '#111827', shoes: '#111827', shoeTrim: '#f97316',
+    }, (c) => {
+      // Manopla mecânica elétrica volumétrica em 3 tons + faíscas
+      px(c, 22, 19, 7, 7, '#7c2d12');
+      px(c, 23, 20, 5, 5, '#ea580c');
+      px(c, 24, 20, 3, 3, '#facc15');
+      px(c, 25, 21, 2, 2, '#ffffff');
+      px(c, 22, 18, 2, 1, '#fde047');
+      px(c, 28, 25, 2, 1, '#38bdf8');
+    });
+
+    // 9. Jason-Holograma (Renascimento Holográfico 32-bit + escudo de luz sólida!)
+    mk32('ep3_boss_jason_holograma', {
+      isHolo: true,
+      skin: '#7dd3fc', skinHi: '#e0f2fe', skinShade: '#0284c7',
+      hair: '#0369a1', hairHi: '#38bdf8', hairStyle: 'spiky', eyeColor: '#ffffff',
+      shirt: '#0284c7', shirtHi: '#38bdf8', shirtShade: '#0c4a6e', collar: '#e0f2fe',
+      pants: '#075985', pantsShade: '#0c4a6e', shoes: '#0c4a6e', shoeTrim: '#7dd3fc',
+    });
+
+    // 10. Andrey-Livro (sobretudo erudito + grimório flutuante dourado 32-bit)
+    mk32('ep3_boss_andrey_livro', {
+      skin: '#f2c199', skinHi: '#ffdcbe', skinShade: '#c98f65',
+      hair: '#2c1e16', hairHi: '#52382a', hairStyle: 'messy', eyeColor: '#f59e0b',
+      glasses: true, cape: '#3b0764',
+      shirt: '#4c1d95', shirtHi: '#7c3aed', shirtShade: '#2e1065', collar: '#fbbf24',
+      pants: '#1e1b4b', pantsShade: '#0f0d29', shoes: '#1c1917', shoeTrim: '#fbbf24',
+    }, (c) => {
+      // Livro aberto flutuando com páginas sombreadas e aura rúnica
+      px(c, 22, 14, 9, 6, '#451a03');
+      px(c, 23, 15, 3, 4, '#fef3c7');
+      px(c, 27, 15, 3, 4, '#fde68a');
+      px(c, 26, 15, 1, 4, '#78350f');
+      px(c, 25, 12, 3, 1, '#fbbf24');
+      px(c, 26, 11, 1, 1, '#ffffff');
+    });
+
+    // 11. MV VILÃO — COMANDANTE DA VANGUARDA / USURPADOR / ADMIN (32-bit + Canhão de Mão Sombrio!)
+    mk32('ep3_boss_mv_traidor', {
+      skin: '#e2b188', skinHi: '#f7cca6', skinShade: '#b5845d',
+      hair: '#1a1229', hairHi: '#581c87', hairStyle: 'spiky', eyeColor: '#e879f9',
+      crown: true, cape: '#2e1065',
+      shirt: '#2b1647', shirtHi: '#5b21b6', shirtShade: '#140826', collar: '#fbbf24',
+      pants: '#191c30', pantsShade: '#0d0f1c', shoes: '#11131f', shoeTrim: '#d946ef',
+    }, (c) => {
+      // Ombreiras blindadas com friso dourado + núcleo sombrio no peito
+      px(c, 8, 16, 3, 2, '#fbbf24');
+      px(c, 20, 16, 3, 2, '#fbbf24');
+      px(c, 14, 19, 4, 3, '#9333ea');
+      px(c, 15, 20, 2, 1, '#f5d0fe');
+      // CANHÃO DE MÃO SOMBRIO DO GRIMÓRIO (32-bit: 3 tons metálicos + anéis dourados + núcleo de plasma!)
+      px(c, 19, 18, 12, 8, '#160d29');     // contorno escuro Sel-Out
+      px(c, 20, 19, 10, 6, '#3b2b59');     // corpo metálico base
+      px(c, 20, 19, 10, 2, '#6d5799');     // brilho superior 3D
+      px(c, 20, 24, 10, 1, '#221638');     // sombra inferior 3D
+      // 2 Anéis de contenção dourados no cano
+      px(c, 22, 19, 1, 6, '#fbbf24');
+      px(c, 26, 19, 1, 6, '#fbbf24');
+      // Ranhura de energia roxa/magenta ao longo do canhão
+      px(c, 21, 21, 7, 2, '#a855f7');
+      px(c, 23, 21, 3, 1, '#f0abfc');
+      // Boca alargada do canhão com núcleo de plasma pronto para disparar
+      px(c, 29, 18, 3, 8, '#2e1065');
+      px(c, 29, 19, 3, 6, '#d946ef');
+      px(c, 30, 20, 2, 4, '#f5d0fe');
+      px(c, 31, 21, 1, 2, '#ffffff');
+    });
+
+    // 1. Patrulha de Aranhas (legacy fallback já ignorado se textura existir)
     createPixelSprite(scene, 'ep3_patrulha', (ctx) => {
       drawSpiderHeroBase(ctx, {
         suit: '#2e1a42',
@@ -494,7 +697,15 @@ export const AranhaversoRenderer = {
     };
 
     let skipNeonBuildings = false;
-    if (mapId === 'ep3_fronteira_estrada') {
+    const artKey = `bg_${mapId}`;
+    if (scene.textures.exists(artKey)) {
+      const bgImg = scene.add.image(0, 0, artKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(W, H)
+        .setDepth(1);
+      objs.push(bgImg);
+      skipNeonBuildings = true;
+    } else if (mapId === 'ep3_fronteira_estrada') {
       this.drawFronteiraEstrada(scene, addGfx, objs, W, H);
       skipNeonBuildings = true;
     } else if (mapId === 'ep3_perimetro_bombardeio') {

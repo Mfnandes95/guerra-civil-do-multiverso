@@ -43,6 +43,8 @@ import {
   Boss_Mv_Admin_Central,
 } from '../entities/Ep5FinalEnemies.js';
 import { AranhaversoRenderer } from '../systems/AranhaversoRenderer.js';
+import { AtmosphereSystem } from '../systems/AtmosphereSystem.js';
+import { ObjectiveCompass } from '../systems/ObjectiveCompass.js';
 import { Ep5EpilogueSpriteGenerator } from '../systems/Ep5EpilogueSpriteGenerator.js';
 import { AudioSystem } from '../systems/AudioSystem.js';
 import { AUDIO_EVENTS } from '../systems/MultiverseAudioManager.js';
@@ -131,6 +133,8 @@ export class Ep5UltimoDiaScene extends Phaser.Scene {
 
     this.setupKeys();
     this.createHud();
+    this.atmosphere = new AtmosphereSystem(this);
+    this.objectiveCompass = new ObjectiveCompass(this);
     this.watcher.createPersistentWatcherWidget(() => {
       if (!this.inCutscene && !this.isPaused) {
         UIBuilder.showToast(this, `O Vigia: ${this.worldState.getObjectiveSummary()}`, 0xdbeeff, 54);
@@ -188,7 +192,7 @@ export class Ep5UltimoDiaScene extends Phaser.Scene {
     this.hudLine = this.add.rectangle(0, 24, GAME_WIDTH, 1, PALETTE.BRIGHT_GOLD, 0.72)
       .setOrigin(0, 0).setScrollFactor(0).setDepth(d);
     this.hudPortrait = this.add.sprite(12, 12, 'portraits_ep1', 0)
-      .setScale(0.62).setScrollFactor(0).setDepth(d + 2);
+      .setDisplaySize(20, 20).setScrollFactor(0).setDepth(d + 2);
     this.hudHpTxt = UIBuilder.createText(this, 90, 5, '210', { color: PALETTE.WHITE, depth: d + 2 });
     this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
     this.areaTxt = UIBuilder.createText(this, GAME_WIDTH - 6, 2, 'Sesc Convergente', {
@@ -288,34 +292,54 @@ export class Ep5UltimoDiaScene extends Phaser.Scene {
   }
 
   decorateConvergentSesc(mapId, w, h) {
-    const g = this.add.graphics().setDepth(2);
     const theme = EP5_SESC_MAPS[mapId]?.theme || 'catraca';
+    const artKey = `bg_${mapId}`;
 
-    // Espaço branco e violeta ao redor das ilhas flutuantes do Sesc
-    g.fillStyle(0x130b24, 1);
-    g.fillRect(0, 0, w, h);
-    const floorCol = theme === 'quadra' ? 0x1e3a5f : theme === 'biblioteca' ? 0x3b2c22 : theme === 'figueira' ? 0x1f3d2b : 0x332d42;
-    g.fillStyle(floorCol, 1);
-    g.fillRect(16, 16, w - 32, h - 32);
-    g.lineStyle(2, PALETTE.BRIGHT_GOLD, 0.65);
-    g.strokeRect(16, 16, w - 32, h - 32);
-
-    if (theme === 'quadra') {
-      g.lineStyle(2, PALETTE.WHITE, 0.5);
-      g.strokeRect(36, 36, w - 72, h - 72);
-      g.strokeCircle(w / 2, h / 2, 26);
-    } else if (theme === 'patio_final') {
-      // Ipê Amarelo dourado brilhando no topo do Pátio Central!
-      g.fillStyle(PALETTE.BRIGHT_GOLD, 0.25);
-      g.fillCircle(192, 68, 46);
-      g.fillStyle(0x5c3721, 1);
-      g.fillRect(188, 66, 8, 22);
-      g.fillStyle(PALETTE.BRIGHT_GOLD, 0.95);
-      g.fillCircle(192, 54, 22);
-      g.fillCircle(176, 62, 14);
-      g.fillCircle(208, 62, 14);
+    if (this.textures.exists(artKey)) {
+      const bg = this.add.image(0, 0, artKey)
+        .setOrigin(0, 0)
+        .setDisplaySize(w, h)
+        .setDepth(1);
+      this.mapGroup.add(bg);
+    } else {
+      const g = this.add.graphics().setDepth(2);
+      g.fillStyle(0x130b24, 1);
+      g.fillRect(0, 0, w, h);
+      const floorCol = theme === 'quadra' ? 0x1e3a5f : theme === 'biblioteca' ? 0x3b2c22 : theme === 'figueira' ? 0x1f3d2b : 0x332d42;
+      g.fillStyle(floorCol, 1);
+      g.fillRect(16, 16, w - 32, h - 32);
+      g.lineStyle(2, PALETTE.BRIGHT_GOLD, 0.65);
+      g.strokeRect(16, 16, w - 32, h - 32);
+      this.mapGroup.add(g);
     }
-    this.mapGroup.add(g);
+
+    if (this.atmosphere) {
+      const lights = [];
+      let preset = 'entardecer';
+      if (theme === 'patio_final') {
+        preset = 'entardecer';
+        lights.push({ x: 192, y: 58, radius: 92, color: 'rgba(255,215,70,0.38)' });
+      } else if (theme === 'catraca') {
+        preset = 'noite';
+        lights.push({ x: 192, y: 122, radius: 56, color: 'rgba(190,140,255,0.28)' });
+      } else if (theme === 'quadra') {
+        preset = 'noite';
+        lights.push({ x: 96, y: 112, radius: 58, color: 'rgba(56,189,248,0.32)' });
+      } else if (theme === 'biblioteca') {
+        lights.push({ x: 288, y: 112, radius: 58, color: 'rgba(255,195,90,0.34)' });
+      } else if (theme === 'figueira') {
+        lights.push({ x: 192, y: 146, radius: 64, color: 'rgba(255,220,90,0.34)' });
+      }
+      this.atmosphere.configure({
+        preset,
+        worldW: w,
+        worldH: h,
+        lights,
+        enableLeaves: theme === 'patio_final' || theme === 'figueira',
+        enableDust: true,
+        enableClouds: false,
+      });
+    }
 
     // Folhas douradas do Ipê Amarelo subindo ao contrário no vento!
     for (let i = 0; i < 16; i += 1) {
@@ -359,6 +383,13 @@ export class Ep5UltimoDiaScene extends Phaser.Scene {
         }
       }
     }
+
+    (def.obstacles || []).forEach((ob) => {
+      const box = this.add.rectangle(ob.x + ob.w / 2, ob.y + ob.h / 2, ob.w, ob.h, 0x000000, 0);
+      this.physics.add.existing(box, true);
+      this.worldPhysics.groundWalls.add(box);
+      this.mapGroup.add(box);
+    });
 
     this.decorateConvergentSesc(mapId, this.worldW, this.worldH);
     AudioSystem.setMusicRate(this, 1.0);
@@ -648,7 +679,7 @@ export class Ep5UltimoDiaScene extends Phaser.Scene {
       // Silhuetas negras de Dz avançando e Mv no instante exato do corte!
       const mvKey11 = this.textures.exists('ep3_boss_mv_traidor') ? 'ep3_boss_mv_traidor' : 'hero_mv';
       const dzSil = addS(this.add.sprite(centerX() - 96, 114, 'marcelo_lima', 0).setScale(2.0).setTint(0x000000), 10904);
-      const mvSil = addS(this.add.sprite(centerX() + 26, 112, mvKey11, 0).setScale(2.15).setTint(0x000000), 10904);
+      const mvSil = addS(this.add.sprite(centerX() + 26, 112, mvKey11, 0).setScale(2.0).setTint(0x000000), 10904);
       const slash = addS(this.add.rectangle(0, 102, 16, 8, 0x000000, 1).setOrigin(0, 0.5), 10906);
       const slashEdge = addS(this.add.rectangle(0, 102, 16, 2, 0x38bdf8, 1).setOrigin(0, 0.5), 10907);
       this.tweens.add({ targets: dzSil, x: centerX() + 92, duration: 240, ease: 'Cubic.easeOut' });
@@ -696,8 +727,8 @@ export class Ep5UltimoDiaScene extends Phaser.Scene {
       const crownRing = addS(this.add.circle(centerX(), 98, 42, 0x38bdf8, 0.14).setStrokeStyle(2, PALETTE.BRIGHT_GOLD, 0.9), 10905);
       this.tweens.add({ targets: crownRing, scale: 1.2, alpha: 0.3, yoyo: true, repeat: -1, duration: 760 });
       const vigiaKey12 = this.textures.exists('hero_vigia') ? 'hero_vigia' : 'portraits_ep1';
-      addS(this.add.sprite(centerX() - 48, 108, vigiaKey12, vigiaKey12 === 'hero_vigia' ? 0 : 12).setScale(1.85).setTint(0xe8f4ff), 10908);
-      addS(this.add.sprite(centerX() + 48, 110, 'marcelo_lima', 0).setScale(1.85), 10908);
+      addS(this.add.sprite(centerX() - 48, 108, vigiaKey12, vigiaKey12 === 'hero_vigia' ? 0 : 12).setScale(2.0).setTint(0xe8f4ff), 10908);
+      addS(this.add.sprite(centerX() + 48, 110, 'marcelo_lima', 0).setScale(2.0), 10908);
       await this.playScript(EP5_CENA12_REESCRITA_LEGOVERSO);
       // Explosão luminosa de bloquinhos dourados/coloridos reconstruindo o LegoVerso!
       this.cameras.main.flash(520, 255, 245, 195);
@@ -711,28 +742,26 @@ export class Ep5UltimoDiaScene extends Phaser.Scene {
       this.ep5.legoversoCreated = true;
       clearStage();
 
-      // CENAS 13 & 14 — A ÚLTIMA REUNIÃO SOB O IPÊ AMARELO + RÁDIOS DE LIPE (com pétalas amarelas caindo!)
+      // CENAS 13 & 14 — A ÚLTIMA REUNIÃO SOB O IPÊ AMARELO + RÁDIOS DE LIPE (com arte ilustrada HD + pôr do sol + pétalas!)
       addS(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x24162e, 1).setOrigin(0, 0), 10900);
-      const sunset = addS(this.add.graphics(), 10902);
-      sunset.fillStyle(0xd96b38, 0.78);
-      sunset.fillRect(0, 22, GAME_WIDTH, 92);
-      sunset.fillStyle(0xf5a623, 0.55);
-      sunset.fillRect(0, 64, GAME_WIDTH, 50);
-      sunset.fillStyle(0x28263b, 1);
-      sunset.fillRect(0, 114, GAME_WIDTH, 126);
-      // Tronco + copa florida do Ipê Amarelo
-      sunset.fillStyle(0x5c361a, 1);
-      sunset.fillRect(centerX() - 6, 76, 12, 42);
-      sunset.fillStyle(PALETTE.BRIGHT_GOLD, 0.95);
-      sunset.fillCircle(centerX(), 68, 30);
-      sunset.fillCircle(centerX() - 22, 74, 18);
-      sunset.fillCircle(centerX() + 22, 74, 18);
-      for (let p = 0; p < 14; p += 1) {
-        const petal = addS(this.add.rectangle(centerX() - 70 + p * 11, 56 + (p % 4) * 12, 3, 2, PALETTE.BRIGHT_GOLD, 0.9), 10909);
-        this.tweens.add({ targets: petal, y: 148, x: petal.x + 14, alpha: 0.2, duration: 1700 + (p % 4) * 260, repeat: -1 });
+      if (this.textures.exists('bg_ep5_sesc_patio_central')) {
+        const ipeBg = addS(
+          this.add.image(centerX(), GAME_HEIGHT / 2 - 4, 'bg_ep5_sesc_patio_central')
+            .setDisplaySize(GAME_WIDTH + 16, GAME_HEIGHT + 12)
+            .setTint(0xffdca8),
+          10901
+        );
+        this.tweens.add({ targets: ipeBg, scaleX: ipeBg.scaleX * 1.04, scaleY: ipeBg.scaleY * 1.04, duration: 10000, yoyo: true, repeat: -1 });
+      }
+      addS(this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xf59e0b, 0.14).setOrigin(0, 0), 10902);
+      for (let p = 0; p < 16; p += 1) {
+        const petal = addS(this.add.rectangle(centerX() - 80 + p * 11, 44 + (p % 4) * 14, 3, 2, PALETTE.BRIGHT_GOLD, 0.9), 10909);
+        this.tweens.add({ targets: petal, y: 152, x: petal.x + 16, alpha: 0.2, duration: 1700 + (p % 4) * 260, repeat: -1 });
       }
       ['marcelo_lima', 'hero_acerola', 'hero_jason', 'hero_marya', 'hero_alves', 'hero_andrey', 'npc_lipe', 'npc_boleto'].forEach((k, i) => {
-        addS(this.add.sprite(54 + i * 44, 126, k, 0).setScale(1.35), 10908);
+        const sx = 54 + i * 44;
+        addS(this.add.ellipse(sx, 146, 26, 7, 0x000000, 0.42), 10907);
+        addS(this.add.sprite(sx, 126, k, 0).setScale(1.5), 10908);
       });
       await this.playScript(EP5_CENA13_ULTIMA_REUNIAO);
       await this.playScript(EP5_CENA14_RADIOS_LIPE);
@@ -1036,6 +1065,26 @@ export class Ep5UltimoDiaScene extends Phaser.Scene {
     }
     const dtSec = delta / 1000;
     this.multiverseCam?.update(time, delta);
+    this.atmosphere?.update(time, delta);
+    if (this.objectiveCompass && this.currentMapId) {
+      const e5 = this.ep5 || {};
+      let targetMapId = null;
+      let targetLabel = '';
+      let localTarget = null;
+      if (!e5.selo1QuadraDone) { targetMapId = 'ep5_sesc_quadra'; targetLabel = 'SELO QUADRA'; localTarget = { x: 96, y: 112 }; }
+      else if (!e5.selo2BibliotecaDone) { targetMapId = 'ep5_sesc_biblioteca'; targetLabel = 'SELO BIBLIO'; localTarget = { x: 288, y: 112 }; }
+      else if (!e5.selo3FigueiraDone) { targetMapId = 'ep5_sesc_patio_norte'; targetLabel = 'SELO FIGUEIRA'; localTarget = { x: 192, y: 146 }; }
+      else if (!e5.mvAdminDefeated) { targetMapId = 'ep5_sesc_patio_central'; targetLabel = 'IPE AMARELO'; localTarget = { x: 192, y: 74 }; }
+      this.objectiveCompass.update(delta, {
+        hidden: Boolean(this.inBattle || this.inCutscene || this.isPaused || this.watcher?.isBusy?.() || this.endOverlayObjects.length > 0),
+        maps: EP5_SESC_MAPS,
+        currentMapId: this.currentMapId,
+        entrances: this.entrances || [],
+        targetMapId,
+        targetLabel,
+        localTarget,
+      });
+    }
 
     this.petals.forEach((p) => {
       p.x += p._vx * dtSec;

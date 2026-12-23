@@ -206,7 +206,7 @@ export class Ep3AranhaversoScene extends Phaser.Scene {
     this.hudBg = this.add.rectangle(0, 0, GAME_WIDTH, 24, PALETTE.DARK_NAVY, 0.90).setOrigin(0, 0).setScrollFactor(0).setDepth(d);
     this.hudLine = this.add.rectangle(0, 24, GAME_WIDTH, 1, PALETTE.NEON_VIOLET, 0.72).setOrigin(0, 0).setScrollFactor(0).setDepth(d + 1);
 
-    this.hudPortrait = this.add.sprite(12, 12, 'portraits_ep1', 0).setScale(0.62).setScrollFactor(0).setDepth(d + 2);
+    this.hudPortrait = this.add.sprite(12, 12, 'portraits_ep1', 0).setDisplaySize(20, 20).setScrollFactor(0).setDepth(d + 2);
     this.hudHeroText = UIBuilder.createText(this, 26, 3, '', { color: PALETTE.CYAN, depth: d + 2 }).setScrollFactor(0);
     this.hudBarsGfx = this.add.graphics().setScrollFactor(0).setDepth(d + 2);
     this.hudAreaText = UIBuilder.createText(this, GAME_WIDTH - 6, 3, '', { color: PALETTE.BRIGHT_GOLD, originX: 1, depth: d + 2 }).setScrollFactor(0);

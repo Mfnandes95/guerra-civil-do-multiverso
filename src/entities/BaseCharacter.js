@@ -17,15 +17,18 @@ export class BaseCharacter {
     this.sprite = scene.physics.add.sprite(x, y, this.spriteKey, 0);
     this.sprite.setCollideWorldBounds(true);
 
-    // Hitbox estilo A Link to the Past cobrindo ~44% inferiores nos pés (permite sobrepor base de paredes)
+    const fh = this.sprite.frame?.height || 32;
+    const is32Bit = fh >= 40;
+
+    // Hitbox estilo A Link to the Past cobrindo a base dos pés (escala 1:1 nativa, ZERO distorção!)
     configureFootHitbox(this.sprite, {
-      frameWidth: 32,
-      frameHeight: 32,
+      frameWidth: this.sprite.frame?.width || 32,
+      frameHeight: fh,
       widthRatio: 0.42,
-      heightRatio: 0.44,
+      heightRatio: is32Bit ? 0.30 : 0.44,
       maxWidth: 12,
       bottomPadding: 2,
-      originY: 0.85,
+      originY: is32Bit ? 0.90 : 0.85,
     });
     syncEntityDepth(this.sprite);
 

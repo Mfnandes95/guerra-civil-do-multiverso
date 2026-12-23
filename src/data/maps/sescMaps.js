@@ -98,8 +98,8 @@ export const SESC_MAPS = {
       'WWWWWWPPPPWWWWWWWWWWWfffffffffffff',
       'WWWWWWppppWWWWDDWWWWWffffPPfffffff',
       'WWWWWWppppppppmmppppppppppppppWWWW',
-      'WWWWp.pppp.TT.pp.ssssssssss.ppWWWW',
-      'WWWWp.pppp.TT.B..ssssssssss.TTWWWW',
+      'WWWWp.pppTT...pp.ssssssssss.ppWWWW',
+      'WWWWp.pppTT......ssssssssss.TTWWWW',
       'WWWWp.pppp.......sssssMMsss.TTWWWW',
       'WWWWp.ppBBB......sssssMMsss...WWWW',
       'WWWWp.pppp.....BBBBssssssss...WWWW',
@@ -186,8 +186,8 @@ export const SESC_MAPS = {
       'bbbbbbPPPbbbbbbbbbbbbbbbbbbb',
     ]),
     signs: [
-      { x: 108, y: 34, text: 'PÁTIO NORTE (IPÊS)' },
-      { x: 320, y: 34, text: 'JARDIM DA FONTE' },
+      { x: 108, y: 74, text: 'PÁTIO NORTE (IPÊS)' },
+      { x: 332, y: 74, text: 'JARDIM DA FONTE' },
       { x: 416, y: 112, text: 'HORTA >>' },
     ],
     entrances: [
@@ -536,7 +536,7 @@ export const SESC_MAPS = {
       'bbbbbbbbbbbbbbbbbbbbbbbbbb',
     ]),
     signs: [
-      { x: 208, y: 24, text: 'PÁTIO CENTRAL ^' },
+      { x: 208, y: 52, text: 'PÁTIO CENTRAL ^' },
       { x: 208, y: 212, text: 'DECK & QUIOSQUE' },
     ],
     entrances: [
@@ -621,7 +621,7 @@ export const SESC_MAPS = {
     ]),
     signs: [
       { x: 48, y: 98, text: '<< JARDIM' },
-      { x: 192, y: 34, text: 'HORTA DO SESC' },
+      { x: 192, y: 64, text: 'HORTA DO SESC' },
     ],
     entrances: [
       {
@@ -823,7 +823,7 @@ export const SESC_MAPS = {
       '                        ',
     ]),
     signs: [
-      { x: 192, y: 24, text: 'MIRANTE DO SESC' },
+      { x: 192, y: 56, text: 'MIRANTE DO SESC' },
     ],
     entrances: [
       {

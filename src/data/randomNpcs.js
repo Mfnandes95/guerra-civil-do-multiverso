@@ -36,6 +36,22 @@ export const RANDOM_NPCS_BY_MAP = {
           text: 'Se começar a tocar música épica do nada, eu meto o pé pra casa, nem fudendo que eu fico.',
         },
       ],
+      repeatLines: [
+        {
+          speaker: 'Estudante Lucas',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.SKY_HORIZON,
+          text: 'Tô de olho nesse céu ainda, Dz... já achou o resto da turma pelo Sesc?',
+        },
+      ],
+      invadedLines: [
+        {
+          speaker: 'Estudante Lucas',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_RED,
+          text: 'EU AVISEI! O céu partiu no meio, mano! Fica firme aí, Dz!',
+        },
+      ],
     },
     {
       id: 'aluna_patio_2',
@@ -54,6 +70,14 @@ export const RANDOM_NPCS_BY_MAP = {
           portrait: PORTRAITS.NPC,
           color: PALETTE.BRIGHT_GOLD,
           text: 'A prova de matemática me destruiu hoje, que bosta... ainda bem que vai rolar um fut na quadra pra esquecer essa desgraça.',
+        },
+      ],
+      repeatLines: [
+        {
+          speaker: 'Aluna Beatriz',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Acerola e Jason já devem estar batendo pênalti lá na Quadra, passa lá!',
         },
       ],
     },
@@ -657,6 +681,22 @@ export const RANDOM_NPCS_BY_MAP = {
           text: 'Se começar a tocar música épica do nada, eu meto o pé pra casa, nem fudendo que eu fico.',
         },
       ],
+      repeatLines: [
+        {
+          speaker: 'Estudante Lucas',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.SKY_HORIZON,
+          text: 'Tô de olho nesse céu ainda, Dz... já achou o resto da turma pelo Sesc?',
+        },
+      ],
+      invadedLines: [
+        {
+          speaker: 'Estudante Lucas',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_RED,
+          text: 'EU AVISEI! O céu partiu no meio, mano! Fica firme aí, Dz!',
+        },
+      ],
     },
     {
       id: 'aluno_patio_2',
@@ -675,6 +715,14 @@ export const RANDOM_NPCS_BY_MAP = {
           portrait: PORTRAITS.NPC,
           color: PALETTE.BRIGHT_GOLD,
           text: 'A prova de matemática me destruiu hoje, que bosta... ainda bem que vai rolar um fut na quadra pra esquecer essa desgraça.',
+        },
+      ],
+      repeatLines: [
+        {
+          speaker: 'Aluna Beatriz',
+          portrait: PORTRAITS.NPC,
+          color: PALETTE.BRIGHT_GOLD,
+          text: 'Acerola e Jason já devem estar batendo pênalti lá na Quadra, passa lá!',
         },
       ],
     },

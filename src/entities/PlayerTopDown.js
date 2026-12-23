@@ -107,6 +107,11 @@ export class PlayerTopDown extends BaseCharacter {
     this.andreyAmmo = 8;               // Andrey [Z]: 8 tiros + recarga rápida automática
     this.andreyReloadUntil = 0;
 
+    // Sombra oval semitransparente no solo abaixo dos pés (melhora profundidade no Y-sorting)
+    this.groundShadow = scene.add
+      .ellipse(x, y + 1, 14, 6, 0x000000, 0.28)
+      .setDepth(computeEntityDepth(y, 0, -2));
+
     // Visuais de escudo e campo estático
     this.shieldVisual = scene.add
       .sprite(x, y - 6, 'combat_fx', 4)
@@ -342,13 +347,18 @@ export class PlayerTopDown extends BaseCharacter {
 
   update(time, keys, enemies = [], projectiles = [], onCombatAction = null) {
     if (!this.sprite.active) return;
+    const elev = this.sprite.getData?.('elevation') || 0;
+    syncEntityDepth(this.sprite, elev);
+    if (this.groundShadow?.active) {
+      this.groundShadow.setPosition(this.sprite.x, this.sprite.y + 1);
+      this.groundShadow.setDepth(computeEntityDepth(this.sprite.y, elev, -2));
+      this.groundShadow.setVisible(this.sprite.visible);
+    }
     if (this.state === PLAYER_STATES.CUTSCENE_LOCK || this.state === PLAYER_STATES.DEAD) {
       this.sprite.body.setVelocity(0, 0);
       return;
     }
 
-    const elev = this.sprite.getData?.('elevation') || 0;
-    syncEntityDepth(this.sprite, elev);
     const def = this.getActiveDef();
     const slot = this.getActiveSlot();
 

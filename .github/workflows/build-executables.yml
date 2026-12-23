@@ -192,10 +192,11 @@ jobs:
           tag_name: v${{ steps.ver.outputs.version }}
           name: "Guerra Civil do Multiverso v${{ steps.ver.outputs.version }} (Android APK)"
           body: |
-            ### Novidades da versão v${{ steps.ver.outputs.version }}
-            - **Episódio 2 (Acrelândia)** totalmente remodelado com **20 cenários ilustrados dedicados** (incluindo transição dinâmica da Avenida Sul após a Missão Sec. 3 e overlay de Zona de Guerra na Arena de Elite).
-            - **Escala proporcional de personagens 1:1**: mapas do Episódio 2 redimensionados (`576×312` a `720×390`) mantendo todos os sprites em resolução pixel-art nativa `1.0` sem perda de qualidade.
-            - **Colisões, portas e marcadores interativos** alinhados aos marcos visuais de cada cenário.
+            ### Novidades da versão v${{ steps.ver.outputs.version }} (Edição 32-Bit HD Completa!)
+            - **Todos os 5 Episódios com Cenários Ilustrados HD (`800×450`)** + colisões reais, destruição dinâmica e sistema de iluminação atmosférica (`AtmosphereSystem`).
+            - **Sprites 32-bit Sel-Out (`32×40`)** para todos os heróis (incluindo Marcelo Lima Dragão 32-bit e Jason Renascimento Holográfico), NPCs, inimigos, chefes, MV Vilão + Canhão Sombrio, todas as variantes e epílogos.
+            - **Retratos 32-bit HD (`64×64`)** na HUD e diálogos + **Bússola de Próximo Objetivo** em todos os episódios + IA avançada de NPCs.
+            - **Trilha sonora completa otimizada em Ogg Vorbis** (redução de ~75% no peso total do jogo) + **5 faixas originais inéditas** para os Episódios 3, 4 e 5.
 
             ### Como instalar no Android
             1. Baixe o arquivo `GuerraCivilMultiverso-v${{ steps.ver.outputs.version }}.apk` abaixo.

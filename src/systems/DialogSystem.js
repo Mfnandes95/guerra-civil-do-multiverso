@@ -182,14 +182,32 @@ class DialogSystemClass {
         const portFrameIdx = typeof page.portrait === 'number' ? page.portrait : 5;
 
         const portSheet = page.portraitSheet || 'portraits';
+        const prevKey = `${portrait.texture?.key}_${portrait.frame?.name}`;
         portrait.setTexture(portSheet, portFrameIdx);
+        portrait.setDisplaySize(34, 34);
+        if (`${portSheet}_${portFrameIdx}` !== prevKey) {
+          portrait.setAlpha(0.35);
+          scene.tweens.add({ targets: portrait, alpha: 1, duration: 150, ease: 'Sine.easeOut' });
+        }
+
+        // Moldura 32-bit com cor dinâmica do falante
+        portFrame.clear();
+        portFrame.fillStyle(0x070a14, 1);
+        portFrame.fillRect(boxX + 6, 173, 38, 38);
+        portFrame.lineStyle(1.5, speakerColor, 0.95);
+        portFrame.strokeRect(boxX + 6, 173, 38, 38);
+        portFrame.lineStyle(1, PALETTE.WHITE, 0.28);
+        portFrame.strokeRect(boxX + 7.5, 174.5, 35, 35);
+
         speakerTxt.setText(speaker).setTint(speakerColor);
 
-        const badgeW = Math.min(220, speaker.length * 6 + 12);
+        const badgeW = Math.min(220, speaker.length * 6 + 14);
         nameBadge.clear();
-        nameBadge.fillStyle(PALETTE.DARK_INDIGO, 0.98);
+        nameBadge.fillStyle(0x090d1a, 0.96);
         nameBadge.fillRect(boxX + 48, 156, badgeW, 13);
-        nameBadge.lineStyle(1, speakerColor, 1);
+        nameBadge.fillStyle(speakerColor, 0.95);
+        nameBadge.fillRect(boxX + 48, 156, 3, 13);
+        nameBadge.lineStyle(1, speakerColor, 0.85);
         nameBadge.strokeRect(boxX + 48, 156, badgeW, 13);
 
         fullText = wrapTextLines(InputDevice.adapt(page.text), 48);
@@ -291,6 +309,7 @@ class DialogSystemClass {
 
       const portrait = scene.add
         .sprite(boxX + 25, 192, promptPage.portraitSheet || 'portraits', promptPage.portrait ?? 5)
+        .setDisplaySize(34, 34)
         .setDepth(12002)
         .setScrollFactor(0);
 
