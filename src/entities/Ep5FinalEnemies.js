@@ -163,7 +163,7 @@ export class Espectro_Reset extends Ep5BaseEnemy {
 export class Boss_Arquiteto_Supremo extends Ep5BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'arquiteto_vision', {
-      name: 'O Arquiteto Supremo', maxHp: 4800, damage: 36, speed: 86, scale: 1.6, isBoss: true,
+      name: 'O Arquiteto Supremo', maxHp: 2600, damage: 20, speed: 64, scale: 1.6, isBoss: true,
     });
     this.phase = 1;
     this.spiralAngle = 0;
@@ -196,19 +196,19 @@ export class Boss_Arquiteto_Supremo extends Ep5BaseEnemy {
 
     if (this.phase === 1 && this.hp <= this.maxHp * 0.5) {
       this.phase = 2;
-      this.speed = 102;
+      this.speed = 76;
       this.spawnPopup('FASE 2: RESET ABSOLUTO!', PALETTE.BRIGHT_RED);
     }
 
     super.update(time, player);
     if (!this.alive || time < this.stunnedUntil) return;
     if (time >= this.nextShotAt) {
-      this.nextShotAt = time + (this.phase === 2 ? 960 : 1180);
+      this.nextShotAt = time + (this.phase === 2 ? 1380 : 1750);
       this.spiralAngle += 0.28;
-      const n = this.phase === 2 ? 8 : 6;
+      const n = this.phase === 2 ? 6 : 5;
       for (let i = 0; i < n; i += 1) {
         const ang = (Math.PI * 2 * i) / n + this.spiralAngle;
-        this.shootOrb(player, 180, 24, i % 2 === 0 ? PALETTE.WHITE : PALETTE.CYAN, ang);
+        this.shootOrb(player, 135, 14, i % 2 === 0 ? PALETTE.WHITE : PALETTE.CYAN, ang);
       }
     }
   }
@@ -241,9 +241,9 @@ export class Boss_Mv_Admin_Central extends Ep5BaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, scene.textures.exists('ep3_boss_mv_traidor') ? 'ep3_boss_mv_traidor' : 'hero_mv', {
       name: 'Mv — Administrador Central',
-      maxHp: 7200,
-      damage: 40,
-      speed: 96,
+      maxHp: 4600,
+      damage: 24,
+      speed: 78,
       tint: 0xf0abfc,
       scale: 1.5,
       isBoss: true,

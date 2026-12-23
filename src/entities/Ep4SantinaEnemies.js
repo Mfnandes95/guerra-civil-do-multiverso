@@ -328,9 +328,9 @@ export class Boss_Arquiteto_Santina extends SantinaBaseEnemy {
   constructor(scene, x, y) {
     super(scene, x, y, 'arquiteto_vision', {
       name: 'O Arquiteto — Avatar de Santina',
-      maxHp: 5600,
-      damage: 38,
-      speed: 82,
+      maxHp: 2800,
+      damage: 22,
+      speed: 62,
       tint: 0xffffff,
       scale: 1.55,
       isBoss: true,
@@ -339,7 +339,7 @@ export class Boss_Arquiteto_Santina extends SantinaBaseEnemy {
     this.phase2Triggered = false;
     this.climaxTriggered = false;
     this.spiralAngle = 0;
-    this.nextMeteorAt = scene.time.now + 1900;
+    this.nextMeteorAt = scene.time.now + 2800;
     this.auraGfx = scene.add.graphics().setDepth(8040);
 
     const cx = Math.round((scene.scale?.width || 426) / 2);
@@ -375,15 +375,15 @@ export class Boss_Arquiteto_Santina extends SantinaBaseEnemy {
       targets: sq,
       angle: 45,
       alpha: 0.65,
-      duration: 680,
+      duration: 1050,
       onComplete: () => {
         sq.destroy();
         if (!this.alive || this.climaxTriggered || !this.scene?.player?.sprite?.active) return;
         AudioSystem.playExplosion(this.scene);
-        const boom = this.scene.add.rectangle(tx, ty, 48, 48, PALETTE.WHITE, 0.85).setDepth(8310);
+        const boom = this.scene.add.rectangle(tx, ty, 44, 44, PALETTE.WHITE, 0.85).setDepth(8310);
         this.scene.tweens.add({ targets: boom, scale: 1.35, alpha: 0, duration: 220, onComplete: () => boom.destroy() });
-        if (Phaser.Math.Distance.Between(this.scene.player.sprite.x, this.scene.player.sprite.y, tx, ty) <= 32) {
-          this.scene.player.takeDamage(30, { attacker: this });
+        if (Phaser.Math.Distance.Between(this.scene.player.sprite.x, this.scene.player.sprite.y, tx, ty) <= 24) {
+          this.scene.player.takeDamage(18, { attacker: this });
         }
       },
     });
@@ -419,7 +419,7 @@ export class Boss_Arquiteto_Santina extends SantinaBaseEnemy {
     if (this.phase === 1 && !this.phase2Triggered && this.hp <= this.maxHp * 0.50) {
       this.phase = 2;
       this.phase2Triggered = true;
-      this.speed = 96;
+      this.speed = 74;
       this.spawnPopup('FASE 2: GOLPE CRUZADO — MV INTERFERE!', PALETTE.NEON_VIOLET);
       this.scene.onArchitectPhase2Trigger?.(this);
     }
@@ -428,19 +428,18 @@ export class Boss_Arquiteto_Santina extends SantinaBaseEnemy {
     if (!this.alive || time < this.stunnedUntil) return;
 
     if (time >= this.nextShotAt) {
-      this.nextShotAt = time + (this.phase === 2 ? 980 : 1220);
+      this.nextShotAt = time + (this.phase === 2 ? 1450 : 1850);
       this.spiralAngle += 0.30;
-      const count = this.phase === 2 ? 8 : 5;
+      const count = this.phase === 2 ? 6 : 4;
       for (let i = 0; i < count; i += 1) {
         const ang = (Math.PI * 2 * i) / count + this.spiralAngle;
-        this.shootOrb(player, this.phase === 2 ? 182 : 165, 24, i % 2 === 0 ? PALETTE.WHITE : PALETTE.NEON_VIOLET, ang);
+        this.shootOrb(player, this.phase === 2 ? 140 : 125, 14, i % 2 === 0 ? PALETTE.WHITE : PALETTE.NEON_VIOLET, ang);
       }
     }
 
     if (time >= this.nextMeteorAt) {
-      this.nextMeteorAt = time + (this.phase === 2 ? 1550 : 2100);
+      this.nextMeteorAt = time + (this.phase === 2 ? 2600 : 3200);
       this.spawnPurgeBeam(player);
-      if (this.phase === 2) this.spawnPurgeBeam(player);
     }
   }
 
