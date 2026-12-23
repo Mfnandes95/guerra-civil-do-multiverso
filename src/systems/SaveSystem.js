@@ -10,6 +10,10 @@ import { EP1_CHARACTERS, getCharacterById } from '../data/characters.js';
 const SAVE_STORAGE_KEY = 'gcm_ep1_save_v5';
 const GLOBAL_META_KEY = 'gcm_global_meta_v1';
 
+// Liberação temporária de todas as fases, episódios (Ep. 1–5), New Game+ (O Vigia),
+// Galeria/Modo Livre e personagens. Altere para `false` para restaurar a progressão normal.
+export const TEMPORARY_UNLOCK_ALL = true;
+
 function loadGlobalMeta() {
   try {
     const raw = window.localStorage.getItem(GLOBAL_META_KEY);
@@ -336,6 +340,7 @@ class SaveSystemClass {
   }
 
   isVigiaUnlocked() {
+    if (TEMPORARY_UNLOCK_ALL) return true;
     const meta = loadGlobalMeta();
     return Boolean(meta.vigia_unlocked || this.activeState?.vigia_unlocked);
   }
@@ -358,6 +363,7 @@ class SaveSystemClass {
    * - Ep. 3: liberado após concluir o Episódio 2
    */
   isEpisodeUnlocked(epNum) {
+    if (TEMPORARY_UNLOCK_ALL) return true;
     if (epNum <= 1) return true;
     const meta = loadGlobalMeta();
     const st = this.activeState || this.load();
@@ -999,6 +1005,7 @@ class SaveSystemClass {
   }
 
   isCharacterUnlocked(charId) {
+    if (TEMPORARY_UNLOCK_ALL) return true;
     if (charId === 'marcelo_lima') return true;
     if (charId === 'vigia') return this.isVigiaUnlocked();
     const st = this.activeState || this.load();

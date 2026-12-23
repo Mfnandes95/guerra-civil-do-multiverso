@@ -38,22 +38,23 @@ export class TitleScene extends Phaser.Scene {
     const hasSave = Boolean(existingSave);
 
     this.menuBackdrop = this.add
-      .rectangle(centerX(), 148, 138, 92, 0x0b0816, 0.48)
+      .rectangle(centerX(), 153, 154, 106, 0x0b0816, 0.54)
       .setStrokeStyle(1, 0xd080ff, 0.28)
       .setDepth(8);
 
     this.menuItems = [
       { id: 'new_game', label: 'NOVO JOGO', enabled: true },
       { id: 'continue', label: 'CONTINUAR', enabled: hasSave },
+      { id: 'dlc_ace_ashe', label: 'DLC: ACE & ASHE', enabled: true },
       { id: 'controls', label: 'CONTROLES', enabled: true },
       { id: 'options', label: 'OPÇÕES', enabled: true },
       { id: 'exit', label: 'SAIR', enabled: true },
     ];
 
     this.mainMenu = this.createTitleMenu(this.menuItems, {
-      startX: Math.round(centerX() - 48),
-      startY: 112,
-      spacingY: 17,
+      startX: Math.round(centerX() - 56),
+      startY: 108,
+      spacingY: 16,
       initialIndex: 0,
       onSelect: (item, allowed) => this.handleMenuSelect(item, allowed),
     });
@@ -571,6 +572,9 @@ export class TitleScene extends Phaser.Scene {
         }
         break;
       }
+      case 'dlc_ace_ashe':
+        this.scene.start('DlcAceAsheEp1Scene', { startScene: 1 });
+        break;
       case 'controls':
         this.scene.start('ControlsScene', { returnTo: 'TitleScene' });
         break;

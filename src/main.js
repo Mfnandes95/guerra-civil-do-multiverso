@@ -19,6 +19,7 @@ import { Ep3AranhaversoScene } from './scenes/Ep3AranhaversoScene.js';
 import { Ep3CanionTeiasScene } from './scenes/Ep3CanionTeiasScene.js';
 import { Ep4SantinaScene } from './scenes/Ep4SantinaScene.js';
 import { Ep5UltimoDiaScene } from './scenes/Ep5UltimoDiaScene.js';
+import { DlcAceAsheEp1Scene } from './scenes/DlcAceAsheEp1Scene.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -72,6 +73,7 @@ const config = {
     Ep3CanionTeiasScene,
     Ep4SantinaScene,
     Ep5UltimoDiaScene,
+    DlcAceAsheEp1Scene,
   ],
 };
 
